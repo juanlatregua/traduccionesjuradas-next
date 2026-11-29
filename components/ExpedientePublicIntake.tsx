@@ -138,6 +138,10 @@ export default function ExpedientePublicIntake({
         return;
       }
       const files = Array.from(fileList).filter((f) => {
+        if (f.size === 0) {
+          setError(t.empty(f.name));
+          return false;
+        }
         if (f.size > MAX_FILE_SIZE) {
           setError(t.tooLarge(f.name));
           return false;

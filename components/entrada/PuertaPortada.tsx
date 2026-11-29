@@ -362,6 +362,10 @@ export default function PuertaPortada({ lang = "es", source = null, asistente = 
           setError(t.badType(nombreCorto(file.name)));
           continue;
         }
+        if (file.size === 0) {
+          setError(t.empty(nombreCorto(file.name)));
+          continue;
+        }
         if (file.size > 20 * 1024 * 1024) {
           setError(t.tooBig(nombreCorto(file.name)));
           continue;

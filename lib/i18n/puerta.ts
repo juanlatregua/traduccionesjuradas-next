@@ -69,6 +69,7 @@ export type PuertaStrings = {
   manyDocsLink: string;
   uploading: string;
   errTooLarge: string;
+  errEmpty: string;
   errGdpr: string;
   errUpload: string;
   errConn: string;
@@ -191,6 +192,7 @@ export const puertaT: Record<PuertaLang, PuertaStrings> = {
     manyDocsLink: "Súbelos todos juntos aquí",
     uploading: "Subiendo documento...",
     errTooLarge: "El archivo es demasiado grande. Máximo 20 MB.",
+    errEmpty: "El archivo está vacío (0 KB). Ábrelo en tu móvil u ordenador y vuelve a subirlo, o haz una foto de cada página.",
     errGdpr: "Debes aceptar el tratamiento de datos para continuar.",
     errUpload: "Error al subir el archivo.",
     errConn: "Error de conexión. Inténtalo de nuevo.",
@@ -288,6 +290,7 @@ export const puertaT: Record<PuertaLang, PuertaStrings> = {
     manyDocsLink: "Envoyez-les tous ici",
     uploading: "Envoi du document...",
     errTooLarge: "Le fichier est trop volumineux. Maximum 20 Mo.",
+    errEmpty: "Le fichier est vide (0 Ko). Ouvrez-le sur votre téléphone ou ordinateur et renvoyez-le, ou prenez une photo de chaque page.",
     errGdpr: "Vous devez accepter le traitement des données pour continuer.",
     errUpload: "Erreur lors de l'envoi du fichier.",
     errConn: "Erreur de connexion. Veuillez réessayer.",
@@ -385,6 +388,7 @@ export const puertaT: Record<PuertaLang, PuertaStrings> = {
     manyDocsLink: "Upload them all together here",
     uploading: "Uploading document...",
     errTooLarge: "The file is too large. Maximum 20 MB.",
+    errEmpty: "The file is empty (0 KB). Open it on your phone or computer and upload it again, or take a photo of each page.",
     errGdpr: "You must accept data processing to continue.",
     errUpload: "Error uploading the file.",
     errConn: "Connection error. Please try again.",
@@ -482,6 +486,7 @@ export const puertaT: Record<PuertaLang, PuertaStrings> = {
     manyDocsLink: "Hier alle zusammen hochladen",
     uploading: "Dokument wird hochgeladen...",
     errTooLarge: "Die Datei ist zu groß. Maximal 20 MB.",
+    errEmpty: "Die Datei ist leer (0 KB). Öffnen Sie sie auf Handy oder Computer und laden Sie sie erneut hoch, oder fotografieren Sie jede Seite.",
     errGdpr: "Sie müssen der Datenverarbeitung zustimmen, um fortzufahren.",
     errUpload: "Fehler beim Hochladen der Datei.",
     errConn: "Verbindungsfehler. Bitte versuchen Sie es erneut.",
@@ -579,6 +584,7 @@ export const puertaT: Record<PuertaLang, PuertaStrings> = {
     manyDocsLink: "Envie-os todos juntos aqui",
     uploading: "A enviar documento...",
     errTooLarge: "O ficheiro é demasiado grande. Máximo 20 MB.",
+    errEmpty: "O ficheiro está vazio (0 KB). Abra-o no telemóvel ou computador e envie-o de novo, ou tire uma foto de cada página.",
     errGdpr: "Tem de aceitar o tratamento de dados para continuar.",
     errUpload: "Erro ao enviar o ficheiro.",
     errConn: "Erro de ligação. Tente novamente.",

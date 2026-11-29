@@ -288,6 +288,10 @@ export default function PuertaV2({ source = null, lang = "es" }: { source?: stri
         setError(t.badType(file.name));
         continue;
       }
+      if (file.size === 0) {
+        setError(t.empty(file.name));
+        continue;
+      }
       if (file.size > 20 * 1024 * 1024) {
         setError(t.tooBig(file.name));
         continue;

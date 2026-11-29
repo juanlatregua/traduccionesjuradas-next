@@ -15,7 +15,7 @@ export type HiloStrings = {
   pidePlazo: string; asap: string; fecha: string; sinPrisa: string; para: (d: string) => string;
   pideLugar: string; pais: string; organismo: string; organismoPh: string; continuar: string; noSeAun: string;
   resumen: string; notas: string; notasPh: string; enviar: string; enviado: string; enviadoPresupuesto: string;
-  sinJurado: (l: string) => string; maec: string; tocar: string; cancelar: string; uploading: (n: string) => string; badType: (n: string) => string; tooBig: (n: string) => string; error: string;
+  sinJurado: (l: string) => string; maec: string; tocar: string; cancelar: string; uploading: (n: string) => string; badType: (n: string) => string; tooBig: (n: string) => string; empty: (n: string) => string; error: string;
   duda: string; dudaPh: string; preguntar: string; pensando: string; anadir: string; noPedir: string; nuevos: string; otros: string;
   pideEmail: string; enviarCodigo: string; esperandoBoton: string; faltaGdpr: string; guardando: string;
 };
@@ -46,7 +46,7 @@ const es: HiloStrings = {
   enviadoPresupuesto: "Recibido. Te hemos enviado el presupuesto a tu email. Si falta algo, te lo pedimos.",
   sinJurado: (l) => `Ahora mismo no tenemos traductor jurado de ${l}. Preferimos decírtelo ya: el Ministerio de Asuntos Exteriores publica la lista oficial de traductores jurados por idioma y provincia.`,
   maec: "Buscar en la lista oficial del MAEC", tocar: "Toca para cambiar", cancelar: "Cancelar",
-  uploading: (n) => `Subiendo «${n}»…`, badType: (n) => `«${n}»: sube PDF o fotos (JPG, PNG, HEIC).`, tooBig: (n) => `«${n}» pasa de 20 MB.`, error: "Algo ha fallado. Inténtalo de nuevo.",
+  uploading: (n) => `Subiendo «${n}»…`, badType: (n) => `«${n}»: sube PDF o fotos (JPG, PNG, HEIC).`, tooBig: (n) => `«${n}» pasa de 20 MB.`, empty: (n) => `«${n}» está vacío (0 KB). Ábrelo en tu móvil u ordenador y vuelve a subirlo, o haz una foto de cada página.`, error: "Algo ha fallado. Inténtalo de nuevo.",
   duda: "Tengo una duda",
   dudaPh: "Escribe tu duda…",
   preguntar: "Preguntar",
@@ -87,7 +87,7 @@ const fr: HiloStrings = {
   enviadoPresupuesto: "Bien reçu. Nous vous avons envoyé le devis par e-mail. S'il manque quelque chose, nous vous le demanderons.",
   sinJurado: (l) => `Nous n'avons pas de traducteur assermenté de ${l} pour le moment. Le ministère espagnol des Affaires étrangères publie la liste officielle par langue et province.`,
   maec: "Chercher dans la liste officielle du MAEC", tocar: "Touchez pour modifier", cancelar: "Annuler",
-  uploading: (n) => `Envoi de « ${n} »…`, badType: (n) => `« ${n} » : envoyez un PDF ou des photos (JPG, PNG, HEIC).`, tooBig: (n) => `« ${n} » dépasse 20 Mo.`, error: "Une erreur s'est produite. Réessayez.",
+  uploading: (n) => `Envoi de « ${n} »…`, badType: (n) => `« ${n} » : envoyez un PDF ou des photos (JPG, PNG, HEIC).`, tooBig: (n) => `« ${n} » dépasse 20 Mo.`, empty: (n) => `« ${n} » est vide (0 Ko). Ouvrez-le sur votre téléphone ou ordinateur et renvoyez-le, ou prenez une photo de chaque page.`, error: "Une erreur s'est produite. Réessayez.",
   duda: "J'ai une question",
   dudaPh: "Écrivez votre question…",
   preguntar: "Demander",
@@ -128,7 +128,7 @@ const en: HiloStrings = {
   enviadoPresupuesto: "Received. We've emailed you the quote. If anything is missing, we'll ask you.",
   sinJurado: (l) => `We don't have a sworn translator for ${l} right now. The Spanish Ministry of Foreign Affairs publishes the official list by language and province.`,
   maec: "Search the official MAEC list", tocar: "Tap to change", cancelar: "Cancel",
-  uploading: (n) => `Uploading “${n}”…`, badType: (n) => `“${n}”: upload a PDF or photos (JPG, PNG, HEIC).`, tooBig: (n) => `“${n}” is over 20 MB.`, error: "Something went wrong. Try again.",
+  uploading: (n) => `Uploading “${n}”…`, badType: (n) => `“${n}”: upload a PDF or photos (JPG, PNG, HEIC).`, tooBig: (n) => `“${n}” is over 20 MB.`, empty: (n) => `“${n}” is empty (0 KB). Open it on your phone or computer and upload it again, or take a photo of each page.`, error: "Something went wrong. Try again.",
   duda: "I have a question",
   dudaPh: "Type your question…",
   preguntar: "Ask",
@@ -169,7 +169,7 @@ const de: HiloStrings = {
   enviadoPresupuesto: "Erhalten. Wir haben Ihnen das Angebot per E-Mail geschickt. Falls etwas fehlt, fragen wir nach.",
   sinJurado: (l) => `Derzeit haben wir keinen vereidigten Übersetzer für ${l}. Das spanische Außenministerium veröffentlicht die offizielle Liste nach Sprache und Provinz.`,
   maec: "In der offiziellen MAEC-Liste suchen", tocar: "Zum Ändern tippen", cancelar: "Abbrechen",
-  uploading: (n) => `„${n}“ wird hochgeladen…`, badType: (n) => `„${n}“: bitte PDF oder Fotos (JPG, PNG, HEIC).`, tooBig: (n) => `„${n}“ ist größer als 20 MB.`, error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+  uploading: (n) => `„${n}“ wird hochgeladen…`, badType: (n) => `„${n}“: bitte PDF oder Fotos (JPG, PNG, HEIC).`, tooBig: (n) => `„${n}“ ist größer als 20 MB.`, empty: (n) => `„${n}“ ist leer (0 KB). Öffnen Sie sie auf Handy oder Computer und laden Sie sie erneut hoch, oder fotografieren Sie jede Seite.`, error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
   duda: "Ich habe eine Frage",
   dudaPh: "Ihre Frage…",
   preguntar: "Fragen",
@@ -210,7 +210,7 @@ const pt: HiloStrings = {
   enviadoPresupuesto: "Recebido. Enviamos o orçamento para o seu e-mail. Se faltar algo, pedimos.",
   sinJurado: (l) => `No momento não temos tradutor juramentado de ${l}. O Ministério de Assuntos Exteriores da Espanha publica a lista oficial por idioma e província.`,
   maec: "Buscar na lista oficial do MAEC", tocar: "Toque para mudar", cancelar: "Cancelar",
-  uploading: (n) => `Enviando «${n}»…`, badType: (n) => `«${n}»: envie PDF ou fotos (JPG, PNG, HEIC).`, tooBig: (n) => `«${n}» passa de 20 MB.`, error: "Algo deu errado. Tente de novo.",
+  uploading: (n) => `Enviando «${n}»…`, badType: (n) => `«${n}»: envie PDF ou fotos (JPG, PNG, HEIC).`, tooBig: (n) => `«${n}» passa de 20 MB.`, empty: (n) => `«${n}» está vazio (0 KB). Abra-o no telemóvel ou computador e envie-o de novo, ou tire uma foto de cada página.`, error: "Algo deu errado. Tente de novo.",
   duda: "Tenho uma dúvida",
   dudaPh: "Escreva sua dúvida…",
   preguntar: "Perguntar",

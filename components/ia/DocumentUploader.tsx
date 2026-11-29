@@ -115,6 +115,10 @@ export default function DocumentUploader({
         return;
       }
 
+      if (file.size === 0) {
+        setError(t.errEmpty);
+        return;
+      }
       if (file.size > MAX_FILE_SIZE) {
         setError(t.errTooLarge);
         return;

@@ -23,6 +23,7 @@ export type ExpedienteStrings = {
   retry: string;
   remove: string;
   tooLarge: (name: string) => string;
+  empty: (name: string) => string;
   maxDocs: (n: number) => string;
   sendFail: string;
   connFail: string;
@@ -57,6 +58,7 @@ export const expedienteT: Record<Locale, ExpedienteStrings> = {
     retry: "Reintentar",
     remove: "Quitar",
     tooLarge: (n) => `"${n}" supera los 500 MB y se ha omitido.`,
+    empty: (n) => `"${n}" está vacío (0 KB) y se ha omitido. Vuelve a subirlo.`,
     maxDocs: (n) => `Máximo ${n} documentos por expediente.`,
     sendFail: "No se pudo enviar el expediente.",
     connFail: "Error de conexión. Inténtalo de nuevo.",
@@ -89,6 +91,7 @@ export const expedienteT: Record<Locale, ExpedienteStrings> = {
     retry: "Réessayer",
     remove: "Retirer",
     tooLarge: (n) => `« ${n} » dépasse 500 Mo et a été ignoré.`,
+    empty: (n) => `« ${n} » est vide (0 Ko) et a été ignoré. Renvoyez-le.`,
     maxDocs: (n) => `Maximum ${n} documents par dossier.`,
     sendFail: "Le dossier n'a pas pu être envoyé.",
     connFail: "Erreur de connexion. Réessayez.",
@@ -121,6 +124,7 @@ export const expedienteT: Record<Locale, ExpedienteStrings> = {
     retry: "Retry",
     remove: "Remove",
     tooLarge: (n) => `"${n}" exceeds 500 MB and was skipped.`,
+    empty: (n) => `"${n}" is empty (0 KB) and was skipped. Upload it again.`,
     maxDocs: (n) => `Maximum ${n} documents per file.`,
     sendFail: "The file could not be sent.",
     connFail: "Connection error. Please try again.",
@@ -153,6 +157,7 @@ export const expedienteT: Record<Locale, ExpedienteStrings> = {
     retry: "Erneut versuchen",
     remove: "Entfernen",
     tooLarge: (n) => `„${n}“ überschreitet 500 MB und wurde übersprungen.`,
+    empty: (n) => `„${n}“ ist leer (0 KB) und wurde übersprungen. Bitte erneut hochladen.`,
     maxDocs: (n) => `Maximal ${n} Dokumente pro Akte.`,
     sendFail: "Die Akte konnte nicht gesendet werden.",
     connFail: "Verbindungsfehler. Bitte erneut versuchen.",
@@ -185,6 +190,7 @@ export const expedienteT: Record<Locale, ExpedienteStrings> = {
     retry: "Tentar de novo",
     remove: "Remover",
     tooLarge: (n) => `"${n}" ultrapassa os 500 MB e foi ignorado.`,
+    empty: (n) => `"${n}" está vazio (0 KB) e foi ignorado. Envie-o de novo.`,
     maxDocs: (n) => `Máximo ${n} documentos por processo.`,
     sendFail: "Não foi possível enviar o processo.",
     connFail: "Erro de ligação. Tente de novo.",
