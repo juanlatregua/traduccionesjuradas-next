@@ -44,6 +44,7 @@ export const metadata: Metadata = {
     "Traducción jurada de neerlandés para documentos belgas: actas, penales, diplomas, escrituras notariales. Traductor jurado MAEC. Un jurado valora tu documento y tu presupuesto.",
   alternates: { canonical: "/traduccion-jurada-neerlandes-belgica" },
   openGraph: {
+    images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Traducción jurada de neerlandés para Bélgica",
     description:
       "Documentos belgas en neerlandés para España, y documentos españoles para Bélgica. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto.",

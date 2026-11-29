@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Propriétaire français d’un bien en Espagne ? Vous êtes redevable de l’IRNR (modèle 210). Taux, revenu imputé, location, convention France-Espagne et documents à traduire. Devis immédiatement.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/fr/declaration-non-resident-espagne" },
-  openGraph: { locale: "fr_FR", title: "Déclaration de non-résident en Espagne (modèle 210)" },
+  openGraph: { images: ["https://www.traduccionesjuradas.net/opengraph-image.png"], locale: "fr_FR", title: "Déclaration de non-résident en Espagne (modèle 210)" },
 };
 
 export default function DeclarationNonResidentPage() {

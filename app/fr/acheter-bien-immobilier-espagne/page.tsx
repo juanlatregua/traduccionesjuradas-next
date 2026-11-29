@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Vous achetez un logement en Espagne ? NIE, prêt, notaire : voici les documents que les acheteurs français doivent faire traduire (traduction assermentée français-espagnol). Devis immédiatement.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/fr/acheter-bien-immobilier-espagne" },
-  openGraph: { locale: "fr_FR", title: "Acheter un bien en Espagne : documents à traduire" },
+  openGraph: { images: ["https://www.traduccionesjuradas.net/opengraph-image.png"], locale: "fr_FR", title: "Acheter un bien en Espagne : documents à traduire" },
 };
 
 const POUR_LACHAT = [

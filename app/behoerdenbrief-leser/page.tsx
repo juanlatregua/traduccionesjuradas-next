@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { absolute: t.metaTitle },
   description: t.metaDescription,
   alternates: { canonical: LECTOR_ABS.de, languages: HREFLANG_LECTOR },
-  openGraph: { title: t.h1, description: t.metaDescription, locale: "de_DE", url: LECTOR_ABS.de },
+  openGraph: { images: ["https://www.traduccionesjuradas.net/opengraph-image.png"], title: t.h1, description: t.metaDescription, locale: "de_DE", url: LECTOR_ABS.de },
 };
 
 export default function Page() {

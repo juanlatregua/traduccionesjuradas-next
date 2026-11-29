@@ -20,6 +20,7 @@ export const metadata: Metadata = {
     languages: { nl: URL_NL, "es-ES": URL_ES },
   },
   openGraph: {
+    images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Beëdigde vertaling Nederlands-Spaans",
     description: "Officieel geldig bij Spaanse instanties. Vaste prijs vóór betaling, vanaf € 40 excl. btw per document.",
     locale: "nl_NL",

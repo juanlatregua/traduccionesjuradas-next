@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     "Amtliche beglaubigte Übersetzung in 10 Sprachen, 100 % online. Dokument hochladen und vor der Zahlung ein Festpreisangebot erhalten. Vom spanischen MAEC ermächtigte Übersetzer. Beglaubigte Übersetzung Deutsch → Spanisch: Festpreis am selben Tag, vom vereidigten Übersetzer bestätigt, ab 40 € zzgl. MwSt. pro Dokument.",
   alternates: { canonical: LOCALE_ABS.de, languages: HREFLANG_ALTERNATES },
   openGraph: {
+    images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Beglaubigte Übersetzung Spanisch ↔ Deutsch",
     description: "Festpreis vor der Zahlung. Vom spanischen Außenministerium (MAEC) ermächtigte Übersetzer. Deutsch → Spanisch: Festpreis am selben Tag, vom vereidigten Übersetzer bestätigt, ab 40 € zzgl. MwSt. pro Dokument.",
     locale: "de_DE",

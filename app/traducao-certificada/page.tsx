@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     "Tradução certificada oficial em 10 idiomas, 100% online. Envie o seu documento e receba um orçamento fechado antes de pagar. Tradutores habilitados pelo MAEC de Espanha. Português desde 40 € + IVA, orçamento normalmente no mesmo dia.",
   alternates: { canonical: LOCALE_ABS.pt, languages: HREFLANG_ALTERNATES },
   openGraph: {
+    images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Tradução certificada espanhol ↔ português",
     description: "Preço fechado antes de pagar. Tradutores habilitados pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC). Desde 40 € + IVA.",
     locale: "pt_PT",

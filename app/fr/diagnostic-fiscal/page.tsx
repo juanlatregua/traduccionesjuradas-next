@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Résident fiscal en Espagne avec un bien, un héritage ou une pension en France ? En 3 minutes : vos obligations, vos dates (modelo 720, IRPF, succession) et les documents à traduire.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/fr/diagnostic-fiscal" },
-  openGraph: { locale: "fr_FR", title: "Diagnostic fiscal France-Espagne" },
+  openGraph: { images: ["https://www.traduccionesjuradas.net/opengraph-image.png"], locale: "fr_FR", title: "Diagnostic fiscal France-Espagne" },
 };
 
 const JALONS: { pays: "fr" | "es"; date: string; quoi: string }[] = [

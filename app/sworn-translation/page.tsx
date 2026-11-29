@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     "Official sworn translation in 10 languages, 100% online. Upload your document and get a fixed quote before you pay. Translators authorised by Spain's MAEC. French into Spanish €30 + VAT per page; other languages, including German, from €40 + VAT, quoted the same day.",
   alternates: { canonical: LOCALE_ABS.en, languages: HREFLANG_ALTERNATES },
   openGraph: {
+    images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Sworn translation Spanish ↔ English",
     description: "Fixed price before you pay. Translators authorised by Spain's Ministry of Foreign Affairs (MAEC). From €40 + VAT.",
     locale: "en_GB",

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     absolute: "Traducción jurada oficial · 10 idiomas · validez en toda España",
   },
   description:
-    "Traducción jurada oficial en 10 idiomas, 100% online. Sube tu documento o pregunta en tu idioma y recibe presupuesto cerrado antes de pagar, desde 30 € + IVA. Entrega 24-48 h en francés. Traductores jurados acreditados por el MAEC. Traducción jurada de francés: 30 € + IVA por página; alemán: precio cerrado en el día, desde 40 € + IVA por documento.",
+    "Traducción jurada oficial en 10 idiomas, 100 % online. Presupuesto cerrado antes de pagar, desde 30 € + IVA. Francés en 24-48 h. Traductores jurados del MAEC.",
   alternates: {
     canonical: LOCALE_ABS.es,
     languages: HREFLANG_ALTERNATES,
