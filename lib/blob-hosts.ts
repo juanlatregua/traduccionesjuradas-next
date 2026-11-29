@@ -9,16 +9,25 @@ const SUFFIX: Record<BlobAccess, string> = {
   private: ".private.blob.vercel-storage.com",
 };
 
+/**
+ * Credencial de la tienda privada: token rw (BLOB_PRIVATE_READ_WRITE_TOKEN) o,
+ * con OIDC, el id de la tienda (BLOB_PRIVATE_STORE_ID, lo crea la conexión de Vercel).
+ */
+export function privateBlobCred(env: Record<string, string | undefined> | undefined = typeof process !== "undefined" ? process.env : undefined): string | undefined {
+  return env?.BLOB_PRIVATE_READ_WRITE_TOKEN || env?.BLOB_PRIVATE_STORE_ID || undefined;
+}
+
 function envTokens(): BlobTokens {
   return {
     publicToken: typeof process !== "undefined" ? process.env.BLOB_READ_WRITE_TOKEN : undefined,
-    privateToken: typeof process !== "undefined" ? process.env.BLOB_PRIVATE_READ_WRITE_TOKEN : undefined,
+    privateToken: privateBlobCred(),
   };
 }
 
-/** vercel_blob_rw_<storeId>_<secreto> → storeid (en minúsculas). */
+/** vercel_blob_rw_<storeId>_<secreto> o store_<storeId> → storeid (en minúsculas). */
 export function blobStoreIdFromToken(token: string | null | undefined): string | null {
-  const m = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec((token || "").trim());
+  const t = (token || "").trim();
+  const m = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec(t) || /^store_([A-Za-z0-9]+)$/.exec(t);
   return m ? m[1].toLowerCase() : null;
 }
 

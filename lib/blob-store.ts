@@ -4,7 +4,7 @@
 // Sin alias "@/": lo importan módulos que se prueban con node --test.
 
 import { get, put, type PutBlobResult, type PutCommandOptions } from "@vercel/blob";
-import { isOurPrivateBlob } from "./blob-hosts.ts";
+import { isOurPrivateBlob, privateBlobCred } from "./blob-hosts.ts";
 
 export { isOurBlobHost, isOwnStoreUrl, isOurPrivateBlob } from "./blob-hosts.ts";
 
@@ -12,11 +12,17 @@ type Env = Record<string, string | undefined>;
 
 export function blobPrivadoOn(env: Env = process.env): boolean {
   if (env.BLOB_PRIVADO !== "on") return false;
-  if (!env.BLOB_PRIVATE_READ_WRITE_TOKEN) {
-    console.error("[blob-store] BLOB_PRIVADO=on sin BLOB_PRIVATE_READ_WRITE_TOKEN: sigo en público");
+  if (!privateBlobCred(env)) {
+    console.error("[blob-store] BLOB_PRIVADO=on sin BLOB_PRIVATE_STORE_ID ni BLOB_PRIVATE_READ_WRITE_TOKEN: sigo en público");
     return false;
   }
   return true;
+}
+
+/** Token rw si lo hay; si no, OIDC con el id de la tienda (nunca BLOB_STORE_ID global: desviaría lo público). */
+function privateAuth(): { token: string } | { storeId: string } {
+  const t = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
+  return t ? { token: t } : { storeId: process.env.BLOB_PRIVATE_STORE_ID as string };
 }
 
 type PutBody = Parameters<typeof put>[1];
@@ -28,7 +34,7 @@ export async function putDoc(pathname: string, body: PutBody, opts: PutDocOption
       ...opts,
       access: "private",
       addRandomSuffix: true,
-      token: process.env.BLOB_PRIVATE_READ_WRITE_TOKEN,
+      ...privateAuth(),
     });
   }
   return put(pathname, body, { ...opts, access: "public", addRandomSuffix: true });
@@ -39,12 +45,11 @@ export async function putDoc(pathname: string, body: PutBody, opts: PutDocOption
  * token privado; cualquier otra URL → fetch tal cual (comportamiento de hoy).
  */
 export async function readBlob(url: string, init?: RequestInit): Promise<Response> {
-  const privateToken = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
-  if (!isOurPrivateBlob(url, privateToken)) return fetch(url, init);
+  if (!isOurPrivateBlob(url, privateBlobCred())) return fetch(url, init);
   try {
     const r = await get(url, {
       access: "private",
-      token: privateToken,
+      ...privateAuth(),
       useCache: false,
       abortSignal: init?.signal ?? undefined,
     });
@@ -72,7 +77,7 @@ export function fileLink(
   audiencia: FileAudience,
   opts: { download?: boolean; base?: string } = {}
 ): string {
-  if (!blobPrivadoOn() || !isOurPrivateBlob(url, process.env.BLOB_PRIVATE_READ_WRITE_TOKEN)) return url;
+  if (!blobPrivadoOn() || !isOurPrivateBlob(url, privateBlobCred())) return url;
   const u = new URL(url);
   const qs = new URLSearchParams();
   if (audiencia.kind === "client") {

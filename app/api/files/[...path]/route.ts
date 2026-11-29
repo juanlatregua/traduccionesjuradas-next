@@ -5,7 +5,7 @@
 
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { blobHostFromToken } from "@/lib/blob-hosts";
+import { blobHostFromToken, privateBlobCred } from "@/lib/blob-hosts";
 import { FILE_PROXY_PREFIX, readBlob } from "@/lib/blob-store";
 import { authorizeFile, blobUrlFromProxyPath } from "@/lib/file-proxy-auth";
 import { fileProxyDeps } from "@/lib/file-proxy-db";
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   if (!rl.ok) return deny(429, "Demasiadas peticiones. Espera unos minutos.");
 
   const reqUrl = new URL(req.url);
-  const privateHost = blobHostFromToken(process.env.BLOB_PRIVATE_READ_WRITE_TOKEN, "private");
+  const privateHost = blobHostFromToken(privateBlobCred(), "private");
   const blobUrl = blobUrlFromProxyPath(reqUrl.pathname.slice(FILE_PROXY_PREFIX.length), privateHost);
   if (!blobUrl) return deny(404, "Documento no disponible.");
 

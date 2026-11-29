@@ -2,7 +2,7 @@
 // facturación antes de pagar y su prefill. Sin Prisma: se prueba con node --test.
 
 import { needsNif, resolveBillingPrefill, type BillingFields } from "./delivery-billing.ts";
-import { blobAccessOfHost, isOurPrivateBlob, isOwnStoreUrl } from "./blob-hosts.ts";
+import { blobAccessOfHost, isOurPrivateBlob, isOwnStoreUrl, privateBlobCred } from "./blob-hosts.ts";
 
 export { blobHostFromToken } from "./blob-hosts.ts";
 
@@ -25,12 +25,12 @@ export const COMPLETION_MAX_TOTAL_FILES = 10;
 
 /**
  * ¿Es una URL https de NUESTRA tienda de Blob? Pública: la del token (sin id, el
- * sufijo común). Privada: la del token privado (BLOB_PRIVATE_READ_WRITE_TOKEN).
+ * sufijo común). Privada: la de privateBlobCred() (token rw o BLOB_PRIVATE_STORE_ID).
  */
 export function isOwnBlobUrl(
   url: unknown,
   token: string | null | undefined,
-  privateToken: string | null | undefined = typeof process !== "undefined" ? process.env.BLOB_PRIVATE_READ_WRITE_TOKEN : undefined
+  privateToken: string | null | undefined = privateBlobCred()
 ): boolean {
   return isOwnStoreUrl(url, { publicToken: token, privateToken });
 }

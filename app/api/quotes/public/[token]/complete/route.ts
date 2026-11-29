@@ -13,6 +13,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/azure-mail";
 import { sendEmailWithRetry } from "@/lib/email-retry";
 import { head } from "@vercel/blob";
+import { privateBlobCred } from "@/lib/blob-hosts";
 import { completionHistory } from "@/lib/quote-billing";
 import {
   COMPLETION_EVENT,
@@ -64,7 +65,7 @@ export async function POST(req: Request, { params }: Params) {
 
   // Host de NUESTRA tienda de Blob (id en el token); si no se deduce, se comprueba cada URL con head().
   const host = blobHostFromToken(process.env.BLOB_READ_WRITE_TOKEN);
-  const parsed = parseCompletionFiles(body?.files, quote.id, host, process.env.BLOB_PRIVATE_READ_WRITE_TOKEN);
+  const parsed = parseCompletionFiles(body?.files, quote.id, host, privateBlobCred());
   if (!parsed.ok) {
     return NextResponse.json({ ok: false, error: "Archivos no válidos.", code: parsed.code }, { status: 400 });
   }

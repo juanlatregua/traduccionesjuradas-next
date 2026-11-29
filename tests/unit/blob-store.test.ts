@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blobPrivadoOn, fileLink, isOurBlobHost } from "../../lib/blob-store.ts";
+import { blobHostFromToken, privateBlobCred } from "../../lib/blob-hosts.ts";
 import { isOwnStoreUrl } from "../../lib/blob-hosts.ts";
 
 const PUB_TOKEN = "vercel_blob_rw_PubStore1_secret";
@@ -72,4 +73,15 @@ test("fileLink encendido lleva al proxy con la credencial de la audiencia", () =
     assert.equal(fileLink(PRIV, { kind: "quote", token: "qq" }, { base: "https://x.test" }), "https://x.test/api/files/orders/a-Xy.pdf?q=qq");
     assert.equal(fileLink(PUB, { kind: "staff" }), PUB, "un blob público viejo sigue con su URL");
   });
+});
+
+test("OIDC: BLOB_PRIVATE_STORE_ID basta para encender y reconoce su host privado", () => {
+  assert.equal(blobPrivadoOn({ BLOB_PRIVADO: "on", BLOB_PRIVATE_STORE_ID: "store_hF5jl3xmx4G2aVhV" }), true);
+  assert.equal(blobHostFromToken("store_hF5jl3xmx4G2aVhV", "private"), "hf5jl3xmx4g2avhv.private.blob.vercel-storage.com");
+  assert.equal(privateBlobCred({ BLOB_PRIVATE_STORE_ID: "store_x1" }), "store_x1");
+  assert.equal(privateBlobCred({ BLOB_PRIVATE_STORE_ID: "store_x1", BLOB_PRIVATE_READ_WRITE_TOKEN: PRIV_TOKEN }), PRIV_TOKEN);
+  assert.equal(privateBlobCred({}), undefined);
+  const url = "https://hf5jl3xmx4g2avhv.private.blob.vercel-storage.com/orders/x/a.pdf";
+  assert.equal(isOurBlobHost(url, { publicToken: PUB_TOKEN, privateToken: "store_hF5jl3xmx4G2aVhV" }), true);
+  assert.equal(isOurBlobHost(url, { publicToken: PUB_TOKEN, privateToken: "store_otra" }), false);
 });
