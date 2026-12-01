@@ -51,7 +51,7 @@ export function resolveJurado(q: JuradoInput, collaborators: CollaboratorRef[] =
   const lavoriName = q.lavoriMiembroNombre?.trim() || null;
   if (french && rowName && isJuanName(rowName)) return casa;
   let name = rowName || lavoriName;
-  let maec = rowName ? q.translatorMaec?.trim() || null : null;
+  let maec = name ? q.translatorMaec?.trim() || null : null;
   let source: JuradoSource | null = rowName ? "quote" : lavoriName ? "lavori" : null;
   if (name && !maec) {
     maec = swornNumberFor(name, collaborators);
@@ -126,4 +126,37 @@ export function withJuradoLine(body: string, line: string): string {
   const sep = body.includes("\n\n") ? "\n\n" : "\n";
   const i = body.lastIndexOf(sep);
   return i < 0 ? `${body}\n${line}` : `${body.slice(0, i)}${sep}${line}${body.slice(i)}`;
+}
+
+type LavoriJuradoEvent = { nombre?: unknown; nombreLegal?: unknown; acreditacion?: unknown; maec?: unknown };
+type QuoteJuradoState = { translatorName: string | null; translatorMaec: string | null; lavoriMiembroNombre: string | null };
+
+/** Datos del jurado que manda lavori (precio_propuesto / encargo_aceptado): el nº solo con acreditación MAEC. */
+export function lavoriJuradoFromDatos(d: Record<string, unknown>): { nombre: string | null; nombreLegal: string | null; maec: string | null } {
+  const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "") || null;
+  const ev: LavoriJuradoEvent = { nombre: d.miembroNombre, nombreLegal: d.miembroNombreLegal, acreditacion: d.miembroAcreditacion, maec: d.miembroMaec };
+  return { nombre: str(ev.nombre), nombreLegal: str(ev.nombreLegal), maec: str(ev.acreditacion)?.toLowerCase() === "maec" ? str(ev.maec) : null };
+}
+
+/** Qué guardar en el presupuesto. Nunca translatorName (lo marca como traductor externo y el pago no abre
+ * encargo en lavori); el nº solo si el jurado del evento es el del presupuesto, y sin pisar uno distinto. */
+export function planLavoriJurado(
+  q: QuoteJuradoState,
+  ev: { nombre: string | null; nombreLegal: string | null; maec: string | null },
+  opts: { aceptado: boolean }
+): { data: { translatorMaec?: string; lavoriMiembroNombre?: string }; conflict: { actual: string; lavori: string } | null } {
+  const none = { data: {}, conflict: null };
+  if (!ev.nombre) return none;
+  const isHim = (n: string | null) => sameJuradoName(n, ev.nombre) || sameJuradoName(n, ev.nombreLegal);
+  const holder = q.translatorName?.trim() || q.lavoriMiembroNombre?.trim() || null;
+  if (holder && !isHim(holder)) return none;
+  const data: { translatorMaec?: string; lavoriMiembroNombre?: string } = {};
+  if (!holder) {
+    if (!opts.aceptado) return none;
+    data.lavoriMiembroNombre = ev.nombre;
+  }
+  const actual = q.translatorMaec?.trim() || null;
+  if (ev.maec && actual && actual !== ev.maec) return { data, conflict: { actual, lavori: ev.maec } };
+  if (ev.maec && !actual) data.translatorMaec = ev.maec;
+  return { data, conflict: null };
 }

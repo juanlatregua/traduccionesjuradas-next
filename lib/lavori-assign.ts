@@ -10,6 +10,8 @@ import { priceBasisForMember } from "@/lib/lavori-directo";
 import { channelPriceToBaseCents } from "@/lib/lavori-directo-math";
 import { netFromGross } from "@/lib/quotes";
 import { OWN_TRANSLATOR_EMAIL, needsSupplierCost } from "@/lib/cierre-math";
+import { lavoriJuradoFromDatos, planLavoriJurado } from "@/lib/quote-jurado";
+import { sendMail } from "@/lib/azure-mail";
 
 /** El presupuesto lleva el jurado que se anunció al cliente (la primera cifra de la
  * cartera o de la solicitud). Si quien ACEPTA en lavori es otro (26_546077, 26_95DA0E,
@@ -54,6 +56,28 @@ export async function syncQuoteTranslatorWithAcceptor(opts: {
     });
   }
   return { changed: true };
+}
+
+/** Acreditación que manda lavori: el nº MAEC va a Quote.translatorMaec (nunca translatorName) si el
+ * jurado del evento es el del presupuesto; un nº distinto del ya puesto no se pisa, se avisa. */
+export async function applyLavoriJuradoData(opts: { quoteId: string | null | undefined; orderId?: string | null; datos: Record<string, unknown>; aceptado: boolean }) {
+  if (!opts.quoteId) return;
+  const quote = await prisma.quote.findUnique({
+    where: { id: opts.quoteId },
+    select: { id: true, quoteNumber: true, translatorName: true, translatorMaec: true, lavoriMiembroNombre: true },
+  });
+  if (!quote) return;
+  const ev = lavoriJuradoFromDatos(opts.datos);
+  const { data, conflict } = planLavoriJurado(quote, ev, { aceptado: opts.aceptado });
+  if (Object.keys(data).length > 0) await prisma.quote.update({ where: { id: quote.id }, data });
+  if (!conflict) return;
+  const texto = `Presupuesto ${quote.quoteNumber}: lavori dice que ${ev.nombre} es jurado MAEC nº ${conflict.lavori}, pero el presupuesto tiene el nº ${conflict.actual}. No se ha cambiado: comprueba cuál es el bueno en el listado del MAEC.`;
+  await Promise.all([
+    opts.orderId
+      ? prisma.orderEvent.create({ data: { orderId: opts.orderId, type: "quote.jurado_maec_distinto", message: texto, payload: { quoteId: quote.id, actual: conflict.actual, lavori: conflict.lavori, miembroNombre: ev.nombre } } })
+      : null,
+    sendMail({ to: process.env.ADMIN_EMAIL || "info@traduccionesjuradas.net", subject: `⚠ ${quote.quoteNumber}: nº de jurado distinto del de lavori`, text: texto, html: `<p>${texto}</p>` }),
+  ]);
 }
 
 export async function assignLavoriAcceptance(opts: {

@@ -4,7 +4,7 @@ import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/azure-mail";
 import { LAVORI_MEMBER_COLLABORATOR_EMAIL, SOBRE_MAX_RAW_BYTES, isCasaPair, lavoriLangFromPair, orderRefFromMotorRef } from "@/lib/lavori-bridge";
-import { assignLavoriAcceptance, syncQuoteTranslatorWithAcceptor } from "@/lib/lavori-assign";
+import { applyLavoriJuradoData, assignLavoriAcceptance, syncQuoteTranslatorWithAcceptor } from "@/lib/lavori-assign";
 import { autoQuoteFromDirectPrice } from "@/lib/lavori-directo";
 import { acceptanceMatchesPrice, acceptsNewPrice, isDirectLeadRequest } from "@/lib/lavori-directo-math";
 import { sendStaffAlertSMS } from "@/lib/sms";
@@ -158,6 +158,7 @@ export async function POST(req: Request) {
           payload: { encargoId, motorRef, ...datos, precioCents, netoSugeridoEur: netoSugerido },
         },
       });
+      await applyLavoriJuradoData({ quoteId: order.quoteId, orderId: order.id, datos, aceptado: false }).catch((err) => console.error("[lavori-eventos] jurado (precio) no guardado:", err));
       let lprAplicado = true;
       if (lead) {
         const miembroIdEntrante = datos.miembroId ? String(datos.miembroId) : null;
@@ -354,6 +355,7 @@ export async function POST(req: Request) {
           : Number.isFinite(Number(enviadaEv?.paraTi)) && Number(enviadaEv?.paraTi) > 0
             ? Math.round(Number(enviadaEv?.paraTi) * 100)
             : null;
+      await applyLavoriJuradoData({ quoteId: order.quoteId, orderId: order.id, datos, aceptado: true }).catch((err) => console.error("[lavori-eventos] jurado (aceptación) no guardado:", err));
       const { collaborator, miembro } = await assignLavoriAcceptance({
         order: { id: order.id, reference: order.reference },
         miembroId,
@@ -715,6 +717,7 @@ async function handleLeadEvento(opts: {
       ) {
         return NextResponse.json({ ok: true, repetido: true });
       }
+      await applyLavoriJuradoData({ quoteId: lead.quoteId, datos, aceptado: false }).catch((err) => console.error("[lavori-eventos] jurado (precio lead) no guardado:", err));
       const plazoDias = Number.isFinite(Number(datos.plazoDias)) ? Math.round(Number(datos.plazoDias)) : null;
       const miembro = String(datos.miembroNombre || datos.miembroId || "el traductor");
       const netoSugerido = (precioCents / 0.75 / 100).toFixed(2);
@@ -992,6 +995,7 @@ async function handleLeadEvento(opts: {
           soloSinEnviar: true,
         }).catch((err) => console.error("[lavori-eventos] sync translator (lead) failed", err));
       }
+      await applyLavoriJuradoData({ quoteId: lead.quoteId, datos, aceptado: true }).catch((err) => console.error("[lavori-eventos] jurado (lead) no guardado:", err));
     }
     if (evento === "pago_marcado") {
       const pagadoEn = datos.pagadoEn && !Number.isNaN(Date.parse(String(datos.pagadoEn))) ? new Date(String(datos.pagadoEn)) : new Date();

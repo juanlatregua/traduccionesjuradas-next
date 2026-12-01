@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveJurado, juradoSentence, juradoTextLine, needsJuradoAlert, withJuradoLine, MAEC_LISTADO_URL } from "../../lib/quote-jurado.ts";
+import { resolveJurado, juradoSentence, juradoTextLine, needsJuradoAlert, withJuradoLine, MAEC_LISTADO_URL, lavoriJuradoFromDatos, planLavoriJurado } from "../../lib/quote-jurado.ts";
 import { googleRatingLine } from "../../lib/google-rating.ts";
 import { buildPayLinkEmail, renderPayLinkEmailHtml } from "../../lib/quote-messages.ts";
 import { priceRequestAckText } from "../../lib/price-request-ack.ts";
@@ -91,4 +91,39 @@ test("acuse: reseñas y la frase del nombre y número, sin botón de reseñas", 
   assert.match(body, /En su presupuesto verá el nombre y el número del traductor jurado que firma, verificable en el listado oficial del Ministerio\./);
   assert.match(body, /4,9 ★ · 56 reseñas en Google — https:\/\//);
   assert.doesNotMatch(body, /3850/);
+});
+
+const cristina = { miembroNombre: "Cristina Aguilera Viladés", miembroAcreditacion: "maec", miembroMaec: "28", miembroNombreLegal: "Cristina AGUILERA VILADÉS" };
+const sinJurado = { translatorName: null, translatorMaec: null, lavoriMiembroNombre: null };
+
+test("lavori maec: guarda el nº junto al miembro, nunca translatorName; el resolutor lo da completo", () => {
+  const ev = lavoriJuradoFromDatos(cristina);
+  assert.deepEqual(ev, { nombre: "Cristina Aguilera Viladés", nombreLegal: "Cristina AGUILERA VILADÉS", maec: "28" });
+  const q = { ...sinJurado, lavoriMiembroNombre: "Cristina Aguilera Viladés" };
+  const plan = planLavoriJurado(q, ev, { aceptado: false });
+  assert.deepEqual(plan, { data: { translatorMaec: "28" }, conflict: null });
+  assert.ok(!("translatorName" in plan.data));
+  const j = resolveJurado({ ...q, translatorMaec: "28", sourceLang: "pt", targetLang: "es" }, [{ fullName: "Cristina Aguilera Viladés", swornNumber: "999" }]);
+  assert.deepEqual(j, { name: "Cristina Aguilera Viladés", maec: "28", source: "lavori", complete: true });
+  assert.deepEqual(planLavoriJurado(sinJurado, ev, { aceptado: true }).data, { lavoriMiembroNombre: "Cristina Aguilera Viladés", translatorMaec: "28" });
+  assert.deepEqual(planLavoriJurado(sinJurado, ev, { aceptado: false }).data, {});
+});
+
+test("lavori ue/generalitat o sin campos: no se guarda nº y no se afirma MAEC", () => {
+  for (const d of [{ miembroNombre: "Inge Luken", miembroAcreditacion: "ue" }, { miembroNombre: "Inge Luken", miembroAcreditacion: "generalitat", miembroMaec: "5" }, { miembroNombre: "Inge Luken" }]) {
+    const ev = lavoriJuradoFromDatos(d);
+    assert.equal(ev.maec, null);
+    const q = { ...sinJurado, lavoriMiembroNombre: "Inge Luken" };
+    assert.deepEqual(planLavoriJurado(q, ev, { aceptado: true }), { data: {}, conflict: null });
+    assert.equal(juradoSentence("es", resolveJurado({ ...q, sourceLang: "de", targetLang: "es" })), "Traductor/a: Inge Luken.");
+  }
+  assert.deepEqual(planLavoriJurado(sinJurado, lavoriJuradoFromDatos({}), { aceptado: true }), { data: {}, conflict: null });
+});
+
+test("lavori: nº distinto del manual no se pisa (conflicto); otro jurado en el presupuesto no se toca", () => {
+  const ev = lavoriJuradoFromDatos(cristina);
+  assert.deepEqual(planLavoriJurado({ translatorName: "Cristina Aguilera Viladés", translatorMaec: "82", lavoriMiembroNombre: null }, ev, { aceptado: true }), { data: {}, conflict: { actual: "82", lavori: "28" } });
+  assert.deepEqual(planLavoriJurado({ ...sinJurado, lavoriMiembroNombre: "Cristina Aguilera Viladés", translatorMaec: "28" }, ev, { aceptado: true }), { data: {}, conflict: null });
+  assert.deepEqual(planLavoriJurado({ ...sinJurado, lavoriMiembroNombre: "Nielson Maycon de Souza Vilela" }, ev, { aceptado: true }), { data: {}, conflict: null });
+  assert.deepEqual(planLavoriJurado({ ...sinJurado, translatorName: "cristina aguilera vilades" }, ev, { aceptado: false }).data, { translatorMaec: "28" });
 });
