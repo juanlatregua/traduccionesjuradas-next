@@ -44,6 +44,10 @@ export async function POST(req: Request, { params }: Params) {
         total: true,
         customerEmail: true,
         deliveryType: true,
+        deliveryTerm: true,
+        pdfLang: true,
+        sourceLang: true,
+        targetLang: true,
         paidAt: true,
         balanceAmount: true,
         balancePaidAt: true,
@@ -81,6 +85,10 @@ export async function POST(req: Request, { params }: Params) {
         totalCents: balanceCents,
         customerEmail: quote.customerEmail,
         deliveryType: quote.deliveryType,
+        deliveryTerm: quote.deliveryTerm,
+        pdfLang: quote.pdfLang,
+        sourceLang: quote.sourceLang,
+        targetLang: quote.targetLang,
         paymentKind: "balance",
       });
       return NextResponse.json({ ok: true, url: session.url, sessionId: session.id });
@@ -128,6 +136,10 @@ export async function POST(req: Request, { params }: Params) {
       totalCents,
       customerEmail: quote.customerEmail,
       deliveryType: quote.deliveryType,
+      deliveryTerm: quote.deliveryTerm,
+      pdfLang: quote.pdfLang,
+      sourceLang: quote.sourceLang,
+      targetLang: quote.targetLang,
     });
 
     if (status === "SENT" || status === "OPENED") {

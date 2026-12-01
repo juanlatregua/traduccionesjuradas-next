@@ -13,6 +13,18 @@ export function getStripe() {
   return new Stripe(stripeSecretKey);
 }
 
+// Marca de TraduccionesJuradas.net en cada pago: la cuenta de Stripe es de HBTJ (la
+// comparten holabonjour y lavori) y su logo/nombre confundía al cliente (Juan, 1-dic-2026).
+export function checkoutBranding() {
+  const site = "https://www.traduccionesjuradas.net";
+  return {
+    display_name: "TraduccionesJuradas.net",
+    button_color: "#1A2E4A",
+    icon: { type: "url" as const, url: `${site}/brand/stripe-icon.png` },
+    logo: { type: "url" as const, url: `${site}/brand/stripe-logo.png` },
+  };
+}
+
 export async function createCheckoutSession(params: {
   reference: string;
   amountCents: number;
@@ -53,6 +65,14 @@ export async function createCheckoutSession(params: {
           quantity: 1,
         },
       ],
+      custom_text: {
+        submit: {
+          message: fr
+            ? "Le paiement est encaissé par HBTJ Consultores Lingüísticos S.L., la société de TraduccionesJuradas.net."
+            : "El cobro lo hace HBTJ Consultores Lingüísticos S.L., la empresa de TraduccionesJuradas.net.",
+        },
+      },
+      branding_settings: checkoutBranding(),
       metadata: {
         orderReference: params.reference,
       },
