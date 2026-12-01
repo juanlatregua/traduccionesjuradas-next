@@ -20,6 +20,7 @@ export function checkoutBranding() {
   return {
     display_name: "TraduccionesJuradas.net",
     button_color: "#1A2E4A",
+    // Logo «sello T+J» (propuesta 3c, Juan 1-dic-2026) + icono cuadrado del mismo sello.
     icon: { type: "url" as const, url: `${site}/brand/stripe-icon.png` },
     logo: { type: "url" as const, url: `${site}/brand/stripe-logo.png` },
   };
