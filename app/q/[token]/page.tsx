@@ -522,7 +522,7 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
   return (
     <>
     <TrustStrip lang="es" nonFrench={!quoteIsFrench} />
-    <main className="min-h-screen bg-parchment px-4 py-10" lang={lang}>
+    <main className="min-h-screen bg-parchment px-4 py-10" lang={lang} data-quote-french={quoteIsFrench ? "" : undefined}>
       <section className="mx-auto max-w-5xl rounded-3xl border border-cream bg-card p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-bleu">
           {t.quote} {refreshed.quoteNumber}

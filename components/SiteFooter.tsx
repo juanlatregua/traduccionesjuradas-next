@@ -4,11 +4,18 @@
 // en las rutas francesas (useUiLang). Sustituye al <footer> del layout global.
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useNonFrenchService, useUiLang } from "@/lib/i18n/use-ui-lang";
 
 export default function SiteFooter() {
   const lang = useUiLang();
-  const nonFrench = useNonFrenchService();
+  const pathname = usePathname();
+  // /q de un presupuesto: sin par francés, pie sin el nº 3850. Se pinta así desde el servidor
+  // y solo pasa a la firma de Juan si la página marca el par con francés (data-quote-french).
+  const [quoteFrench, setQuoteFrench] = useState(false);
+  useEffect(() => setQuoteFrench(Boolean(document.querySelector("[data-quote-french]"))), [pathname]);
+  const nonFrench = useNonFrenchService() || (Boolean(pathname?.startsWith("/q/")) && !quoteFrench);
   const year = new Date().getFullYear();
 
   if (lang === "fr") {
