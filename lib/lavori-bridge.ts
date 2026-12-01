@@ -68,7 +68,9 @@ export const LAVORI_CANDIDATES: Record<string, string[]> = {
   // reapertura a 6 h NO la usa: va a pickLavoriAuto sobre la cartera viva
   // menos las directas (hoy, en la práctica, solo Juan Amor si tiene canal).
   pt: [
-    "nhucqnd3q4znddxhe8qs5c51", // Cristina Aguilera Viladés (PT>ES; aceptó 26_94B23C)
+    // Cristina Aguilera Viladés (nhucqnd3q4znddxhe8qs5c51) FUERA del carril desde el
+    // 1-dic-2026 (Juan: precios desorbitados); a mano sí.
+    "0wd9lw0tiqgirkwfdd2rym30", // Joaquina Adelaide Sittima Tapiço (Valtima, T-IJ 2710)
     // María Carmen Lencastre (1h8tul4zycnayru8bsi1tmu4) FUERA del carril desde el
     // 8-oct-2026: ver LAVORI_NO_AVISAR.
     "rk1x2kq63rm6ba6mco7c6u2k", // Juan Amor Fernández (T-IJ 132, de/en/it/pt/ca)
@@ -214,6 +216,7 @@ export const LAVORI_MEMBERS: LavoriMember[] = [
   { id: "f4pyspe0hsa1ss99siaokqti", nombre: "María García Garmendia", tij: "4176", langs: ["it", "pt"], canal: false, nota: "sin email ni push" },
   { id: "imk4gzmqp0uhyfqku9fqs0mb", nombre: "Silvia Capón Sánchez", tij: "9161", langs: ["pt"], disponible: false },
   { id: "rk1x2kq63rm6ba6mco7c6u2k", nombre: "Juan Amor Fernández", tij: "132", langs: ["de", "en", "it", "pt", "ca"], nota: "nunca ha entrado; email sí" },
+  { id: "0wd9lw0tiqgirkwfdd2rym30", nombre: "Joaquina Adelaide Sittima Tapiço", tij: "2710", langs: ["pt"] },
   // nl
   { id: "s2vn1450z5rud0s03shffui3", nombre: "María Dolores Álvarez Estévez", tij: "11466", langs: ["nl"] },
   { id: "a2x1faeg08r1tiz4gt1d6hfv", nombre: "Daniela Cleintuar", tij: "11401", langs: ["nl"] },

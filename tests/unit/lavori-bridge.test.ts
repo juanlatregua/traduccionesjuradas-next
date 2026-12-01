@@ -40,13 +40,13 @@ test("lavoriRouteFromPair: carriles 12-ago — rumano (Maria) e inglés (Vanessa
   assert.deepEqual(esEn.candidatos, ["43dwlkzsr6lsltpwcj32m88s"]);
 });
 
-test("lavoriRouteFromPair: carriles — pt: Cristina y Juan Amor (Nielson fuera 16-nov, Carmen fuera 8-oct), árabe y neerlandés multi-candidato", () => {
+test("lavoriRouteFromPair: carriles — pt: Joaquina y Juan Amor (Cristina fuera 1-dic, Nielson fuera 16-nov, Carmen fuera 8-oct), árabe y neerlandés multi-candidato", () => {
   const ptEs = lavoriRouteFromPair("pt->es");
   assert.ok(ptEs);
   // 19-sep (Juan): "ellas dos ponlas en prioritario de pt porque son activas".
   // Van primero y Juan Amor queda de respaldo. Carballo sigue fuera (31-ago).
   assert.deepEqual(ptEs.candidatos, [
-    "nhucqnd3q4znddxhe8qs5c51", // Cristina Aguilera Viladés
+    "0wd9lw0tiqgirkwfdd2rym30", // Joaquina Sittima (Valtima); Cristina fuera el 1-dic (precios)
     "rk1x2kq63rm6ba6mco7c6u2k", // Juan Amor (respaldo); Carmen Lencastre excluida el 8-oct (LAVORI_NO_AVISAR)
   ]);
   const arEs = lavoriRouteFromPair("ar->es");
