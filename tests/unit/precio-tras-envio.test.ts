@@ -106,7 +106,7 @@ test("i18n: aviso de congelación en los 6 idiomas, sin repetirse", () => {
   const textos = langs.map((l) => publicDict(l).paymentFrozen);
   for (const t of textos) assert.ok(t && t.length > 20);
   assert.equal(new Set(textos).size, 6);
-  assert.equal(publicDict("es").paymentFrozen, "Estamos actualizando tu presupuesto; te escribimos en breve.");
+  assert.equal(publicDict("es").paymentFrozen, "Estamos actualizando su presupuesto; le escribimos en breve.");
   for (const l of langs) assert.ok(publicDict(l).paymentFrozenTitle);
 });
 

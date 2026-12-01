@@ -6,7 +6,7 @@ import { put } from "@vercel/blob";
 import { isBlobConfigured } from "@/lib/payment-config";
 import { drawLogo, GOLD_DARK, GREY } from "@/lib/invoice-pdf";
 import { getBrand } from "@/lib/invoice-brands";
-import { JURADO_COPY, MAEC_LISTADO_URL } from "@/lib/quote-jurado";
+import { JURADO_COPY, MAEC_LISTADO_URL, juradoSentence } from "@/lib/quote-jurado";
 import { googleRatingLine } from "@/lib/google-rating";
 import { getReviewUrl } from "@/lib/delivery-message";
 
@@ -57,7 +57,7 @@ const PDF_LOCALE: Record<QuotePdfLang, string> = { es: "es-ES", en: "en-GB", fr:
 type PdfStrings = {
   title: string; no: string; issued: string; validUntil: string; paid: string; client: string;
   holders: string; languages: string; delivery: string; deliveryDigital: string; deliveryPaper: string;
-  translator: string; maecNo: (n: string) => string; maecAppointed: string;
+  translator: string; maecNo: (n: string) => string;
   cols: [string, string, string, string]; subtotal: string; discount: string; shipping: string;
   vat: (pct: string) => string; total: string; paperNote: string; legalNotes: string; deadline: string; payTitle: string;
   beneficiary: string; bank: string; questions: string;
@@ -67,7 +67,7 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
     title: "PRESUPUESTO", no: "Nº", issued: "Emisión", validUntil: "Válido hasta", paid: "PAGADO", client: "Cliente",
     holders: "Titulares", languages: "Idiomas", delivery: "Entrega", deliveryDigital: "PDF digital firmado",
     deliveryPaper: "Envío en papel (mensajería)", translator: "Traductor/a jurado/a",
-    maecNo: (n) => `nº ${n} del MAEC`, maecAppointed: "nombrado/a por el MAEC",
+    maecNo: (n) => `nº ${n} del MAEC`,
     cols: ["Descripción", "Cantidad", "Precio", "Total"], subtotal: "Subtotal", discount: "Descuento", shipping: "Envío",
     vat: (p) => `IVA (${p}%)`, total: "TOTAL",
     paperNote: "El coste de envío en papel (12 € + IVA) está incluido en el total.", legalNotes: "Notas legales", deadline: "Plazo",
@@ -78,7 +78,7 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
     title: "QUOTE", no: "No.", issued: "Issued", validUntil: "Valid until", paid: "PAID", client: "Customer",
     holders: "Holders", languages: "Languages", delivery: "Delivery", deliveryDigital: "Digitally signed PDF",
     deliveryPaper: "Paper copy by courier", translator: "Sworn translator",
-    maecNo: (n) => `MAEC no. ${n}`, maecAppointed: "appointed by the Spanish Ministry of Foreign Affairs (MAEC)",
+    maecNo: (n) => `MAEC no. ${n}`,
     cols: ["Description", "Qty", "Price", "Total"], subtotal: "Subtotal", discount: "Discount", shipping: "Shipping",
     vat: (p) => `VAT (${p}%)`, total: "TOTAL",
     paperNote: "The paper shipping cost (€12 + VAT) is included in the total.", legalNotes: "Legal notes", deadline: "Delivery time",
@@ -89,7 +89,7 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
     title: "DEVIS", no: "N°", issued: "Émission", validUntil: "Valable jusqu'au", paid: "PAYÉ", client: "Client",
     holders: "Titulaires", languages: "Langues", delivery: "Livraison", deliveryDigital: "PDF signé électroniquement",
     deliveryPaper: "Envoi papier (coursier)", translator: "Traducteur/trice assermenté(e)",
-    maecNo: (n) => `n° ${n} du MAEC`, maecAppointed: "nommé(e) par le Ministère espagnol des Affaires étrangères (MAEC)",
+    maecNo: (n) => `n° ${n} du MAEC`,
     cols: ["Description", "Quantité", "Prix", "Total"], subtotal: "Sous-total", discount: "Remise", shipping: "Frais d'envoi",
     vat: (p) => `TVA (${p} %)`, total: "TOTAL",
     paperNote: "Les frais d'envoi papier (12 € + TVA) sont inclus dans le total.", legalNotes: "Mentions légales", deadline: "Délai",
@@ -100,7 +100,7 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
     title: "PREVENTIVO", no: "N.", issued: "Emissione", validUntil: "Valido fino al", paid: "PAGATO", client: "Cliente",
     holders: "Titolari", languages: "Lingue", delivery: "Consegna", deliveryDigital: "PDF con firma digitale",
     deliveryPaper: "Invio cartaceo (corriere)", translator: "Traduttore/trice giurato/a",
-    maecNo: (n) => `n. ${n} del MAEC`, maecAppointed: "nominato/a dal Ministero degli Esteri spagnolo (MAEC)",
+    maecNo: (n) => `n. ${n} del MAEC`,
     cols: ["Descrizione", "Quantità", "Prezzo", "Totale"], subtotal: "Subtotale", discount: "Sconto", shipping: "Spedizione",
     vat: (p) => `IVA (${p}%)`, total: "TOTALE",
     paperNote: "Il costo della spedizione cartacea (12 € + IVA) è incluso nel totale.", legalNotes: "Note legali", deadline: "Tempi di consegna",
@@ -110,8 +110,8 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
   pt: {
     title: "ORÇAMENTO", no: "N.º", issued: "Emissão", validUntil: "Válido até", paid: "PAGO", client: "Cliente",
     holders: "Titulares", languages: "Idiomas", delivery: "Entrega", deliveryDigital: "PDF assinado digitalmente",
-    deliveryPaper: "Envio em papel (estafeta)", translator: "Tradutor/a jurado/a",
-    maecNo: (n) => `n.º ${n} do MAEC`, maecAppointed: "nomeado/a pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC)",
+    deliveryPaper: "Envio em papel (estafeta)", translator: "Tradutor(a) juramentado(a)",
+    maecNo: (n) => `n.º ${n} do MAEC`,
     cols: ["Descrição", "Quantidade", "Preço", "Total"], subtotal: "Subtotal", discount: "Desconto", shipping: "Envio",
     vat: (p) => `IVA (${p}%)`, total: "TOTAL",
     paperNote: "O custo do envio em papel (12 € + IVA) está incluído no total.", legalNotes: "Notas legais", deadline: "Prazo",
@@ -122,7 +122,7 @@ const PDF_STRINGS: Record<QuotePdfLang, PdfStrings> = {
     title: "ANGEBOT", no: "Nr.", issued: "Ausgestellt", validUntil: "Gültig bis", paid: "BEZAHLT", client: "Kunde",
     holders: "Inhaber", languages: "Sprachen", delivery: "Lieferung", deliveryDigital: "Digital signiertes PDF",
     deliveryPaper: "Versand in Papierform (Kurier)", translator: "Vereidigte/r Übersetzer/in",
-    maecNo: (n) => `Nr. ${n} des MAEC`, maecAppointed: "ernannt vom spanischen Außenministerium (MAEC)",
+    maecNo: (n) => `Nr. ${n} des MAEC`,
     cols: ["Beschreibung", "Menge", "Preis", "Gesamt"], subtotal: "Zwischensumme", discount: "Rabatt", shipping: "Versand",
     vat: (p) => `MwSt. (${p} %)`, total: "GESAMT",
     paperNote: "Die Versandkosten in Papierform (12 € + MwSt.) sind im Gesamtbetrag enthalten.", legalNotes: "Rechtliche Hinweise", deadline: "Lieferfrist",
@@ -249,9 +249,9 @@ function renderQuotePdf(data: QuotePdfData, k: number) {
   );
   y += 5;
   const juradoLines = doc.splitTextToSize(
-    data.translatorName
-      ? `${t.translator}: ${safe(data.translatorName)}${data.translatorMaec ? ` — ${t.maecNo(safe(data.translatorMaec))}` : ` — ${t.maecAppointed}`}`
-      : JURADO_COPY[lang].pending,
+    data.translatorName && data.translatorMaec
+      ? `${t.translator}: ${safe(data.translatorName)} — ${t.maecNo(safe(data.translatorMaec))}`
+      : safe(juradoSentence(lang, { name: data.translatorName })),
     182
   ) as string[];
   for (const jl of juradoLines) {

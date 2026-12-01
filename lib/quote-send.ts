@@ -43,7 +43,7 @@ type QuoteForPdf = Prisma.QuoteGetPayload<{ include: { lines: true } }>;
 // PDF final del presupuesto: lo usan el envío y el reenvío, para que el PDF de /q
 // y el adjunto reflejen siempre las líneas vigentes (editar un SENT cambia el total).
 export async function buildAndUploadFinalQuotePdf(quote: QuoteForPdf, payUrl: string, jurado?: QuoteJurado) {
-  const j = jurado ?? (await resolveQuoteJurado(quote));
+  const j = jurado ?? (await resolveQuoteJurado(quote, { persist: true }));
   const pdfBuffer = buildQuotePdfBuffer({
     quoteNumber: quote.quoteNumber,
     customerName: quote.customerName,
@@ -194,7 +194,7 @@ export async function finalizeAndSendQuote(opts: {
     });
     const payUrl = await resolveQuotePayUrl(quote, linkedOrders[0]?.reference ?? null);
 
-    const jurado = await resolveQuoteJurado(quote);
+    const jurado = await resolveQuoteJurado(quote, { persist: true });
     const { pdfBuffer, pdfUrl, pdfHash } = await buildAndUploadFinalQuotePdf(quote, payUrl, jurado);
 
     // Sin email si el staff lo pide o si el email es marcador de WhatsApp (no
@@ -356,13 +356,13 @@ export async function finalizeAndSendQuote(opts: {
   }
 }
 
-// Par sin francés enviado sin nombre o sin nº de jurado: el cliente lee «se lo indicamos antes
-// del pago», así que el staff tiene que completarlo. Nunca frena el envío.
+// Par sin francés enviado sin nombre o sin nº de jurado: el cliente no ve el nº, así que el staff
+// tiene que completarlo en el colaborador. Nunca frena el envío.
 async function alertJuradoPending(o: { quoteId: string; quoteNumber: string; jurado: QuoteJurado; orderIds: string[]; baseUrl: string }) {
-  const falta = o.jurado.name ? `falta el nº de jurado de ${o.jurado.name}` : "falta el nombre y el nº del jurado";
+  const falta = o.jurado.name ? `falta el nº de jurado de ${o.jurado.name}` : "no consta qué jurado lo firma";
   const lines = [
-    `El presupuesto ${o.quoteNumber} ha salido al cliente sin jurado completo: ${falta}.`,
-    "El cliente lee que se lo indicamos antes del pago. Complétalo en el presupuesto (Traductor / nº MAEC) y reenvíalo.",
+    `El presupuesto ${o.quoteNumber} ha salido al cliente sin nº de jurado: ${falta}.`,
+    "Carga el nº (swornNumber) en la ficha del colaborador o pídeselo a lavori. NO rellenes el campo Traductor del presupuesto: lo marca como traductor externo y el pago no abre encargo en lavori.",
     `Presupuesto: ${abs(hrefPresupuesto(o.quoteId), o.baseUrl)}`,
   ];
   await Promise.all([

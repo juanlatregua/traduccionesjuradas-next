@@ -51,7 +51,7 @@ type MsgDict = {
   secondPayment: string;
   delivery: string;
   cta: string;
-  translator: (name: string, maec?: string | null) => string;
+  translator: (name: string, maec: string) => string;
   paper: string;
   verify: string;
   start: string;
@@ -83,7 +83,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Segundo pago",
     delivery: "Entrega",
     cta: "Ver y pagar mi presupuesto",
-    translator: (n, m) => `La traducción la realiza ${n}, traductor/a-intérprete jurado/a${m ? ` nº ${m} del MAEC` : ""}.`,
+    translator: (n, m) => `La traducción la realiza ${n}, traductor/a-intérprete jurado/a nº ${m} del MAEC.`,
     paper: "El envío en papel (12 € + IVA) está incluido en el total.",
     verify: "Seguridad: la traducción en PDF lleva firma electrónica cualificada. Puede comprobar su validez en el servicio del Gobierno de España: valide.redsara.es",
     start: "En cuanto recibamos el pago empezamos la traducción.",
@@ -113,7 +113,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Second payment",
     delivery: "Delivery",
     cta: "View the quote and pay",
-    translator: (n, m) => `Your translation is done by ${n}, sworn translator${m ? ` MAEC no. ${m}` : ""}.`,
+    translator: (n, m) => `Your translation is done by ${n}, sworn translator MAEC no. ${m}.`,
     paper: "Paper shipping (EUR 12 + VAT) is included in the total.",
     verify: "Security: the PDF translation carries a qualified electronic signature. You can check its validity with the Spanish Government service: valide.redsara.es",
     start: "We start the translation as soon as we receive your payment.",
@@ -143,7 +143,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Second paiement",
     delivery: "Livraison",
     cta: "Voir le devis et payer",
-    translator: (n, m) => `Votre traduction est réalisée par ${n}, traducteur/trice assermenté(e)${m ? ` n° ${m} du MAEC` : ""}.`,
+    translator: (n, m) => `Votre traduction est réalisée par ${n}, traducteur/trice assermenté(e) n° ${m} du MAEC.`,
     paper: "L'envoi papier (12 € + TVA) est inclus dans le total.",
     verify: "Sécurité : la traduction en PDF porte une signature électronique qualifiée. Vous pouvez vérifier sa validité sur le service du gouvernement espagnol : valide.redsara.es",
     start: "Nous commençons la traduction dès réception du paiement.",
@@ -173,7 +173,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Segundo pagamento",
     delivery: "Entrega",
     cta: "Ver o orçamento e pagar",
-    translator: (n, m) => `A tradução é feita por ${n}, tradutor/a juramentado/a${m ? ` n.º ${m} do MAEC` : ""}.`,
+    translator: (n, m) => `A tradução é feita por ${n}, tradutor(a) juramentado(a) n.º ${m} do MAEC.`,
     paper: "O envio em papel (12 € + IVA) está incluído no total.",
     verify: "Segurança: a tradução em PDF tem assinatura eletrónica qualificada. Pode verificar a sua validade no serviço do Governo de Espanha: valide.redsara.es",
     start: "Começamos a tradução assim que recebermos o pagamento.",
@@ -203,7 +203,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Secondo pagamento",
     delivery: "Consegna",
     cta: "Vedere il preventivo e pagare",
-    translator: (n, m) => `La traduzione è eseguita da ${n}, traduttore/trice giurato/a${m ? ` n. ${m} del MAEC` : ""}.`,
+    translator: (n, m) => `La traduzione è eseguita da ${n}, traduttore/trice giurato/a n. ${m} del MAEC.`,
     paper: "La spedizione cartacea (12 € + IVA) è inclusa nel totale.",
     verify: "Sicurezza: la traduzione in PDF ha una firma elettronica qualificata. Può verificarne la validità sul servizio del Governo spagnolo: valide.redsara.es",
     start: "Iniziamo la traduzione appena riceviamo il pagamento.",
@@ -233,7 +233,7 @@ const MSG: Record<PublicLang, MsgDict> = {
     secondPayment: "Zweite Zahlung",
     delivery: "Lieferung",
     cta: "Angebot ansehen und bezahlen",
-    translator: (n, m) => `Die Übersetzung erstellt ${n}, beeidigte/r Übersetzer/in${m ? ` Nr. ${m} (MAEC)` : ""}.`,
+    translator: (n, m) => `Die Übersetzung erstellt ${n}, vereidigte/r Übersetzer/in Nr. ${m} (MAEC).`,
     paper: "Der Papierversand (12 € + MwSt.) ist im Gesamtpreis enthalten.",
     verify: "Sicherheit: Die PDF-Übersetzung trägt eine qualifizierte elektronische Signatur. Die Gültigkeit können Sie beim Dienst der spanischen Regierung prüfen: valide.redsara.es",
     start: "Wir beginnen mit der Übersetzung, sobald die Zahlung eingegangen ist.",
@@ -419,7 +419,7 @@ export function buildPayLinkEmail(data: CommonData) {
   const top = [m.hello(knownName(data.name)), summaryLine(data, m, lang), `${m.cta}: ${data.payUrl}`].join("\n");
   const body = [
     top,
-    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, {}),
+    data.translatorName && data.translatorMaec ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, { name: data.translatorName }),
     data.deliveryType === "PAPER_SHIP" ? m.paper : m.verify,
     m.start,
     m.sign,
@@ -438,7 +438,7 @@ export function buildWhatsAppPayText(data: CommonData) {
     summaryLine(data, m, lang),
     `${m.cta}: ${data.payUrl}`,
     langPair(data, lang),
-    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, {}),
+    data.translatorName && data.translatorMaec ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, { name: data.translatorName }),
     data.deliveryType === "PAPER_SHIP" ? m.wa.paper : `${m.wa.digital} ${m.verify}`,
     m.wa.anyLang,
   ]

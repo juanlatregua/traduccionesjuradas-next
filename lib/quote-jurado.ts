@@ -18,20 +18,19 @@ type JuradoInput = {
 };
 type CollaboratorRef = { fullName: string; swornNumber: string | null };
 
-const tokens = (s: string | null | undefined) =>
+/** Minúsculas, sin acentos ni signos y espacios colapsados: «DE SOUZA VILELA» = «de Souza Vilela». */
+export const normJuradoName = (s: string | null | undefined) =>
   String(s || "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((t) => t.length > 1);
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
+/** Solo coincidencia exacta tras normalizar: «María López» no es «Ana María López García». */
 export function sameJuradoName(a: string | null | undefined, b: string | null | undefined): boolean {
-  const ta = tokens(a);
-  const tb = tokens(b);
-  if (ta.length < 2 || tb.length < 2) return ta.length > 0 && ta.join(" ") === tb.join(" ");
-  const [short, long] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
-  return short.every((t) => long.includes(t));
+  const na = normJuradoName(a);
+  return !!na && na === normJuradoName(b);
 }
 
 /** El nº de jurado de un colaborador por nombre; solo si hay uno inequívoco. */
@@ -41,13 +40,16 @@ export function swornNumberFor(name: string | null | undefined, collaborators: C
 }
 
 const CASA_FR = CASA_LANGS.fr;
-const isJuan = (name: string | null, maec: string | null) => maec === CASA_FR.maec || sameJuradoName(name, CASA_FR.nombre);
+const JUAN_NAMES = new Set(["juan silva", "juan silva moreno"]);
+const isJuanName = (name: string | null | undefined) => JUAN_NAMES.has(normJuradoName(name));
 
 /** Fila → colaborador por nombre → jurado de la casa en pares con francés. Fuera de francés nunca Juan. */
 export function resolveJurado(q: JuradoInput, collaborators: CollaboratorRef[] = []): QuoteJurado {
   const french = includesFrench(q.sourceLang, q.targetLang);
+  const casa: QuoteJurado = { name: CASA_FR.nombre, maec: CASA_FR.maec, source: "casa", complete: true };
   const rowName = q.translatorName?.trim() || null;
   const lavoriName = q.lavoriMiembroNombre?.trim() || null;
+  if (french && rowName && isJuanName(rowName)) return casa;
   let name = rowName || lavoriName;
   let maec = rowName ? q.translatorMaec?.trim() || null : null;
   let source: JuradoSource | null = rowName ? "quote" : lavoriName ? "lavori" : null;
@@ -55,16 +57,12 @@ export function resolveJurado(q: JuradoInput, collaborators: CollaboratorRef[] =
     maec = swornNumberFor(name, collaborators);
     if (maec && source === "quote") source = "collaborator";
   }
-  if (!french && isJuan(name, maec)) {
+  if (!french && isJuanName(name)) {
     name = null;
     maec = null;
     source = null;
   }
-  if (!name && french) {
-    name = CASA_FR.nombre;
-    maec = CASA_FR.maec;
-    source = "casa";
-  }
+  if (!name && french) return casa;
   return { name, maec, source, complete: Boolean(name && maec) };
 }
 
@@ -72,45 +70,39 @@ type JuradoCopy = {
   signs: (name: string, maec: string | null) => string;
   pending: string;
   verify: string;
-  title: string;
 };
 
+// Sin nº no se afirma el nombramiento del MAEC (p. ej. acreditación UE): solo «Traductor/a: X».
 export const JURADO_COPY: Record<PublicLang, JuradoCopy> = {
   es: {
-    signs: (n, m) => `La traducción la firma ${n}, traductor/a-intérprete jurado/a${m ? ` nº ${m} del MAEC` : " nombrado/a por el MAEC"}.`,
-    pending: "Lo firma un traductor-intérprete jurado nombrado por el MAEC; le indicamos su nombre y número antes del pago.",
+    signs: (n, m) => (m ? `La traducción la firma ${n}, traductor/a-intérprete jurado/a nº ${m} del MAEC.` : `Traductor/a: ${n}.`),
+    pending: "Lo firma un traductor-intérprete jurado nombrado por el MAEC. Si desea conocer su nombre y número antes de pagar, respóndanos a este mensaje.",
     verify: "Compruébelo en el listado oficial del Ministerio de Asuntos Exteriores",
-    title: "Quién firma su traducción",
   },
   en: {
-    signs: (n, m) => `The translation is signed by ${n}, sworn translator-interpreter${m ? ` MAEC no. ${m}` : " appointed by the Spanish Ministry of Foreign Affairs (MAEC)"}.`,
-    pending: "It is signed by a sworn translator-interpreter appointed by the Spanish Ministry of Foreign Affairs (MAEC); we will give you their name and number before payment.",
+    signs: (n, m) => (m ? `The translation is signed by ${n}, sworn translator-interpreter MAEC no. ${m}.` : `Translator: ${n}.`),
+    pending: "It is signed by a sworn translator-interpreter appointed by the Spanish Ministry of Foreign Affairs (MAEC). If you would like to know their name and number before paying, just reply to this message.",
     verify: "Check it in the official list of the Spanish Ministry of Foreign Affairs",
-    title: "Who signs your translation",
   },
   fr: {
-    signs: (n, m) => `La traduction est signée par ${n}, traducteur/trice-interprète assermenté(e)${m ? ` n° ${m} du MAEC` : " nommé(e) par le MAEC"}.`,
-    pending: "Elle est signée par un traducteur-interprète assermenté nommé par le MAEC ; nous vous indiquons son nom et son numéro avant le paiement.",
+    signs: (n, m) => (m ? `La traduction est signée par ${n}, traducteur/trice-interprète assermenté(e) n° ${m} du MAEC.` : `Traducteur/trice : ${n}.`),
+    pending: "Elle est signée par un traducteur-interprète assermenté nommé par le MAEC. Si vous souhaitez connaître son nom et son numéro avant de payer, répondez-nous à ce message.",
     verify: "Vérifiez-le dans la liste officielle du ministère espagnol des Affaires étrangères",
-    title: "Qui signe votre traduction",
   },
   pt: {
-    signs: (n, m) => `A tradução é assinada por ${n}, tradutor/a-intérprete jurado/a${m ? ` n.º ${m} do MAEC` : " nomeado/a pelo MAEC"}.`,
-    pending: "É assinada por um tradutor-intérprete jurado nomeado pelo MAEC; indicamos-lhe o nome e o número antes do pagamento.",
-    verify: "Confirme na lista oficial do Ministério dos Negócios Estrangeiros de Espanha",
-    title: "Quem assina a sua tradução",
+    signs: (n, m) => (m ? `A tradução é assinada por ${n}, tradutor(a) juramentado(a) n.º ${m} do MAEC.` : `Tradutor(a): ${n}.`),
+    pending: "É assinada por um tradutor juramentado nomeado pelo MAEC. Se quiser saber o nome e o número antes de pagar, responda a esta mensagem.",
+    verify: "Confira na lista oficial do Ministério das Relações Exteriores da Espanha",
   },
   it: {
-    signs: (n, m) => `La traduzione è firmata da ${n}, traduttore/trice-interprete giurato/a${m ? ` n. ${m} del MAEC` : " nominato/a dal MAEC"}.`,
-    pending: "È firmata da un traduttore-interprete giurato nominato dal MAEC; le indichiamo nome e numero prima del pagamento.",
+    signs: (n, m) => (m ? `La traduzione è firmata da ${n}, traduttore/trice-interprete giurato/a n. ${m} del MAEC.` : `Traduttore/trice: ${n}.`),
+    pending: "È firmata da un traduttore-interprete giurato nominato dal MAEC. Se desidera conoscerne nome e numero prima di pagare, risponda a questo messaggio.",
     verify: "Lo verifichi nell'elenco ufficiale del Ministero degli Esteri spagnolo",
-    title: "Chi firma la sua traduzione",
   },
   de: {
-    signs: (n, m) => `Die Übersetzung unterzeichnet ${n}, beeidigte/r Übersetzer/in und Dolmetscher/in${m ? ` Nr. ${m} (MAEC)` : ", ernannt vom spanischen Außenministerium (MAEC)"}.`,
-    pending: "Sie wird von einem/einer vom spanischen Außenministerium (MAEC) ernannten beeidigten Übersetzer/in unterzeichnet; Name und Nummer teilen wir Ihnen vor der Zahlung mit.",
+    signs: (n, m) => (m ? `Die Übersetzung unterzeichnet ${n}, vereidigte/r Übersetzer/in Nr. ${m} (MAEC).` : `Übersetzer/in: ${n}.`),
+    pending: "Sie wird von einer/einem vom spanischen Außenministerium (MAEC) ernannten vereidigten Übersetzer/in unterzeichnet. Wenn Sie Name und Nummer vor der Zahlung erfahren möchten, antworten Sie einfach auf diese Nachricht.",
     verify: "Prüfen Sie es in der offiziellen Liste des spanischen Außenministeriums",
-    title: "Wer Ihre Übersetzung unterzeichnet",
   },
 };
 

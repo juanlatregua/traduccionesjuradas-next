@@ -39,7 +39,7 @@ export async function POST(req: Request, { params }: Params) {
 
     // Las líneas de un SENT/OPENED/ACCEPTED se pueden editar después de enviar:
     // sin regenerar, /q y el adjunto enseñaban el PDF viejo con el total nuevo.
-    const jurado = await resolveQuoteJurado(quote);
+    const jurado = await resolveQuoteJurado(quote, { persist: true });
     let pdfBuffer: Buffer | null = null;
     if (["SENT", "OPENED", "ACCEPTED"].includes(quote.status)) {
       const pdf = await buildAndUploadFinalQuotePdf(quote, payUrl, jurado);

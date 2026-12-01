@@ -177,10 +177,10 @@ export function decideFollowUp(i: FollowUpInput): FollowUpDecision {
 type RLang = "es" | "fr" | "en" | "de" | "pt" | "it";
 const COPY: Record<RLang, { subject: (n: string) => string; opened: (name: string, n: string, view: string, card: string | null) => string; body: (name: string, n: string, view: string, card: string | null) => string; wa: (name: string, n: string, view: string, card: string | null) => string }> = {
   es: {
-    opened: (name, n, view, card) => `Hola ${name},\n¿Te ayudo a terminar el pedido del presupuesto ${n}? Puedes pagar directamente aquí: ${card || view}\nSi tienes cualquier duda, responde a este correo. – Juan Silva`,
+    opened: (name, n, view, card) => `Hola ${name},\n¿Le ayudo a terminar el pedido del presupuesto ${n}? Puede pagar directamente aquí: ${card || view}\nSi tiene cualquier duda, responda a este correo. – Juan Silva`,
     subject: (n) => `Su presupuesto ${n}`,
     body: (name, n, view, card) => `Hola ${name},\nLe escribo por si no vio el presupuesto ${n}: está listo para revisar.\nVerlo: ${view}${card ? `\nPagar con tarjeta: ${card}` : ""}\nCualquier duda, responda a este correo. – Juan Silva`,
-    wa: (name, n, view, card) => `Hola ${name}, por si no lo viste: tu presupuesto ${n} está listo. Míralo aquí: ${view}${card ? ` · Pagar con tarjeta: ${card}` : ""}. Cualquier duda, dime.`,
+    wa: (name, n, view, card) => `Hola ${name}, por si no lo vio: su presupuesto ${n} está listo. Puede verlo aquí: ${view}${card ? ` · Pagar con tarjeta: ${card}` : ""}. Cualquier duda, dígame.`,
   },
   fr: {
     opened: (name, n, view, card) => `Bonjour ${name},\nPuis-je vous aider à finaliser votre commande (devis ${n}) ? Vous pouvez payer directement ici : ${card || view}\nUne question ? Répondez à ce message. – Juan Silva`,
@@ -252,7 +252,7 @@ export function buildAcceptedReminder(o: { lang: string | null | undefined; name
 
 /** Texto de WhatsApp del 2º contacto para quien ya abrió el presupuesto. */
 const WA_OPENED: Record<RLang, (name: string, n: string, card: string) => string> = {
-  es: (name, n, card) => `Hola ${name}, ¿te ayudo a terminar el pedido del presupuesto ${n}? Puedes pagar directamente aquí: ${card}`,
+  es: (name, n, card) => `Hola ${name}, ¿le ayudo a terminar el pedido del presupuesto ${n}? Puede pagar directamente aquí: ${card}`,
   fr: (name, n, card) => `Bonjour ${name}, puis-je vous aider à finaliser votre commande (devis ${n}) ? Paiement direct : ${card}`,
   en: (name, n, card) => `Hi ${name}, can I help you finish your order (quote ${n})? You can pay directly here: ${card}`,
   de: (name, n, card) => `Guten Tag ${name}, kann ich Ihnen helfen, die Bestellung (Angebot ${n}) abzuschließen? Direkt bezahlen: ${card}`,

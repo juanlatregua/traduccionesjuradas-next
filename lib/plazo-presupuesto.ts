@@ -5,7 +5,7 @@ const T: Record<PlazoLang, { hora: string; hoy: string; manana: string; lunes: s
   fr: { hora: "en 1 heure ou moins", hoy: "aujourd'hui à partir de 8 h", manana: "demain à partir de 8 h", lunes: "lundi à partir de 8 h", breve: "sous peu" },
   en: { hora: "within 1 hour", hoy: "today from 8:00 am (Spain time)", manana: "tomorrow from 8:00 am (Spain time)", lunes: "on Monday from 8:00 am (Spain time)", breve: "shortly" },
   de: { hora: "innerhalb einer Stunde", hoy: "heute ab 8:00 Uhr (spanische Zeit)", manana: "morgen ab 8:00 Uhr (spanische Zeit)", lunes: "am Montag ab 8:00 Uhr (spanische Zeit)", breve: "in Kürze" },
-  pt: { hora: "em 1 hora ou menos", hoy: "hoje a partir das 8:00 (hora de Espanha)", manana: "amanhã a partir das 8:00 (hora de Espanha)", lunes: "na segunda-feira a partir das 8:00 (hora de Espanha)", breve: "em breve" },
+  pt: { hora: "em 1 hora ou menos", hoy: "hoje a partir das 8:00 (horário da Espanha)", manana: "amanhã a partir das 8:00 (horário da Espanha)", lunes: "na segunda-feira a partir das 8:00 (horário da Espanha)", breve: "em breve" },
 };
 
 export const EN_BREVE: Record<PlazoLang, string> = { es: T.es.breve, fr: T.fr.breve, en: T.en.breve, de: T.de.breve, pt: T.pt.breve };

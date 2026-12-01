@@ -28,7 +28,7 @@ import { buildWhatsAppLinkFromText, EMAIL } from "@/lib/contact";
 import { isPaymentFrozen } from "@/lib/precio-tras-envio-math";
 import QuoteReferralField from "@/components/QuoteReferralField";
 import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
-import { JURADO_COPY, MAEC_LISTADO_URL } from "@/lib/quote-jurado";
+import { JURADO_COPY, MAEC_LISTADO_URL, juradoSentence } from "@/lib/quote-jurado";
 import { googleRatingLine } from "@/lib/google-rating";
 import { getReviewUrl } from "@/lib/delivery-message";
 import { hasReferralCredit, normalizeCodeInput, REFERRAL_COOKIE, releaseReferralForQuote } from "@/lib/referral";
@@ -384,14 +384,14 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
               </p>
             )}
             <div className="rounded-xl border border-cream bg-cream/60 px-3 py-2 text-sm text-encre">
-              {jurado.name ? (
+              {jurado.name && jurado.maec ? (
                 <p>
-                  <span aria-hidden="true">🖋</span> {t.translatorIntro} <strong>{jurado.name}</strong>, {t.translatorSworn}
-                  {jurado.maec ? <> {t.translatorNumber} <strong>{jurado.maec}</strong></> : null} {t.translatorAppointed}
+                  <span aria-hidden="true">🖋</span> {t.translatorIntro} <strong>{jurado.name}</strong>, {t.translatorSworn} {t.translatorNumber}{" "}
+                  <strong>{jurado.maec}</strong> {t.translatorAppointed}
                 </p>
               ) : (
                 <p>
-                  <span aria-hidden="true">🖋</span> {JURADO_COPY[lang].pending}
+                  <span aria-hidden="true">🖋</span> {juradoSentence(lang, { name: jurado.name })}
                 </p>
               )}
               <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">

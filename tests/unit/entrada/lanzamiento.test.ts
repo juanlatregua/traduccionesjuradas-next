@@ -167,12 +167,12 @@ test("routing pair: the entrada's languages, else the only one the reading found
 test("ack in the entrada language (es/fr/en/de/pt); es and fr are the texts of always", () => {
   assert.deepEqual(["fr", "en", "de", "pt", "it", null].map(ackLangOf), ["fr", "en", "de", "pt", "es", "es"]);
   const es = priceRequestAckText("es", { name: "Ana", askDeadline: true, byJuan: true });
-  assert.equal(es.subject, "Tu solicitud está en marcha — traduccionesjuradas.net");
-  assert.match(es.body, /^Hola Ana,\nHemos recibido tu solicitud de presupuesto y ya está en marcha: un traductor jurado nombrado por el MAEC está estudiando/);
-  assert.match(es.body, /¿Tienes una fecha límite\?/);
+  assert.equal(es.subject, "Su solicitud está en marcha — traduccionesjuradas.net");
+  assert.match(es.body, /^Hola Ana,\nHemos recibido su solicitud de presupuesto y ya está en marcha: un traductor jurado nombrado por el MAEC está estudiando/);
+  assert.match(es.body, /¿Tiene una fecha límite\?/);
   assert.match(es.body, /\nTraductor jurado MAEC nº 3850$/);
   const esGen = priceRequestAckText("es", {});
-  assert.match(esGen.body, /Te respondemos desde traduccionesjuradas\.net: recibirás/);
+  assert.match(esGen.body, /Le respondemos desde traduccionesjuradas\.net: recibirá/);
   assert.match(esGen.body, /\ntraduccionesjuradas\.net$/);
   assert.match(esGen.body, /nombrado por el MAEC/);
   assert.doesNotMatch(esGen.body, /Juan Silva|3850/);
@@ -202,7 +202,9 @@ test("ack in the entrada language (es/fr/en/de/pt); es and fr are the texts of a
   assert.match(priceRequestAckText("fr", { translatorLangName: "Alemán" }).body, /traducteur assermenté \(alemán\)/);
   const review = priceRequestAckText("pt", { inReview: true });
   assert.doesNotMatch(review.subject + review.body, /andamento/);
-  assert.match(review.body, /analisá-lo pessoalmente/);
+  assert.match(review.body, /A nossa equipe está analisando-o/);
+  for (const l of ["es", "en", "de", "pt"] as const) assert.doesNotMatch(priceRequestAckText(l, { inReview: true }).body, /Juan/);
+  assert.match(priceRequestAckText("fr", { inReview: true, byJuan: true }).body, /Juan l'examine personnellement/);
   assert.doesNotMatch(priceRequestAckText("es", { inReview: true }).body, /en marcha/);
   for (const [l, re] of [["en", /^Hello,/], ["de", /^Guten Tag,/], ["pt", /^Olá,/]] as const) {
     const t = priceRequestAckText(l, { recurrent: true });
