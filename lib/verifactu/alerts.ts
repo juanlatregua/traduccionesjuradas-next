@@ -26,6 +26,12 @@ export async function alertVerifactuProblem(input: {
   kind: VerifactuAlertKind;
   detail: string;
 }): Promise<boolean> {
+  // Fuera de Vercel (scripts locales) nunca hay proveedor: la cola la envía el cron de prod.
+  // Avisar aquí era una falsa alarma y además gastaba el aviso del día de prod.
+  if (input.kind === "no_provider" && !process.env.VERCEL) {
+    console.warn(`[verifactu] ${input.numSerie}: sin proveedor en local; lo envía el cron de producción.`);
+    return false;
+  }
   try {
     const previous = await prisma.invoiceEvent.findFirst({
       where: {
