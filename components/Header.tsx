@@ -44,8 +44,8 @@ function Logo() {
       <Image
         src="/brand/logo-horizontal.svg"
         alt="Traducciones Juradas"
-        width={360}
-        height={74}
+        width={364}
+        height={60}
         className="hidden h-12 w-auto max-w-none sm:block lg:h-11 xl:h-14"
         priority
       />

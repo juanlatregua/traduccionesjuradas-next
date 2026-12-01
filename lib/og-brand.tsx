@@ -9,11 +9,12 @@ export function brandOgImage(opts: { tag?: string | null; amount?: string | null
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 80px", backgroundColor: "#1A2E4A", fontFamily: "serif" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-            <svg width="110" height="80" viewBox="24 20 222 138">
-              <line x1="40" y1="36" x2="160" y2="36" stroke="#FFFFFF" strokeWidth="16" strokeLinecap="round" />
-              <line x1="76" y1="36" x2="76" y2="142" stroke="#FFFFFF" strokeWidth="16" strokeLinecap="round" />
-              <line x1="76" y1="142" x2="160" y2="142" stroke="#B8922A" strokeWidth="16" strokeLinecap="round" />
-              <path d="M160,36 Q230,36 230,89 Q230,142 160,142" fill="none" stroke="#B8922A" strokeWidth="16" strokeLinecap="round" />
+            <svg width="96" height="96" viewBox="0 0 100 100">
+              <g transform="translate(4,1)">
+                <path d="M81,9 V54 A35,35 0 1 1 11.1,50.9" fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="46" cy="54" r="24" fill="#B8922A" />
+                <path d="M35,47 H57 M46,47 V66" fill="none" stroke="#1A2E4A" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
             </svg>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: "46px", color: "#FFFFFF" }}>Traducciones Juradas</span>

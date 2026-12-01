@@ -4,6 +4,7 @@
 // par de idiomas, resumen Base/IVA/TOTAL y pie con datos bancarios.
 import { jsPDF } from "jspdf";
 import { getBrand } from "@/lib/invoice-brands";
+import { LOGO_PDF_DATA_URL, LOGO_PDF_RATIO } from "@/lib/brand-logo-pdf";
 
 type InvoiceLine = {
   description: string;
@@ -100,49 +101,12 @@ function eur(cents: number): string {
   return `${withDots},${dec} €`;
 }
 
-// Recreación vectorial del logo (banner dorado + monograma TJ + wordmark + .net).
+// Logo «sello T+J» (3c, 1-dic-2026) en el mismo hueco que el banner anterior (w × w/3),
+// centrado en vertical: la maquetación de facturas y presupuestos no se mueve.
 export function drawLogo(doc: jsPDF, x: number, y: number, w: number) {
-  const s = w / 600; // escala desde el viewBox 600x200
-  const h = 200 * s;
-  const px = (u: number) => x + u * s;
-  const py = (u: number) => y + u * s;
-
-  // Banner dorado
-  doc.setFillColor(...GOLD);
-  doc.roundedRect(x, y, w, h, 18 * s, 18 * s, "F");
-  // Franja .net inferior (un tono más oscuro)
-  doc.setFillColor(...GOLD_DARK);
-  doc.rect(x, py(160), w, h - 160 * s, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13 * s * 2.0);
-  doc.text(".net", px(300), py(188), { align: "center" });
-
-  // Monograma TJ
-  doc.setLineCap("round");
-  doc.setLineWidth(16 * s);
-  doc.setDrawColor(255, 255, 255);
-  doc.line(px(40), py(36), px(160), py(36)); // barra T
-  doc.line(px(76), py(36), px(76), py(142)); // tallo T
-  doc.setDrawColor(...BLUE);
-  doc.line(px(76), py(142), px(160), py(142)); // base azul
-  // Arco D (bezier cúbico relativo)
-  doc.lines([[70 * s, 0, 70 * s, 106 * s, 0, 106 * s]], px(160), py(36), [1, 1], "S", false);
-  doc.setFillColor(...GOLD);
-  doc.circle(px(76), py(89), 9 * s, "F");
-  doc.setFillColor(255, 255, 255);
-  doc.circle(px(76), py(89), 5.5 * s, "F");
-
-  // Wordmark
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(30 * s * 2.0);
-  doc.text("TRADUCCIONES", px(256), py(74));
-  doc.text("JURADAS", px(256), py(110));
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11 * s * 2.0);
-  doc.setTextColor(255, 255, 255);
-  doc.text("traducción oficial certificada · españa", px(257), py(140));
+  const boxH = w / 3;
+  const h = w / LOGO_PDF_RATIO;
+  doc.addImage(LOGO_PDF_DATA_URL, "PNG", x, y + (boxH - h) / 2, w, h);
 }
 
 // La flecha → no está en WinAnsi (salía «Francés!'Español»): mismo cambio que quote-pdf.

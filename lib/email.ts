@@ -171,7 +171,7 @@ export async function sendPresupuestoConfirmationEmail(payload: PresupuestoPaylo
 
   const html = `
     <div style="margin-bottom:12px;">
-      <img src="cid:logo-tj" alt="TraduccionesJuradas.net" style="height:46px; max-width:180px;" />
+      <img src="cid:logo-tj" alt="TraduccionesJuradas.net" width="218" height="36" style="height:36px; width:218px;" />
     </div>
     <h2>Solicitud ${payload.referencia} recibida</h2>
     <p>Hola,</p>
@@ -194,14 +194,14 @@ export async function sendPresupuestoConfirmationEmail(payload: PresupuestoPaylo
 
   // Inline attachments
   const attachments: MailAttachment[] = [];
-  const logoPath = path.join(process.cwd(), "public", "brand", "logo-horizontal.svg");
+  const logoPath = path.join(process.cwd(), "public", "brand", "logo-pdf.png");
   const sealPath = path.join(process.cwd(), "public", "sello-ministerio.jpg");
 
   try {
     const logoContent = fs.readFileSync(logoPath).toString("base64");
     attachments.push({
-      name: "logo-horizontal.svg",
-      contentType: "image/svg+xml",
+      name: "logo-tj.png",
+      contentType: "image/png",
       contentBytes: logoContent,
       isInline: true,
       contentId: "logo-tj",

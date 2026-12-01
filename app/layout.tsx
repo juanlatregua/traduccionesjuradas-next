@@ -69,7 +69,11 @@ export const metadata: Metadata = {
     title: "TJ Juradas",
   },
   icons: {
-    icon: "/brand/favicon.svg",
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/favicon-16.png", sizes: "16x16", type: "image/png" },
+    ],
     shortcut: "/brand/favicon.svg",
     apple: "/icons/apple-touch-icon.png",
     other: [{ rel: "me", url: "https://lavori.es/t/juan-silva-moreno" }],
