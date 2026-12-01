@@ -311,13 +311,15 @@ async function handle(req: Request, allowStaff: boolean) {
     // Corto y en el idioma del presupuesto, con el enlace /q y el de pago con tarjeta.
     const base =
       decision.action === "remind_accepted"
-        ? buildAcceptedReminder({ lang: quote.pdfLang, name: quote.customerName || "", quoteNumber: quote.quoteNumber, totalEur: Number(quote.total), payUrl })
+        ? buildAcceptedReminder({ lang: quote.pdfLang, name: quote.customerName || "", quoteNumber: quote.quoteNumber, totalEur: Number(quote.total), payUrl, sourceLang: quote.sourceLang, targetLang: quote.targetLang })
         : buildCierreReminder({
             lang: quote.pdfLang,
             name: quote.customerName || "",
             quoteNumber: quote.quoteNumber,
             payUrl,
             opened: decision.opened,
+            sourceLang: quote.sourceLang,
+            targetLang: quote.targetLang,
           });
     const jurado = await resolveQuoteJurado(quote);
     const msg = { ...base, body: withJuradoLine(base.body, juradoTextLine(quote.pdfLang, jurado)) };

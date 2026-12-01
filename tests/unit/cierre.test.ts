@@ -362,3 +362,19 @@ test("linkedExpenseFor: coste por orderReference o por la ref en el concepto de 
   assert.equal(linkedExpenseFor("26_388DD7", [acc])?.baseCents, 6200);
   assert.equal(linkedExpenseFor("26_388DD7", [exp({ orderReference: "26_388DD7", isAccrual: true, concept: "x" })].slice(0, 0)), null);
 });
+
+test("firma de los recordatorios: Juan y 3850 solo con francés; fuera, la casa", () => {
+  const base = { name: "Ana", quoteNumber: "Q1", totalEur: 10, payUrl: "https://x/q/t" };
+  for (const lang of ["es", "fr", "en", "de", "pt", "it"]) {
+    const fr = buildAcceptedReminder({ ...base, lang, sourceLang: "fr", targetLang: "es" }).body;
+    assert.match(fr, /\nJuan Silva Moreno · .*3850$/, lang);
+    for (const pair of [{ sourceLang: "de", targetLang: "es" }, {}]) {
+      const casa = buildAcceptedReminder({ ...base, lang, ...pair }).body;
+      assert.doesNotMatch(casa, /Juan Silva|3850/, lang);
+      assert.match(casa, /\nTraducciones Juradas · HBTJ Consultores Lingüísticos S\.L\.$/, lang);
+      for (const opened of [true, false]) assert.doesNotMatch(buildCierreReminder({ ...base, lang, opened, ...pair }).body, /Juan Silva/, lang);
+    }
+  }
+  assert.match(buildAcceptedReminder({ ...base, lang: "es", sourceLang: "es", targetLang: "fr" }).body, /Juan Silva Moreno · Traductor jurado MAEC n\.º 3850$/);
+  assert.match(buildCierreReminder({ ...base, lang: "es", sourceLang: "fr", targetLang: "es" }).body, / – Juan Silva$/);
+});

@@ -8,6 +8,7 @@ import { AUTO_LOST_NOTES, type AutoLostCode } from "./quote-lost-reasons.ts";
 import { cardPayUrl } from "./quote-messages.ts";
 import { CASA_LANGS } from "./lavori-bridge.ts";
 import { PAYMENT_ACCOUNTS } from "./payment-labels.ts";
+import { includesFrench } from "./price-request-ack.ts";
 
 /** Tope del envío automático: el mismo que el carril directo (300 € netos). */
 export const AUTO_SEND_MAX_CENTS = DIRECT_AUTO_MAX_CENTS;
@@ -214,40 +215,53 @@ const COPY: Record<RLang, { subject: (n: string) => string; opened: (name: strin
   },
 };
 
-const ACCEPTED_COPY: Record<RLang, { subject: (n: string) => string; body: (name: string, n: string, total: string, link: string, bizum: string) => string }> = {
+const ACCEPTED_COPY: Record<RLang, { subject: (n: string) => string; body: (name: string, n: string, total: string, link: string, bizum: string, sign: string) => string }> = {
   es: {
     subject: (n) => `Su presupuesto ${n}: ¿algún problema con el pago?`,
-    body: (name, n, total, link, bizum) => `Hola ${name}:\n\nHemos visto que intentó pagar el presupuesto ${n} (${total} €, IVA incluido) y el pago no llegó a completarse. ¿Tuvo algún problema con la tarjeta?\n\nPuede volver a intentarlo aquí: ${link}\n\nSi le resulta más cómodo, también puede pagar por Bizum al ${bizum} o por transferencia, indicando el número ${n}. Respóndanos y le pasamos los datos.\n\n¿Para qué fecha lo necesita? Así le confirmamos el plazo de entrega.\n\nUn saludo,\nJuan Silva Moreno · traductor jurado nº 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Hola ${name}:\n\nHemos visto que intentó pagar el presupuesto ${n} (${total} €, IVA incluido) y el pago no llegó a completarse. ¿Tuvo algún problema con la tarjeta?\n\nPuede volver a intentarlo aquí: ${link}\n\nSi le resulta más cómodo, también puede pagar por Bizum al ${bizum} o por transferencia, indicando el número ${n}. Respóndanos y le pasamos los datos.\n\n¿Para qué fecha lo necesita? Así le confirmamos el plazo de entrega.\n\nUn saludo,\n${sign}`,
   },
   fr: {
     subject: (n) => `Votre devis ${n} : un problème de paiement ?`,
-    body: (name, n, total, link, bizum) => `Bonjour ${name},\n\nNous avons vu que vous avez tenté de payer le devis ${n} (${total} €, TVA incluse) et que le paiement n'a pas abouti. Avez-vous eu un problème avec la carte ?\n\nVous pouvez réessayer ici : ${link}\n\nSi c'est plus simple, vous pouvez aussi payer par Bizum au ${bizum} ou par virement, en indiquant le numéro ${n}. Répondez-nous et nous vous enverrons les coordonnées.\n\nPour quelle date en avez-vous besoin ? Nous vous confirmerons ainsi le délai de livraison.\n\nCordialement,\nJuan Silva Moreno · traducteur juré n° 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Bonjour ${name},\n\nNous avons vu que vous avez tenté de payer le devis ${n} (${total} €, TVA incluse) et que le paiement n'a pas abouti. Avez-vous eu un problème avec la carte ?\n\nVous pouvez réessayer ici : ${link}\n\nSi c'est plus simple, vous pouvez aussi payer par Bizum au ${bizum} ou par virement, en indiquant le numéro ${n}. Répondez-nous et nous vous enverrons les coordonnées.\n\nPour quelle date en avez-vous besoin ? Nous vous confirmerons ainsi le délai de livraison.\n\nCordialement,\n${sign}`,
   },
   en: {
     subject: (n) => `Your quote ${n}: any problem with the payment?`,
-    body: (name, n, total, link, bizum) => `Hello ${name},\n\nWe saw that you tried to pay quote ${n} (€${total}, VAT included) and the payment did not go through. Did you have a problem with your card?\n\nYou can try again here: ${link}\n\nIf it is easier, you can also pay by Bizum to ${bizum} or by bank transfer, quoting number ${n}. Reply and we will send you the details.\n\nBy what date do you need it? That way we can confirm the delivery time.\n\nKind regards,\nJuan Silva Moreno · sworn translator no. 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Hello ${name},\n\nWe saw that you tried to pay quote ${n} (€${total}, VAT included) and the payment did not go through. Did you have a problem with your card?\n\nYou can try again here: ${link}\n\nIf it is easier, you can also pay by Bizum to ${bizum} or by bank transfer, quoting number ${n}. Reply and we will send you the details.\n\nBy what date do you need it? That way we can confirm the delivery time.\n\nKind regards,\n${sign}`,
   },
   de: {
     subject: (n) => `Ihr Angebot ${n}: Problem mit der Zahlung?`,
-    body: (name, n, total, link, bizum) => `Guten Tag ${name},\n\nwir haben gesehen, dass Sie versucht haben, das Angebot ${n} (${total} €, inkl. MwSt.) zu bezahlen, die Zahlung wurde jedoch nicht abgeschlossen. Gab es ein Problem mit der Karte?\n\nSie können es hier erneut versuchen: ${link}\n\nWenn es für Sie einfacher ist, können Sie auch per Bizum an ${bizum} oder per Überweisung zahlen, mit Angabe der Nummer ${n}. Antworten Sie uns, dann senden wir Ihnen die Daten.\n\nBis wann benötigen Sie die Übersetzung? So können wir die Lieferzeit bestätigen.\n\nMit freundlichen Grüßen\nJuan Silva Moreno · vereidigter Übersetzer Nr. 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Guten Tag ${name},\n\nwir haben gesehen, dass Sie versucht haben, das Angebot ${n} (${total} €, inkl. MwSt.) zu bezahlen, die Zahlung wurde jedoch nicht abgeschlossen. Gab es ein Problem mit der Karte?\n\nSie können es hier erneut versuchen: ${link}\n\nWenn es für Sie einfacher ist, können Sie auch per Bizum an ${bizum} oder per Überweisung zahlen, mit Angabe der Nummer ${n}. Antworten Sie uns, dann senden wir Ihnen die Daten.\n\nBis wann benötigen Sie die Übersetzung? So können wir die Lieferzeit bestätigen.\n\nMit freundlichen Grüßen\n${sign}`,
   },
   pt: {
     subject: (n) => `O seu orçamento ${n}: algum problema com o pagamento?`,
-    body: (name, n, total, link, bizum) => `Olá ${name},\n\nVimos que tentou pagar o orçamento ${n} (${total} €, IVA incluído) e o pagamento não chegou a concluir-se. Teve algum problema com o cartão?\n\nPode tentar de novo aqui: ${link}\n\nSe for mais cómodo, também pode pagar por Bizum para o ${bizum} ou por transferência, indicando o número ${n}. Responda-nos e enviamos os dados.\n\nPara que data precisa da tradução? Assim confirmamos o prazo de entrega.\n\nCumprimentos,\nJuan Silva Moreno · tradutor juramentado n.º 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Olá ${name},\n\nVimos que tentou pagar o orçamento ${n} (${total} €, IVA incluído) e o pagamento não chegou a concluir-se. Teve algum problema com o cartão?\n\nPode tentar de novo aqui: ${link}\n\nSe for mais cómodo, também pode pagar por Bizum para o ${bizum} ou por transferência, indicando o número ${n}. Responda-nos e enviamos os dados.\n\nPara que data precisa da tradução? Assim confirmamos o prazo de entrega.\n\nCumprimentos,\n${sign}`,
   },
   it: {
     subject: (n) => `Il suo preventivo ${n}: qualche problema con il pagamento?`,
-    body: (name, n, total, link, bizum) => `Buongiorno ${name},\n\nabbiamo visto che ha provato a pagare il preventivo ${n} (${total} €, IVA inclusa) e il pagamento non è stato completato. Ha avuto un problema con la carta?\n\nPuò riprovare qui: ${link}\n\nSe preferisce, può anche pagare con Bizum al ${bizum} o con bonifico, indicando il numero ${n}. Ci risponda e le inviamo i dati.\n\nPer quale data le serve? Così le confermiamo il termine di consegna.\n\nCordiali saluti,\nJuan Silva Moreno · traduttore giurato n. 3850 · traduccionesjuradas.net`,
+    body: (name, n, total, link, bizum, sign) => `Buongiorno ${name},\n\nabbiamo visto che ha provato a pagare il preventivo ${n} (${total} €, IVA inclusa) e il pagamento non è stato completato. Ha avuto un problema con la carta?\n\nPuò riprovare qui: ${link}\n\nSe preferisce, può anche pagare con Bizum al ${bizum} o con bonifico, indicando il numero ${n}. Ci risponda e le inviamo i dati.\n\nPer quale data le serve? Così le confermiamo il termine di consegna.\n\nCordiali saluti,\n${sign}`,
   },
 };
 
+// Firma de Juan solo en pares con francés; fuera, la de la casa (la de emailSignature("house")).
+const HOUSE_SIGN = "Traducciones Juradas · HBTJ Consultores Lingüísticos S.L.";
+const JUAN_SIGN: Record<RLang, string> = {
+  es: "Juan Silva Moreno · Traductor jurado MAEC n.º 3850",
+  fr: "Juan Silva Moreno · Traducteur assermenté MAEC n° 3850",
+  en: "Juan Silva Moreno · Sworn translator MAEC no. 3850",
+  de: "Juan Silva Moreno · Vereidigter Übersetzer MAEC Nr. 3850",
+  pt: "Juan Silva Moreno · Tradutor juramentado MAEC n.º 3850",
+  it: "Juan Silva Moreno · Traduttore giurato MAEC n. 3850",
+};
+type Pair = { sourceLang?: string | null; targetLang?: string | null };
+
 /** Aviso único al cliente que abrió el pago (ACCEPTED) y no lo completó. */
-export function buildAcceptedReminder(o: { lang: string | null | undefined; name: string; quoteNumber: string; totalEur: number; payUrl: string }) {
-  const c = ACCEPTED_COPY[(norm(o.lang) in ACCEPTED_COPY ? norm(o.lang) : "es") as RLang];
+export function buildAcceptedReminder(o: { lang: string | null | undefined; name: string; quoteNumber: string; totalEur: number; payUrl: string } & Pair) {
+  const lang = (norm(o.lang) in ACCEPTED_COPY ? norm(o.lang) : "es") as RLang;
+  const c = ACCEPTED_COPY[lang];
   const acc = PAYMENT_ACCOUNTS.bizum654;
   const bizum = acc.kind === "bizum" ? acc.phone : "";
   const total = o.totalEur.toFixed(2).replace(".", ",");
-  return { subject: c.subject(o.quoteNumber), body: c.body(o.name || "", o.quoteNumber, total, o.payUrl, bizum) };
+  return { subject: c.subject(o.quoteNumber), body: c.body(o.name || "", o.quoteNumber, total, o.payUrl, bizum, includesFrench(o.sourceLang, o.targetLang) ? JUAN_SIGN[lang] : HOUSE_SIGN) };
 }
 
 /** Texto de WhatsApp del 2º contacto para quien ya abrió el presupuesto. */
@@ -260,13 +274,14 @@ const WA_OPENED: Record<RLang, (name: string, n: string, card: string) => string
   it: (name, n, card) => `Buongiorno ${name}, posso aiutarla a completare l'ordine (preventivo ${n})? Pagamento diretto: ${card}`,
 };
 
-type CopyOpts = { lang: string | null | undefined; name: string; quoteNumber: string; payUrl: string; /** Lo abrió o aceptó: «¿te ayudo a terminar?» en vez de «¿lo recibiste?». */ opened?: boolean };
+type CopyOpts = { lang: string | null | undefined; name: string; quoteNumber: string; payUrl: string; /** Lo abrió o aceptó: «¿te ayudo a terminar?» en vez de «¿lo recibiste?». */ opened?: boolean } & Pair;
 const copyFor = (lang: string | null | undefined) => COPY[(norm(lang) in COPY ? norm(lang) : "es") as RLang];
 
 export function buildCierreReminder(o: CopyOpts) {
   const c = copyFor(o.lang);
   const card = cardPayUrl(o.payUrl);
-  return { subject: c.subject(o.quoteNumber), body: (o.opened ? c.opened : c.body)(o.name || "", o.quoteNumber, o.payUrl, card) };
+  const body = (o.opened ? c.opened : c.body)(o.name || "", o.quoteNumber, o.payUrl, card);
+  return { subject: c.subject(o.quoteNumber), body: includesFrench(o.sourceLang, o.targetLang) ? body : body.replace(/ – Juan Silva$/, `\n${HOUSE_SIGN}`) };
 }
 
 /** Texto listo para copiar en WhatsApp (cliente solo-WhatsApp que no abrió el presupuesto). */
