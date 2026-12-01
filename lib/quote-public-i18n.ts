@@ -46,7 +46,6 @@ export type PublicDict = {
   translatorSworn: string;
   translatorNumber: string;
   translatorAppointed: string;
-  ourNetwork: string;
   colDescription: string;
   colQty: string;
   colPrice: string;
@@ -204,11 +203,10 @@ const ES: PublicDict = {
   deliveryPaper: "Papel por mensajería (envío incluido en el total)",
   deliveryDigital: "PDF digital firmado",
   holders: "Titulares",
-  translatorIntro: "Tu traducción la realiza",
+  translatorIntro: "Su traducción la realiza",
   translatorSworn: "traductor/a-intérprete jurado/a",
   translatorNumber: "nº",
   translatorAppointed: "nombrado/a por el Ministerio de Asuntos Exteriores.",
-  ourNetwork: "Conoce nuestra red directa →",
   colDescription: "Descripción",
   colQty: "Cant.",
   colPrice: "Precio",
@@ -371,7 +369,6 @@ const EN: PublicDict = {
   translatorSworn: "sworn translator-interpreter",
   translatorNumber: "no.",
   translatorAppointed: "appointed by the Spanish Ministry of Foreign Affairs.",
-  ourNetwork: "See our network of sworn translators →",
   colDescription: "Description",
   colQty: "Qty",
   colPrice: "Price",
@@ -534,7 +531,6 @@ const FR: PublicDict = {
   translatorSworn: "traducteur/trice-interprète assermenté(e)",
   translatorNumber: "n°",
   translatorAppointed: "nommé(e) par le ministère espagnol des Affaires étrangères.",
-  ourNetwork: "Découvrez notre réseau de traducteurs assermentés →",
   colDescription: "Description",
   colQty: "Qté",
   colPrice: "Prix",
@@ -697,7 +693,6 @@ const PT: PublicDict = {
   translatorSworn: "tradutor(a)-intérprete juramentado(a)",
   translatorNumber: "n.º",
   translatorAppointed: "nomeado(a) pelo Ministério das Relações Exteriores da Espanha.",
-  ourNetwork: "Conheça a nossa rede de tradutores juramentados →",
   colDescription: "Descrição",
   colQty: "Qtd.",
   colPrice: "Preço",
@@ -860,7 +855,6 @@ const IT: PublicDict = {
   translatorSworn: "traduttore/trice-interprete giurato/a",
   translatorNumber: "n.",
   translatorAppointed: "nominato/a dal Ministero degli Affari Esteri spagnolo.",
-  ourNetwork: "Scopra la nostra rete di traduttori giurati →",
   colDescription: "Descrizione",
   colQty: "Qtà",
   colPrice: "Prezzo",
@@ -1023,7 +1017,6 @@ const DE: PublicDict = {
   translatorSworn: "beeidigte(r) Übersetzer(in) und Dolmetscher(in)",
   translatorNumber: "Nr.",
   translatorAppointed: "bestellt vom spanischen Außenministerium.",
-  ourNetwork: "Unser Netzwerk beeidigter Übersetzer ansehen →",
   colDescription: "Beschreibung",
   colQty: "Menge",
   colPrice: "Preis",

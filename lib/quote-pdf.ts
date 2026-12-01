@@ -6,6 +6,9 @@ import { put } from "@vercel/blob";
 import { isBlobConfigured } from "@/lib/payment-config";
 import { drawLogo, GOLD_DARK, GREY } from "@/lib/invoice-pdf";
 import { getBrand } from "@/lib/invoice-brands";
+import { JURADO_COPY, MAEC_LISTADO_URL } from "@/lib/quote-jurado";
+import { googleRatingLine } from "@/lib/google-rating";
+import { getReviewUrl } from "@/lib/delivery-message";
 
 type QuotePdfLine = {
   description: string;
@@ -245,17 +248,29 @@ function renderQuotePdf(data: QuotePdfData, k: number) {
     y
   );
   y += 5;
-  if (data.translatorName) {
-    const juradoLines = doc.splitTextToSize(
-      `${t.translator}: ${safe(data.translatorName)}${data.translatorMaec ? ` — ${t.maecNo(safe(data.translatorMaec))}` : ` — ${t.maecAppointed}`}`,
-      182
-    ) as string[];
-    for (const jl of juradoLines) {
-      doc.text(jl, 14, y);
-      y += 5;
-    }
+  const juradoLines = doc.splitTextToSize(
+    data.translatorName
+      ? `${t.translator}: ${safe(data.translatorName)}${data.translatorMaec ? ` — ${t.maecNo(safe(data.translatorMaec))}` : ` — ${t.maecAppointed}`}`
+      : JURADO_COPY[lang].pending,
+    182
+  ) as string[];
+  for (const jl of juradoLines) {
+    doc.text(jl, 14, y);
+    y += 5;
   }
-  y += 3;
+  const verify = JURADO_COPY[lang].verify;
+  const rating = googleRatingLine(lang, { pdf: true });
+  doc.setTextColor(...GOLD_DARK);
+  const verifyWidth = doc.getTextWidth(verify);
+  doc.textWithLink(verify, 14, y, { url: MAEC_LISTADO_URL });
+  if (verifyWidth + doc.getTextWidth(`  ·  ${rating}`) <= 182) {
+    doc.textWithLink(`  ·  ${rating}`, 14 + verifyWidth, y, { url: getReviewUrl() });
+  } else {
+    y += 5;
+    doc.textWithLink(rating, 14, y, { url: getReviewUrl() });
+  }
+  doc.setTextColor(0, 0, 0);
+  y += 8;
 
   doc.setFont("helvetica", "bold");
   drawRow(doc, y, t.cols, true);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import {
@@ -37,6 +38,7 @@ export async function GET(req: Request, { params }: Params) {
       deliveryType: true,
       translatorName: true,
       translatorMaec: true,
+      lavoriMiembroNombre: true,
       paymentMethods: true,
       pdfLang: true,
       total: true,
@@ -87,6 +89,7 @@ export async function GET(req: Request, { params }: Params) {
     body = msg.body;
   } else {
     const plazoMatch = quote.notesLegal?.match(/Plazo de entrega:\s*([^.]+)/);
+    const jurado = await resolveQuoteJurado(quote);
     const msg = buildPayLinkEmail({
       name,
       payUrl,
@@ -98,8 +101,8 @@ export async function GET(req: Request, { params }: Params) {
       deliveryTerm: quote.deliveryTerm || (plazoMatch ? plazoMatch[1].trim() : null),
       deliveryType: quote.deliveryType,
       vatExempt: Number(quote.vatRate) <= 0,
-      translatorName: quote.translatorName,
-      translatorMaec: quote.translatorMaec,
+      translatorName: jurado.name,
+      translatorMaec: jurado.maec,
     });
     subject = msg.subject;
     body = msg.body;

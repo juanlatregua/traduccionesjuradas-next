@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { decimalToNumber } from "@/lib/quotes";
 import { buildQuotePdfBuffer } from "@/lib/quote-pdf";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,7 @@ export async function GET(req: Request, { params }: Params) {
 
   const baseUrl = (process.env.NEXTAUTH_URL || "https://www.traduccionesjuradas.net").replace(/\/$/, "");
   const payUrl = `${baseUrl}/q/${quote.publicToken}`;
+  const jurado = await resolveQuoteJurado(quote);
   const buffer = buildQuotePdfBuffer({
     quoteNumber: quote.quoteNumber,
     customerName: quote.customerName,
@@ -56,6 +58,8 @@ export async function GET(req: Request, { params }: Params) {
     notesLegal: quote.notesLegal,
     deliveryTerm: quote.deliveryTerm,
     holderNames: quote.holderNames,
+    translatorName: jurado.name,
+    translatorMaec: jurado.maec,
     paymentMethods: quote.paymentMethods,
     contactWhatsapp: quote.contactWhatsapp,
     lang: quote.pdfLang,

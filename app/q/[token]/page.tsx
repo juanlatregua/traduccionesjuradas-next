@@ -27,6 +27,10 @@ import { buildSignedOrderUrl } from "@/lib/order-token";
 import { buildWhatsAppLinkFromText, EMAIL } from "@/lib/contact";
 import { isPaymentFrozen } from "@/lib/precio-tras-envio-math";
 import QuoteReferralField from "@/components/QuoteReferralField";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
+import { JURADO_COPY, MAEC_LISTADO_URL } from "@/lib/quote-jurado";
+import { googleRatingLine } from "@/lib/google-rating";
+import { getReviewUrl } from "@/lib/delivery-message";
 import { hasReferralCredit, normalizeCodeInput, REFERRAL_COOKIE, releaseReferralForQuote } from "@/lib/referral";
 
 type Props = {
@@ -178,6 +182,7 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
       holderNames: true,
       translatorName: true,
       translatorMaec: true,
+      lavoriMiembroNombre: true,
       lostReason: true,
       paidAt: true,
       pdfUrl: true,
@@ -261,6 +266,7 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
   const lang = pickPublicLang(refreshed.pdfLang);
   const t = publicDict(lang);
   const loc = localeFor(lang);
+  const jurado = await resolveQuoteJurado(refreshed);
   const money = (value: number) => new Intl.NumberFormat(loc, { style: "currency", currency: "EUR" }).format(value);
   const phase = payPhase({ paidAt: refreshed.paidAt, paidParam: searchParams?.paid === "1", balance, balancePaidAt: refreshed.balancePaidAt });
   const paid = phase === "paid" || phase === "partial";
@@ -377,16 +383,26 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
                 {t.holders}: <strong>{refreshed.holderNames}</strong>
               </p>
             )}
-            {refreshed.translatorName && (
-              <p className="rounded-xl border border-cream bg-cream/60 px-3 py-2 text-sm text-encre">
-                <span aria-hidden="true">🖋</span> {t.translatorIntro} <strong>{refreshed.translatorName}</strong>, {t.translatorSworn}
-                {refreshed.translatorMaec ? <> {t.translatorNumber} <strong>{refreshed.translatorMaec}</strong></> : null}{" "}
-                {t.translatorAppointed}{" "}
-                <a href="/red-de-traductores-jurados" className="font-semibold text-bleu hover:underline">
-                  {t.ourNetwork}
+            <div className="rounded-xl border border-cream bg-cream/60 px-3 py-2 text-sm text-encre">
+              {jurado.name ? (
+                <p>
+                  <span aria-hidden="true">🖋</span> {t.translatorIntro} <strong>{jurado.name}</strong>, {t.translatorSworn}
+                  {jurado.maec ? <> {t.translatorNumber} <strong>{jurado.maec}</strong></> : null} {t.translatorAppointed}
+                </p>
+              ) : (
+                <p>
+                  <span aria-hidden="true">🖋</span> {JURADO_COPY[lang].pending}
+                </p>
+              )}
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                <a href={MAEC_LISTADO_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-bleu hover:underline">
+                  {JURADO_COPY[lang].verify} →
+                </a>
+                <a href={getReviewUrl()} target="_blank" rel="noopener noreferrer" className="font-semibold text-bleu hover:underline">
+                  {googleRatingLine(lang)}
                 </a>
               </p>
-            )}
+            </div>
 
             <div className="overflow-x-auto rounded-xl border border-cream">
               <table className="w-full text-left text-sm">

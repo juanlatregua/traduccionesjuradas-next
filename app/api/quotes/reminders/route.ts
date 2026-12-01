@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
+import { juradoTextLine, withJuradoLine } from "@/lib/quote-jurado";
 import { prisma } from "@/lib/prisma";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { buildExpiredEmail, buildWhatsAppReminderText } from "@/lib/quote-messages";
@@ -307,7 +309,7 @@ async function handle(req: Request, allowStaff: boolean) {
       payUrl,
     });
     // Corto y en el idioma del presupuesto, con el enlace /q y el de pago con tarjeta.
-    const msg =
+    const base =
       decision.action === "remind_accepted"
         ? buildAcceptedReminder({ lang: quote.pdfLang, name: quote.customerName || "", quoteNumber: quote.quoteNumber, totalEur: Number(quote.total), payUrl })
         : buildCierreReminder({
@@ -317,6 +319,8 @@ async function handle(req: Request, allowStaff: boolean) {
             payUrl,
             opened: decision.opened,
           });
+    const jurado = await resolveQuoteJurado(quote);
+    const msg = { ...base, body: withJuradoLine(base.body, juradoTextLine(quote.pdfLang, jurado)) };
 
     // Reclamo previo (carrera cron/cron o cron/envío manual): sendingAt es el mismo candado que
     // usa finalizeAndSendQuote; si alguien lo tiene, o ya se pagó/cerró, no se escribe.

@@ -5,6 +5,7 @@ import { buildPayLinkEmail, buildWhatsAppPayText, payLinkDecorFromQuote, renderP
 import { sendQuoteEmailWithRetry, isPlaceholderEmail } from "@/lib/quote-email";
 import { buildAndUploadFinalQuotePdf, MAX_EMAIL_ATTACH_BYTES } from "@/lib/quote-send";
 import { frozenSendBlocked } from "@/lib/precio-tras-envio-math";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
 
 export const runtime = "nodejs";
 
@@ -38,9 +39,10 @@ export async function POST(req: Request, { params }: Params) {
 
     // Las líneas de un SENT/OPENED/ACCEPTED se pueden editar después de enviar:
     // sin regenerar, /q y el adjunto enseñaban el PDF viejo con el total nuevo.
+    const jurado = await resolveQuoteJurado(quote);
     let pdfBuffer: Buffer | null = null;
     if (["SENT", "OPENED", "ACCEPTED"].includes(quote.status)) {
-      const pdf = await buildAndUploadFinalQuotePdf(quote, payUrl);
+      const pdf = await buildAndUploadFinalQuotePdf(quote, payUrl, jurado);
       await prisma.quote.update({ where: { id: quote.id }, data: { pdfUrl: pdf.pdfUrl, pdfHash: pdf.pdfHash } });
       pdfBuffer = pdf.pdfBuffer;
     }
@@ -56,8 +58,8 @@ export async function POST(req: Request, { params }: Params) {
       deliveryTerm: quote.deliveryTerm || (plazoMatch ? plazoMatch[1].trim() : null),
       deliveryType: quote.deliveryType,
       vatExempt: Number(quote.vatRate) <= 0,
-      translatorName: quote.translatorName,
-      translatorMaec: quote.translatorMaec,
+      translatorName: jurado.name,
+      translatorMaec: jurado.maec,
     };
     const msg = buildPayLinkEmail(msgData);
     // Guardia anti-Graph: si el email es un marcador de WhatsApp (no entregable),

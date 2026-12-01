@@ -2,8 +2,11 @@ import { formatDateEs } from "./quotes.ts";
 import { PAYMENT_LABELS } from "./payment-labels.ts";
 import { localeFor, pickPublicLang, type PublicLang } from "./quote-public-i18n.ts";
 import { includesFrench } from "./price-request-ack.ts";
-import { C, SANS, SERIF, emailLayout, emailQuestionsBox, escapeHtml, stripTextSignature, textLinesToHtml, type SignatureKind } from "./email-layout.ts";
+import { C, SANS, SERIF, emailCard, emailLayout, emailQuestionsBox, escapeHtml, stripTextSignature, textLinesToHtml, type SignatureKind } from "./email-layout.ts";
 import { PAY_COPY } from "./email-copy.ts";
+import { JURADO_COPY, MAEC_LISTADO_URL, juradoSentence } from "./quote-jurado.ts";
+import { googleRatingLine } from "./google-rating.ts";
+import { getReviewUrl } from "./delivery-message.ts";
 
 export { PAYMENT_LABELS };
 
@@ -388,12 +391,18 @@ export function payLinkDecorFromQuote(q: {
   };
 }
 
+// Enlace al listado oficial del MAEC (quién firma, verificable) y reseñas de Google.
+export function emailTrustBox(lang: PublicLang): string {
+  const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:${C.navy};font-weight:bold;">${escapeHtml(text)}</a>`;
+  return emailCard(`${link(MAEC_LISTADO_URL, `${JURADO_COPY[lang].verify} →`)}<br>${link(getReviewUrl(), googleRatingLine(lang))}`, { margin: "20px 0 0 0" });
+}
+
 // Email del presupuesto (/q) con la imagen de la casa: el cuerpo (el estándar o el que edita
 // el staff) manda; el desglose va antes del botón y la caja de las dos preguntas al final.
 // Sin par FR explícito, firma de la casa.
 export function renderPayLinkEmailHtml(body: string, d: PayLinkDecor = {}) {
   const lang = pickPublicLang(d.lang);
-  const content = textLinesToHtml(stripTextSignature(body), { onFirstButton: breakdownTable(d, lang) }) + emailQuestionsBox(lang);
+  const content = textLinesToHtml(stripTextSignature(body), { onFirstButton: breakdownTable(d, lang) }) + emailTrustBox(lang) + emailQuestionsBox(lang);
   return emailLayout({
     content,
     label: d.quoteNumber ? `${PAY_COPY[lang].quote} ${d.quoteNumber}` : null,
@@ -410,7 +419,7 @@ export function buildPayLinkEmail(data: CommonData) {
   const top = [m.hello(knownName(data.name)), summaryLine(data, m, lang), `${m.cta}: ${data.payUrl}`].join("\n");
   const body = [
     top,
-    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : "",
+    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, {}),
     data.deliveryType === "PAPER_SHIP" ? m.paper : m.verify,
     m.start,
     m.sign,
@@ -429,7 +438,7 @@ export function buildWhatsAppPayText(data: CommonData) {
     summaryLine(data, m, lang),
     `${m.cta}: ${data.payUrl}`,
     langPair(data, lang),
-    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : "",
+    data.translatorName ? m.translator(data.translatorName, data.translatorMaec) : juradoSentence(lang, {}),
     data.deliveryType === "PAPER_SHIP" ? m.wa.paper : `${m.wa.digital} ${m.verify}`,
     m.wa.anyLang,
   ]

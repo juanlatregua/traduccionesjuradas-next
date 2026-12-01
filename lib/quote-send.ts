@@ -14,6 +14,9 @@ import { sealClosedPriceQuote } from "@/lib/lavori-directo";
 import { checkQuoteLinesMargin, verifyTranslatorChannelPrice, notifyMarginOverride, MARGIN_BLOCK_CODE, CHANNEL_BLOCK_CODE } from "@/lib/quote-margin";
 import { abs, hrefPresupuesto } from "./staff-links.ts";
 import { frozenSendBlocked } from "./precio-tras-envio-math.ts";
+import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
+import { needsJuradoAlert, type QuoteJurado } from "@/lib/quote-jurado";
+import { sendMail } from "@/lib/azure-mail";
 
 export class QuoteSendError extends Error {
   status: number;
@@ -39,7 +42,8 @@ type QuoteForPdf = Prisma.QuoteGetPayload<{ include: { lines: true } }>;
 
 // PDF final del presupuesto: lo usan el envío y el reenvío, para que el PDF de /q
 // y el adjunto reflejen siempre las líneas vigentes (editar un SENT cambia el total).
-export async function buildAndUploadFinalQuotePdf(quote: QuoteForPdf, payUrl: string) {
+export async function buildAndUploadFinalQuotePdf(quote: QuoteForPdf, payUrl: string, jurado?: QuoteJurado) {
+  const j = jurado ?? (await resolveQuoteJurado(quote));
   const pdfBuffer = buildQuotePdfBuffer({
     quoteNumber: quote.quoteNumber,
     customerName: quote.customerName,
@@ -66,8 +70,8 @@ export async function buildAndUploadFinalQuotePdf(quote: QuoteForPdf, payUrl: st
     notesLegal: quote.notesLegal,
     deliveryTerm: quote.deliveryTerm,
     holderNames: quote.holderNames,
-    translatorName: quote.translatorName,
-    translatorMaec: quote.translatorMaec,
+    translatorName: j.name,
+    translatorMaec: j.maec,
     paymentMethods: quote.paymentMethods,
     contactWhatsapp: quote.contactWhatsapp,
     lang: quote.pdfLang,
@@ -190,7 +194,8 @@ export async function finalizeAndSendQuote(opts: {
     });
     const payUrl = await resolveQuotePayUrl(quote, linkedOrders[0]?.reference ?? null);
 
-    const { pdfBuffer, pdfUrl, pdfHash } = await buildAndUploadFinalQuotePdf(quote, payUrl);
+    const jurado = await resolveQuoteJurado(quote);
+    const { pdfBuffer, pdfUrl, pdfHash } = await buildAndUploadFinalQuotePdf(quote, payUrl, jurado);
 
     // Sin email si el staff lo pide o si el email es marcador de WhatsApp (no
     // entregable). El PDF y el texto de WhatsApp se generan igual.
@@ -211,8 +216,8 @@ export async function finalizeAndSendQuote(opts: {
       deliveryTerm: quote.deliveryTerm || (plazoMatch ? plazoMatch[1].trim() : null),
       deliveryType: quote.deliveryType,
       vatExempt: Number(quote.vatRate) <= 0,
-      translatorName: quote.translatorName,
-      translatorMaec: quote.translatorMaec,
+      translatorName: jurado.name,
+      translatorMaec: jurado.maec,
     };
     const standardCopy = buildPayLinkEmail(msgData);
     const customSubject = String(opts.customSubject || "").trim();
@@ -338,6 +343,10 @@ export async function finalizeAndSendQuote(opts: {
       }
     }
 
+    if (needsJuradoAlert(quote, jurado)) {
+      await alertJuradoPending({ quoteId: quote.id, quoteNumber: quote.quoteNumber, jurado, orderIds: linkedOrders.map((o) => o.id), baseUrl });
+    }
+
     return { pdfUrl, payUrl, whatsappText: whatsappBody, emailSent: doSendEmail };
   } catch (err) {
     await prisma.quote
@@ -345,4 +354,28 @@ export async function finalizeAndSendQuote(opts: {
       .catch((e) => console.error(`[quote-send] ${quote.quoteNumber}: no se pudo soltar el candado`, e));
     throw err;
   }
+}
+
+// Par sin francés enviado sin nombre o sin nº de jurado: el cliente lee «se lo indicamos antes
+// del pago», así que el staff tiene que completarlo. Nunca frena el envío.
+async function alertJuradoPending(o: { quoteId: string; quoteNumber: string; jurado: QuoteJurado; orderIds: string[]; baseUrl: string }) {
+  const falta = o.jurado.name ? `falta el nº de jurado de ${o.jurado.name}` : "falta el nombre y el nº del jurado";
+  const lines = [
+    `El presupuesto ${o.quoteNumber} ha salido al cliente sin jurado completo: ${falta}.`,
+    "El cliente lee que se lo indicamos antes del pago. Complétalo en el presupuesto (Traductor / nº MAEC) y reenvíalo.",
+    `Presupuesto: ${abs(hrefPresupuesto(o.quoteId), o.baseUrl)}`,
+  ];
+  await Promise.all([
+    ...o.orderIds.map((orderId) =>
+      prisma.orderEvent
+        .create({ data: { orderId, type: "quote.jurado_pendiente", message: lines[0], payload: { quoteId: o.quoteId, name: o.jurado.name, maec: o.jurado.maec } } })
+        .catch((err) => console.error("[quote-send] evento jurado pendiente", err))
+    ),
+    sendMail({
+      to: process.env.ADMIN_EMAIL || "info@traduccionesjuradas.net",
+      subject: `⚠ ${o.quoteNumber}: presupuesto enviado sin nº de jurado`,
+      text: lines.join("\n"),
+      html: lines.map((l) => `<p>${l}</p>`).join(""),
+    }).catch((err) => console.error("[quote-send] aviso jurado pendiente", err)),
+  ]);
 }
