@@ -4,6 +4,7 @@ import { sendClientNotification, formatPhoneSpain } from "@/lib/sms";
 import { smsAcuseSolicitudPrecio, type SmsLang } from "@/lib/sms-templates";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { findRecurrentClient } from "@/lib/recurrent-client-db";
+import { prisma } from "@/lib/prisma";
 import { priceRequestAckText, ackLangOf, ackAreaLine } from "@/lib/price-request-ack";
 
 export function isQuoteEmailConfigured() {
@@ -47,9 +48,12 @@ export async function sendQuoteEmail(params: {
   attachments?: MailAttachment[];
 }) {
   const html = params.html || renderSimpleEmailHtml(params.body);
+  const customer = await prisma.customer.findUnique({ where: { email: params.to.trim().toLowerCase() }, select: { quoteCcEmails: true } }).catch(() => null);
+  const cc = (customer?.quoteCcEmails || []).filter((e) => e && e.toLowerCase() !== params.to.trim().toLowerCase());
 
   await sendMail({
     to: params.to,
+    cc: cc.length ? cc : undefined,
     subject: params.subject,
     html,
     attachments: params.attachments?.length ? params.attachments : undefined,

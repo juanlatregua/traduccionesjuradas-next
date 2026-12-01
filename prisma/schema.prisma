@@ -568,6 +568,8 @@ model Customer {
   // que el staff verifique en el banco. Para el resto sigue requiriendo confirmacion
   // manual (anti-fraude de justificante falso, audit 25-jun).
   autoConfirmPayment Boolean @default(false)
+  // Copia (CC) en los emails de presupuesto (envío, reenvío y recordatorios). Auream, 30-nov.
+  quoteCcEmails String[] @default([])
   // Cliente de credito (decision de Juan, 2-sep-2026): empresas que aprueban, se
   // trabaja, se ENTREGA y pagan despues. El permiso vive en el CLIENTE, no en el
   // pedido -- "se puede entregar y trabajar con determinados clientes". Sin tope

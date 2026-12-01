@@ -162,7 +162,18 @@ function drawRow(doc: jsPDF, y: number, cols: [string, string, string, string], 
   doc.text(cols[3], 195, y, { align: "right" });
 }
 
+// Si no cabe en una hoja, se rehace con tabla y pie más compactos (k < 1) hasta un
+// mínimo legible; con muchas líneas (p. ej. expedientes de familia) puede seguir en dos.
 export function buildQuotePdfBuffer(data: QuotePdfData) {
+  let doc = renderQuotePdf(data, 1);
+  for (const k of [0.9, 0.8, 0.72]) {
+    if (doc.getNumberOfPages() <= 1) break;
+    doc = renderQuotePdf(data, k);
+  }
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
+function renderQuotePdf(data: QuotePdfData, k: number) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const brand = getBrand("traduccionesjuradas");
   const lang = normalizeQuotePdfLang(data.lang);
@@ -253,7 +264,7 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
   y += 5;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(9 * k);
   data.lines.forEach((line) => {
     if (y > 265) {
       doc.addPage();
@@ -267,7 +278,7 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
     // hueco hasta Cantidad en x=110). El render va SIN maxWidth: pasarlo de nuevo
     // hacia justificar el parrafo (caracteres espaciados) y volvia a descuadrar.
     const descLines: string[] = doc.splitTextToSize(safe(line.description), 82);
-    const rowHeight = Math.max(6, descLines.length * 5);
+    const rowHeight = Math.max(6 * k, descLines.length * 5 * k);
     doc.setFont("helvetica", "normal");
     doc.text(descLines, 14, y);
     doc.text(String(line.quantity), 110, y, { align: "right" });
@@ -276,9 +287,10 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
     y += rowHeight;
   });
 
-  y += 4;
+  doc.setFontSize(9);
+  y += 4 * k;
   doc.line(110, y, 196, y);
-  y += 6;
+  y += 6 * k;
 
   const totals: [string, string][] = [
     [t.subtotal, toMoney(data.subtotal)],
@@ -292,12 +304,12 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
     doc.setFont("helvetica", idx === totals.length - 1 ? "bold" : "normal");
     doc.text(label, 150, y, { align: "right" });
     doc.text(value, 195, y, { align: "right" });
-    y += 6;
+    y += 6 * k;
   });
 
-  y += 4;
+  y += 4 * k;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(9 * Math.max(k, 0.85));
   // El enlace de pago NO va en el PDF (se envía aparte por WhatsApp/email, copia-pega).
   const block = (text: string) => {
     const lines: string[] = doc.splitTextToSize(text, 180);
@@ -307,7 +319,7 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
         y = 18;
       }
       doc.text(line, 14, y);
-      y += 4;
+      y += 4 * k;
     }
     y += 1;
   };
@@ -345,9 +357,9 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
   }
   if (payLines.length > 0) {
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
+    doc.setFontSize(9 * Math.max(k, 0.85));
     doc.text(t.payTitle, 14, y);
-    y += 5;
+    y += 5 * k;
     doc.setFont("helvetica", "normal");
     for (const line of payLines) {
       for (const part of doc.splitTextToSize(line, 180) as string[]) {
@@ -356,7 +368,7 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
           y = 18;
         }
         doc.text(part, 14, y);
-        y += 4.5;
+        y += 4.5 * k;
       }
     }
     y += 0.5;
@@ -382,8 +394,7 @@ export function buildQuotePdfBuffer(data: QuotePdfData) {
     doc.setFontSize(9);
   }
 
-  const arrayBuffer = doc.output("arraybuffer");
-  return Buffer.from(arrayBuffer);
+  return doc;
 }
 
 export function hashPdf(buffer: Buffer) {
