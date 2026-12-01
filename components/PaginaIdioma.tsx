@@ -12,6 +12,7 @@ import { getMinimum } from "@/lib/pricing-engine/rules";
 import { DOC_FLOOR_CENTS } from "@/lib/learned-rates-math";
 import { PAGE_PRICED_LANGS, PAGE_PRICE_EUR, APOSTILLE_EXTRA_EUR } from "@/lib/pricing-engine/page-pricing";
 import { LANGUAGE_CONFIGS, type LanguageConfig } from "@/lib/language-config";
+import { MAEC_TRADUCTORES_URL } from "@/lib/i18n/respuesta-directa";
 import { CENSO_STIJ, CENSO_STIJ_FECHA } from "@/lib/censo-jurados";
 
 const PuertaClient = dynamic(
@@ -63,11 +64,11 @@ export default async function PaginaIdioma({
 
   // Respuesta-arriba citable (AEO): definición concisa y atribuible para que los
   // motores de IA la extraigan. El nº 3850 es la credencial FRANCESA de Juan, así
-  // que solo se cita en francés; el resto, "acreditado por el MAEC" (genérico).
-  const credencial =
-    idiomaSlug === "frances"
-      ? "un traductor jurado de francés acreditado por el MAEC (nº 3850)"
-      : `un traductor jurado de ${idioma} acreditado por el MAEC`;
+  // que solo se cita en francés; el resto firma un jurado del idioma (orden 1-dic).
+  const esFrances = idiomaSlug === "frances";
+  const credencial = esFrances
+    ? "un traductor jurado de francés acreditado por el MAEC (nº 3850)"
+    : `un traductor-intérprete jurado de ${idioma} nombrado por el Ministerio de Asuntos Exteriores`;
   const respuestaAeo = `Una traducción jurada de ${idioma} es la traducción oficial de un documento, firmada y sellada por ${credencial}, válida ante organismos españoles (administraciones, notarías, universidades y juzgados). Se entrega en PDF firmado digitalmente.`;
 
   // Precios dinámicos para SchemaProduct (aplicando mínimo del idioma)
@@ -216,6 +217,17 @@ export default async function PaginaIdioma({
       )}
       {/* Respuesta-arriba citable (AEO) — primera frase atribuible para IA. */}
       <p className="mt-3 text-base font-medium text-encre">{respuestaAeo}</p>
+      {!esFrances && (
+        <p className="mt-2 text-sm text-sepia">
+          Cada traducción la firma un traductor-intérprete jurado de {idioma} nombrado por el
+          Ministerio de Asuntos Exteriores, del equipo de traductores jurados oficiales de HBTJ
+          Consultores Lingüísticos. Puedes comprobarlo en el{" "}
+          <a href={MAEC_TRADUCTORES_URL} className="underline" rel="noopener">
+            listado oficial del Ministerio
+          </a>
+          . Juan Silva Moreno es el gestor de proyectos que coordina tu pedido.
+        </p>
+      )}
       {datoCitable && (
         <p className="mt-2 rounded-lg border border-bleu/15 bg-cream px-4 py-2.5 text-sm font-medium text-encre">
           {datoCitable}

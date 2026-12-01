@@ -1,8 +1,27 @@
 
-type Props = { id?: string };
+type Props = { id?: string; gestor?: boolean };
 
-export function SchemaPerson({ id }: Props) {
-  const data = {
+function gestorData() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": "https://www.traduccionesjuradas.net/traductores-jurados#juan-silva",
+    name: "Juan Silva Moreno",
+    givenName: "Juan",
+    familyName: "Silva Moreno",
+    image: "https://www.traduccionesjuradas.net/team/juan-silva.jpg",
+    jobTitle: "Gestor de proyectos",
+    worksFor: {
+      "@type": "Organization",
+      "@id": "https://www.traduccionesjuradas.net/#organization",
+      name: "HBTJ Consultores Lingüísticos S.L.",
+      url: "https://www.traduccionesjuradas.net",
+    },
+  };
+}
+
+export function SchemaPerson({ id, gestor = false }: Props) {
+  const data = gestor ? gestorData() : {
     "@context": "https://schema.org",
     "@type": "Person",
     "@id": "https://www.traduccionesjuradas.net/traductores-jurados#juan-silva",

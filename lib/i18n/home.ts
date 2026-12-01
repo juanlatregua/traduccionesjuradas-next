@@ -134,16 +134,16 @@ export const HOME: HomeStrings = {
     quote: tr(
       "Detrás de cada jurada hay un nombre y un número de acreditación. El mío. Por eso no recibes un formulario frío, sino la certeza de que tu documento tendrá validez oficial.",
       "Derrière chaque traduction assermentée, il y a un nom et un numéro d'accréditation. Le mien. Vous ne recevez pas un formulaire froid, mais la certitude que votre document aura une validité officielle.",
-      "Behind every sworn translation there's a name and an accreditation number. Mine. That's why you don't get a cold form, but the certainty that your document will be officially valid.",
-      "Hinter jeder beglaubigten Übersetzung stehen ein Name und eine Akkreditierungsnummer. Meine. Deshalb erhalten Sie kein kaltes Formular, sondern die Gewissheit, dass Ihr Dokument amtlich gültig ist.",
-      "Por trás de cada tradução certificada há um nome e um número de acreditação. O meu. Por isso não recebe um formulário frio, mas a certeza de que o seu documento terá validade oficial."
+      "Every sworn translation is signed by an official sworn translator appointed by the Spanish Ministry of Foreign Affairs. That's why you don't get a cold form, but the certainty that your document will be officially valid.",
+      "Jede beglaubigte Übersetzung wird von einem vom spanischen Außenministerium ernannten vereidigten Übersetzer unterzeichnet. Deshalb erhalten Sie kein kaltes Formular, sondern die Gewissheit, dass Ihr Dokument amtlich gültig ist.",
+      "Cada tradução certificada é assinada por um tradutor jurado nomeado pelo Ministério dos Negócios Estrangeiros de Espanha. Por isso não recebe um formulário frio, mas a certeza de que o seu documento terá validade oficial."
     ),
     role: tr(
       "Juan Silva · Traductor jurado de francés · MAEC nº 3850 · HBTJ Consultores Lingüísticos S.L.",
       "Juan Silva · Traducteur assermenté de français · MAEC n° 3850 · HBTJ Consultores Lingüísticos S.L.",
-      "Juan Silva · Founder · Sworn translator accredited by the MAEC · HBTJ Consultores Lingüísticos S.L.",
-      "Juan Silva · Gründer · Vom MAEC ermächtigter Übersetzer · HBTJ Consultores Lingüísticos S.L.",
-      "Juan Silva · Fundador · Tradutor jurado acreditado pelo MAEC · HBTJ Consultores Lingüísticos S.L."
+      "Juan Silva Moreno · Project manager · HBTJ Consultores Lingüísticos S.L.",
+      "Juan Silva Moreno · Projektleiter · HBTJ Consultores Lingüísticos S.L.",
+      "Juan Silva Moreno · Gestor de projetos · HBTJ Consultores Lingüísticos S.L."
     ),
   },
   reviews: {

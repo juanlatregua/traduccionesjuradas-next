@@ -1,6 +1,6 @@
 # TraduccionesJuradas.net
 
-> Traducción jurada oficial en España (HBTJ Consultores Lingüísticos S.L., Málaga). Traductores acreditados por el Ministerio de Asuntos Exteriores (MAEC). 10 idiomas, 100% online, foco francés↔español. Sitio en 5 idiomas: ES, FR, EN, DE, PT.
+> Traducción jurada oficial en España (HBTJ Consultores Lingüísticos S.L., Málaga). Traductores acreditados por el Ministerio de Asuntos Exteriores (MAEC). Equipo de traductores jurados oficiales en 10 idiomas, 100% online, foco francés↔español. Interfaz del sitio en 5 idiomas: ES, FR, EN, DE, PT (el neerlandés tiene además su portada nativa).
 
 ## Utilidades gratuitas con IA
 
@@ -29,6 +29,7 @@ Precio: 30 € + IVA el documento de 1 página y 35 € + IVA el de 2 páginas (
 - Cómo comprobar la firma electrónica de la traducción: https://www.traduccionesjuradas.net/blog/comprobar-firma-electronica-traduccion-jurada
 
 ## Traducción jurada por idioma
+En cada idioma firma un traductor-intérprete jurado de ese idioma nombrado por el MAEC (listado oficial: https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Traductores-Interpretes-Jurados.aspx). Juan Silva Moreno es gestor de proyectos de HBTJ Consultores Lingüísticos; solo firma el francés.
 - Francés — servicio directo del traductor jurado Juan Silva Moreno (MAEC nº 3850): https://www.traduccionesjuradas.net/traductor-jurado-frances
 - Inglés: https://www.traduccionesjuradas.net/traductor-jurado-ingles
 - Alemán: https://www.traduccionesjuradas.net/traductor-jurado-aleman

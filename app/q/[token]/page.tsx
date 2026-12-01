@@ -26,6 +26,7 @@ import { pickPublicLang, publicDict, statusLabel, localeFor } from "@/lib/quote-
 import { buildSignedOrderUrl } from "@/lib/order-token";
 import { buildWhatsAppLinkFromText, EMAIL } from "@/lib/contact";
 import { isPaymentFrozen } from "@/lib/precio-tras-envio-math";
+import { TrustStrip } from "@/components/TrustStrip";
 import QuoteReferralField from "@/components/QuoteReferralField";
 import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
 import { JURADO_COPY, MAEC_LISTADO_URL, juradoSentence } from "@/lib/quote-jurado";
@@ -516,7 +517,11 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
     </>
   );
 
+  const quoteIsFrench = refreshed.sourceLang === "fr" || refreshed.targetLang === "fr";
+
   return (
+    <>
+    <TrustStrip lang="es" nonFrench={!quoteIsFrench} />
     <main className="min-h-screen bg-parchment px-4 py-10" lang={lang}>
       <section className="mx-auto max-w-5xl rounded-3xl border border-cream bg-card p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-bleu">
@@ -681,5 +686,6 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
         </section>
       </section>
     </main>
+    </>
   );
 }

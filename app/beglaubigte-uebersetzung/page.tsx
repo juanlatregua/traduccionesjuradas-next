@@ -30,7 +30,7 @@ export default function BeglaubigteUebersetzungPage() {
   return (
     <div lang="de" className="min-h-screen bg-parchment text-sepia">
       <SchemaBreadcrumbs id="breadcrumbs-home-de" items={[{ name: LOCALE_HOME_LABEL.de, url: LOCALE_ABS.de }]} />
-      <SchemaPerson id="schema-person-home-de" />
+      <SchemaPerson id="schema-person-home-de" gestor />
       <SchemaService id="schema-service-home-de" serviceName="Beglaubigte Übersetzung Spanisch ↔ Deutsch" serviceDescription="Beglaubigte (vereidigte) Übersetzung von Dokumenten für spanische Behörden durch vom spanischen Außenministerium (MAEC) bestellte Übersetzer. Lieferung online als digital signiertes PDF; verbindliches Angebot vor der Zahlung." serviceUrl={LOCALE_ABS.de} serviceType="Beglaubigte Übersetzung" />
       <SchemaFAQ items={HOME_FAQ.de} id="schema-faq-home-de" />
       <SchemaHowTo id="schema-howto-home-de" name={HOME_HOWTO.de.name} description={HOME_HOWTO.de.description} steps={HOME_HOWTO.de.steps} />

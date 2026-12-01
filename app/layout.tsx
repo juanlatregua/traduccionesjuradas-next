@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     siteName: "TraduccionesJuradas.net",
     title: "Traducciones juradas oficiales online",
     description:
-      "Traducción jurada oficial para trámites en España y en el extranjero. Precio cerrado al instante. Traductor jurado N.º 3850.",
+      "Traducción jurada oficial para trámites en España y en el extranjero. Precio cerrado al instante. Traductores jurados nombrados por el MAEC.",
     url: "https://www.traduccionesjuradas.net",
     images: [
       {

@@ -9,8 +9,10 @@ const T: Record<Locale, { credential: string; reviews: string; price: string }> 
   pt: { credential: "Tradutores jurados habilitados pelo MAEC", reviews: "avaliações no Google", price: "Preço fechado antes de pagar" },
 };
 
-export function TrustStrip({ lang = "es" }: { lang?: Locale }) {
-  const t = T[lang];
+const ES_NON_FR_CREDENTIAL = "Traductores jurados nombrados por el MAEC";
+
+export function TrustStrip({ lang = "es", nonFrench = false }: { lang?: Locale; nonFrench?: boolean }) {
+  const t = lang === "es" && nonFrench ? { ...T.es, credential: ES_NON_FR_CREDENTIAL } : T[lang];
   return (
     <div className="bg-bleu text-cream/90 text-xs sm:text-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 py-2 text-center sm:gap-4">

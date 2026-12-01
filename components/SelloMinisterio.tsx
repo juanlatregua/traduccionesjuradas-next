@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react";
 interface SelloMinisterioProps {
   size?: "lg" | "sm";
   className?: string;
+  numero?: string;
 }
 
-export function SelloMinisterio({ size = "lg", className = "" }: SelloMinisterioProps) {
+export function SelloMinisterio({ size = "lg", className = "", numero = "3850" }: SelloMinisterioProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -141,7 +142,7 @@ export function SelloMinisterio({ size = "lg", className = "" }: SelloMinisterio
           fontWeight="700"
           letterSpacing="3"
         >
-          3850
+          {numero}
         </text>
         {/* Small star decorations */}
         <text x="60" y="105" textAnchor="middle" fontSize="8" fill="#B8860B" opacity="0.7">★</text>

@@ -30,7 +30,7 @@ export default function SwornTranslationPage() {
   return (
     <div lang="en" className="min-h-screen bg-parchment text-sepia">
       <SchemaBreadcrumbs id="breadcrumbs-home-en" items={[{ name: LOCALE_HOME_LABEL.en, url: LOCALE_ABS.en }]} />
-      <SchemaPerson id="schema-person-home-en" />
+      <SchemaPerson id="schema-person-home-en" gestor />
       <SchemaService id="schema-service-home-en" serviceName="Sworn translation Spanish ↔ English" serviceDescription="Official sworn translation of documents for use before Spanish authorities, by translators authorised by Spain's Ministry of Foreign Affairs (MAEC). Delivered online as a digitally signed PDF; fixed quote before you pay." serviceUrl={LOCALE_ABS.en} serviceType="Sworn translation" />
       <SchemaFAQ items={HOME_FAQ.en} id="schema-faq-home-en" />
       <SchemaHowTo id="schema-howto-home-en" name={HOME_HOWTO.en.name} description={HOME_HOWTO.en.description} steps={HOME_HOWTO.en.steps} />

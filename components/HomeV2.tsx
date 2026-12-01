@@ -132,7 +132,7 @@ export default function HomeV2({ lang, hero }: { lang: HomeLang; hero?: ReactNod
         <div className="mx-auto max-w-5xl px-4">
           <div className="grid items-center gap-8 rounded-3xl border border-cream bg-card p-8 shadow-sm sm:grid-cols-[auto_1fr]">
             <div className="mx-auto h-32 w-32 sm:mx-0">
-              <SelloMinisterio className="!h-32 !w-32" />
+              <SelloMinisterio className="!h-32 !w-32" numero={lang === "es" || lang === "fr" ? "3850" : "MAEC"} />
             </div>
             <div>
               <p className="font-baskerville text-xl italic leading-relaxed text-encre sm:text-2xl">“{h.founder.quote[lang]}”</p>

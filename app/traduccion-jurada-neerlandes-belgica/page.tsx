@@ -34,7 +34,7 @@ const FAQ_ITEMS = [
   {
     question: "¿Y si mi documento belga está en francés?",
     answer:
-      "Bélgica tiene tres lenguas oficiales: neerlandés, francés y alemán. Si tu documento belga está redactado en francés, lo traduce nuestro traductor jurado de francés (nº 3850), con presupuesto cerrado al instante.",
+      "Bélgica tiene tres lenguas oficiales: neerlandés, francés y alemán. Si tu documento belga está redactado en francés, lo traduce un traductor jurado de francés nombrado por el MAEC, con presupuesto cerrado al instante.",
   },
 ];
 
@@ -117,7 +117,7 @@ export default function TraduccionJuradaNeerlandesBelgicaPage() {
           <Link href="/traductor-jurado-frances" className="font-semibold text-bleu hover:underline">
             traductor jurado de francés
           </Link>{" "}
-          (nº 3850), con precio cerrado al instante.
+          nombrado por el MAEC, con precio cerrado al instante.
         </p>
       </section>
 

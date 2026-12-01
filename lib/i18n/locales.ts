@@ -73,6 +73,29 @@ export function localeFromPath(pathname: string | null | undefined): Locale {
   return hit ? hit.locale : "es";
 }
 
+// Páginas de idiomas que NO son francés: ahí no firma Juan (nº 3850), firma un
+// jurado del idioma. Fuente única para footer, franja de confianza y esquemas.
+const NON_FR_SERVICE_PREFIXES = [
+  "/traductor-jurado-aleman",
+  "/traductor-jurado-catalan",
+  "/traductor-jurado-ingles",
+  "/traductor-jurado-italiano",
+  "/traductor-jurado-neerlandes",
+  "/traductor-jurado-noruego",
+  "/traductor-jurado-portugues",
+  "/traductor-jurado-rumano",
+  "/traductor-jurado-sueco",
+  "/beedigde-vertaling-spanje",
+  "/traduccion-jurada-neerlandes-belgica",
+];
+
+export function isNonFrenchServicePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  const loc = localeFromPath(pathname);
+  if (loc === "en" || loc === "de" || loc === "pt") return true;
+  return NON_FR_SERVICE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 // ── SEO: URLs absolutas y alternates hreflang (fuente única) ──
 export const SITE_URL = "https://www.traduccionesjuradas.net";
 

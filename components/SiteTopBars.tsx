@@ -7,10 +7,14 @@
 
 import Link from "next/link";
 import { TrustStrip } from "@/components/TrustStrip";
-import { useUiLang } from "@/lib/i18n/use-ui-lang";
+import { usePathname } from "next/navigation";
+import { useNonFrenchService, useUiLang } from "@/lib/i18n/use-ui-lang";
 
 export default function SiteTopBars() {
   const lang = useUiLang();
+  const nonFrench = useNonFrenchService();
+  // /q pinta su propia franja según el par del presupuesto (3850 solo con francés).
+  if (usePathname()?.startsWith("/q/")) return null;
 
   if (lang === "fr") {
     return (
@@ -28,7 +32,7 @@ export default function SiteTopBars() {
 
   return (
     <>
-      <TrustStrip lang={lang} />
+      <TrustStrip lang={lang} nonFrench={nonFrench} />
       {lang === "es" && <div className="hidden border-b border-bleu/20 bg-bleu/5 sm:block">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-xs text-encre sm:text-sm">
           <span className="inline-flex items-center gap-1.5 font-semibold text-bleu">

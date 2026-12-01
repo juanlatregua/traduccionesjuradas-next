@@ -4,10 +4,11 @@
 // en las rutas francesas (useUiLang). Sustituye al <footer> del layout global.
 
 import Link from "next/link";
-import { useUiLang } from "@/lib/i18n/use-ui-lang";
+import { useNonFrenchService, useUiLang } from "@/lib/i18n/use-ui-lang";
 
 export default function SiteFooter() {
   const lang = useUiLang();
+  const nonFrench = useNonFrenchService();
   const year = new Date().getFullYear();
 
   if (lang === "fr") {
@@ -138,7 +139,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="mt-10 border-t border-cream/10 pt-8">
-          <p className="font-caveat text-2xl text-cream/90 animate-inkWrite">Juan Antonio Silva Moreno · Traductor jurado N.º 3850</p>
+          <p className="font-caveat text-2xl text-cream/90 animate-inkWrite">{nonFrench ? "Juan Silva Moreno, gestor de proyectos de HBTJ Consultores Lingüísticos" : "Juan Antonio Silva Moreno · Traductor jurado N.º 3850"}</p>
           <p className="mt-2 text-xs text-cream/70">© {year} HBTJ Consultores Lingüísticos S.L. · Todos los derechos reservados</p>
         </div>
       </div>

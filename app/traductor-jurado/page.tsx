@@ -53,7 +53,7 @@ export default function HubCiudades() {
         Traductor jurado por ciudades en España
       </h1>
       <p className="mt-3 max-w-2xl text-base text-sepia">
-        Somos traductores jurados acreditados por el MAEC (nº 3850) y trabajamos{" "}
+        Somos un equipo de traductores jurados oficiales nombrados por el MAEC y trabajamos{" "}
         <strong>100% online para toda España</strong>: envías tus documentos desde tu ciudad y
         recibes la traducción jurada con validez oficial: en francés, hasta 5 páginas en 1 día hábil; en otros idiomas, con el plazo del presupuesto. Sin desplazamientos.
         Elige tu ciudad para ver los trámites y documentos más frecuentes.
