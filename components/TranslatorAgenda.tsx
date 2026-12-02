@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LANGUAGE_FLAGS, splitLangPair } from "@/lib/language-flags";
 
 type AgendaItem = {
   reference: string;
@@ -33,9 +34,34 @@ function labelState(row: AgendaItem) {
     const paso = row.deliveryType === "paper" ? "falta enviar el papel" : "falta entregar al cliente";
     return `Traducido${row.assignedTo ? ` por ${row.assignedTo}` : ""} el ${when} · ${paso}`;
   }
-  if (row.deliveryState === "EN_PROCESO") return `En proceso${row.assignedTo ? ` · ${row.assignedTo}` : ""}`;
-  const fr = /(^|[^a-z])fr([^a-z]|$)/.test(String(row.langPair || "").toLowerCase());
-  return row.assignedTo ? `Pagado · asignado a ${row.assignedTo}` : fr ? "Pagado · pendiente (tuyo)" : "Pagado · sin traductor";
+  return row.deliveryState === "EN_PROCESO" ? "En proceso" : "Pagado · sin empezar";
+}
+
+// Quién traduce: el asignado; sin asignar, el francés es de Juan.
+function translatorOf(row: AgendaItem): { name: string; mine: boolean } | null {
+  if (row.assignedTo) return { name: row.assignedTo, mine: /juan silva/i.test(row.assignedTo) };
+  const pair = splitLangPair(row.langPair);
+  return pair?.includes("fr") ? { name: "Juan Silva", mine: true } : null;
+}
+
+function Flags({ pair }: { pair?: string | null }) {
+  const p = splitLangPair(pair);
+  if (!p) return null;
+  return (
+    <span className="inline-flex items-center gap-1" aria-label={`${p[0].toUpperCase()} → ${p[1].toUpperCase()}`}>
+      {p.map((code, i) => (
+        <span key={code + i} className="inline-flex items-center gap-1">
+          {i === 1 && <span className="text-[10px] text-[#52606D]">→</span>}
+          {LANGUAGE_FLAGS[code] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={LANGUAGE_FLAGS[code]} alt={code.toUpperCase()} className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-black/10" />
+          ) : (
+            <span className="font-mono text-[10px] font-bold uppercase text-[#52606D]">{code}</span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export default function TranslatorAgenda({ items }: Props) {
@@ -116,10 +142,23 @@ export default function TranslatorAgenda({ items }: Props) {
                   <li key={row.reference} className="rounded-xl border border-[#D5DAE1] bg-[#fff] p-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <a href={`/zona-traductor/pedido/${encodeURIComponent(row.reference)}`} className="font-mono text-xs font-bold text-[#1A2E4A] hover:underline">
-                          {row.reference}
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <a href={`/zona-traductor/pedido/${encodeURIComponent(row.reference)}`} className="font-mono text-xs font-bold text-[#1A2E4A] hover:underline">
+                            {row.reference}
+                          </a>
+                          <Flags pair={row.langPair} />
+                        </div>
                         <p className="mt-0.5 truncate text-sm text-[#1F2933]">{row.title}</p>
+                        {(() => {
+                          const t = translatorOf(row);
+                          return t ? (
+                            <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${t.mine ? "bg-[#FFF3D6] text-[#7A5A10]" : "bg-[#E8EEF6] text-[#1A2E4A]"}`}>
+                              {t.name}{t.mine ? " (tú)" : ""}
+                            </span>
+                          ) : (
+                            <span className="mt-1 inline-block rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#A12B2B]">Sin traductor</span>
+                          );
+                        })()}
                         <p className={`mt-0.5 text-[11px] ${row.translatorDeliveredAt ? "text-[#1F6B45]" : "text-[#52606D]"}`}>{labelState(row)}</p>
                       </div>
                       <button

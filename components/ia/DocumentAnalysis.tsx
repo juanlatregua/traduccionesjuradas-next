@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { DocumentAnalysisResult } from "@/lib/ai/analyze-document";
 import type { Quote } from "@/lib/pricing-engine/calculator";
+import { LANGUAGE_FLAGS } from "@/lib/language-flags";
 
 type Props = {
   documentId: string;
@@ -37,20 +38,6 @@ const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
   immigration: Globe,
   medical: Heart,
   other: File,
-};
-
-const LANGUAGE_FLAGS: Record<string, string> = {
-  fr: "/flags/fr.svg",
-  en: "/flags/gb.svg",
-  de: "/flags/de.svg",
-  it: "/flags/it.svg",
-  pt: "/flags/pt.svg",
-  nl: "/flags/nl.svg",
-  ar: "/flags/ma.svg",
-  es: "/flags/es.svg",
-  ca: "/flags/ca.svg",
-  sv: "/flags/se.svg",
-  no: "/flags/no.svg",
 };
 
 const LANGUAGE_ALT: Record<string, string> = {
