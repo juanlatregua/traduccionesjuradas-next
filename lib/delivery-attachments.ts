@@ -14,6 +14,8 @@ import { readBlob } from "@/lib/blob-store";
 
 const MAX_ATTACH_BYTES = 15 * 1024 * 1024; // límite prudente para email
 
+export { MAX_EMAIL_ATTACH_B64, fitAttachmentsInEmail } from "@/lib/attachment-fit";
+
 // Descarga un fichero (blob público) y lo devuelve como adjunto base64.
 export async function fetchFileAsAttachment(
   url: string,

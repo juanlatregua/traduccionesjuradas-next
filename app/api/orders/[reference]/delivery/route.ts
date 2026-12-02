@@ -15,7 +15,7 @@ import { getReviewUrl, greetingName, resolveInvoicePlaceholder, toDeliveryLang }
 import { billingRequestUrlFor, normalizeBillingInput, prepareDeliveryInvoice } from "@/lib/delivery-invoice";
 import { NIF_REQUIRED_MESSAGE, decideInvoiceAction, needsNif } from "@/lib/delivery-billing";
 import { sendEmailWithRetry } from "@/lib/email-retry";
-import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
+import { fetchFileAsAttachment, buildIssuedInvoiceAttachment, fitAttachmentsInEmail } from "@/lib/delivery-attachments";
 import {
   addBusinessDays,
   formatEta,
@@ -483,13 +483,16 @@ export async function POST(req: Request, { params }: Params) {
       //    Se espera: en Vercel lo que corre tras responder puede congelarse (26_863695 no salió).
       await (async () => {
         const multi = deliveryFiles.length > 1;
-        const fileAttachments = await Promise.all(
-          deliveryFiles.map((f, i) =>
-            fetchFileAsAttachment(
-              f.url,
-              f.filename || `Traduccion-jurada-${order.reference}${multi ? `-${i + 1}` : ""}.pdf`
+        const fileAttachments = fitAttachmentsInEmail(
+          await Promise.all(
+            deliveryFiles.map((f, i) =>
+              fetchFileAsAttachment(
+                f.url,
+                f.filename || `Traduccion-jurada-${order.reference}${multi ? `-${i + 1}` : ""}.pdf`
+              )
             )
-          )
+          ),
+          invAttach ? [invAttach] : []
         );
         const transAttachments = fileAttachments.filter(Boolean) as NonNullable<(typeof fileAttachments)[number]>[];
         const attachments = [...transAttachments, ...(invAttach ? [invAttach] : [])];

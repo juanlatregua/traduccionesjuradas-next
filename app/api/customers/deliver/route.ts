@@ -26,7 +26,7 @@ import { sendTranslationReadyEmail, buildTranslationReadyEmail } from "@/lib/ema
 import { getReferralForDeliveryEmail } from "@/lib/referral";
 import { toDeliveryLang } from "@/lib/delivery-message";
 import { sendEmailWithRetry } from "@/lib/email-retry";
-import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
+import { fetchFileAsAttachment, buildIssuedInvoiceAttachment, fitAttachmentsInEmail } from "@/lib/delivery-attachments";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { billingRequestUrlFor } from "@/lib/delivery-invoice";
 import { prisma } from "@/lib/prisma";
@@ -161,8 +161,11 @@ export async function POST(req: Request) {
       // Se espera: en Vercel lo que corre tras responder puede congelarse (26_863695 no salió).
       await (async () => {
         const multi = translations.length > 1;
-        const fileAttachments = await Promise.all(
-          translations.map((f, i) => fetchFileAsAttachment(f.url, f.filename || `Traduccion-jurada-${reference}${multi ? `-${i + 1}` : ""}.pdf`))
+        const fileAttachments = fitAttachmentsInEmail(
+          await Promise.all(
+            translations.map((f, i) => fetchFileAsAttachment(f.url, f.filename || `Traduccion-jurada-${reference}${multi ? `-${i + 1}` : ""}.pdf`))
+          ),
+          invAttach ? [invAttach] : []
         );
         const transAttachments = fileAttachments.filter(Boolean) as NonNullable<(typeof fileAttachments)[number]>[];
         const attachments = [...transAttachments, ...(invAttach ? [invAttach] : [])];
