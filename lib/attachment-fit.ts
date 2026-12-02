@@ -19,3 +19,11 @@ export function fitAttachmentsInEmail<T extends { contentBytes: string } | null>
     return a;
   });
 }
+
+// Texto para el cuerpo del email con los documentos que no van adjuntos (pesados o
+// que no se pudieron leer): sin esto desaparecían en silencio.
+export function linksForMissing(files: { url: string; filename?: string | null }[], fitted: unknown[]): string {
+  const missing = files.map((f, i) => ({ f, i })).filter(({ i }) => !fitted[i]);
+  if (!missing.length) return "";
+  return `\n\nDocumentos para descargar:\n${missing.map(({ f, i }) => `${f.filename || `Documento ${i + 1}`}\n${f.url}`).join("\n")}`;
+}

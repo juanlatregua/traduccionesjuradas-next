@@ -12,6 +12,7 @@ import { sendWhatsAppInboxReply } from "@/lib/whatsapp-inbox";
 import { splitReviewableFiles } from "@/lib/delivery-review";
 import { unreviewedNotice } from "@/lib/delivery-files";
 import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
+import { fitAttachmentsInEmail, linksForMissing } from "@/lib/attachment-fit";
 import type { MailAttachment } from "@/lib/azure-mail";
 
 export const runtime = "nodejs";
@@ -53,6 +54,7 @@ export async function POST(req: Request, { params }: Params) {
     // la respuesta salía sin los PDF). attachFiles=false lo desactiva.
     const attachFiles = payload?.attachFiles !== false;
     let attachments: MailAttachment[] = [];
+    let emailText = bodyText;
     let orderRefForFiles = inbound.orderReference;
     if (!orderRefForFiles && inbound.quoteId) {
       const o = await prisma.order.findFirst({ where: { quoteId: inbound.quoteId }, select: { reference: true } });
@@ -84,7 +86,9 @@ export async function POST(req: Request, { params }: Params) {
           ),
           buildIssuedInvoiceAttachment(order.reference),
         ]);
-        attachments = [...(fileAtts.filter(Boolean) as MailAttachment[]), ...(invAtt ? [invAtt] : [])];
+        const fitted = fitAttachmentsInEmail(fileAtts, invAtt ? [invAtt] : []);
+        attachments = [...(fitted.filter(Boolean) as MailAttachment[]), ...(invAtt ? [invAtt] : [])];
+        emailText += linksForMissing(files, fitted);
       }
     }
 
@@ -97,7 +101,7 @@ export async function POST(req: Request, { params }: Params) {
       await sendWhatsAppInboxReply(inbound.fromPhone, bodyText);
     } else {
       await replyToInboxMessage(inbound.graphId, {
-        html: renderClientMessageHtml(bodyText),
+        html: renderClientMessageHtml(emailText),
         subject,
         attachments,
       });

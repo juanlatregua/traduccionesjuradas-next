@@ -14,6 +14,7 @@ import { sendEmailWithRetry } from "@/lib/email-retry";
 import { splitReviewableFiles } from "@/lib/delivery-review";
 import { unreviewedNotice } from "@/lib/delivery-files";
 import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
+import { fitAttachmentsInEmail, linksForMissing } from "@/lib/attachment-fit";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,7 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     let attachments: any[] = [];
+    let emailText = bodyText;
     if (attachInvoice && !attachFiles) {
       const invAtt = await buildIssuedInvoiceAttachment(order.reference);
       if (!invAtt) {
@@ -114,7 +116,9 @@ export async function POST(req: Request, { params }: Params) {
         ),
         attachInvoice ? buildIssuedInvoiceAttachment(order.reference) : Promise.resolve(null),
       ]);
-      attachments = [...fileAtts.filter(Boolean), ...(invAtt ? [invAtt] : [])];
+      const fitted = fitAttachmentsInEmail(fileAtts, invAtt ? [invAtt] : []);
+      attachments = [...fitted.filter(Boolean), ...(invAtt ? [invAtt] : [])];
+      emailText += linksForMissing(files, fitted);
     }
 
     // SMS opcional (absorbido de /send-client-message): versión corta + enlace
@@ -160,7 +164,7 @@ export async function POST(req: Request, { params }: Params) {
       .catch((e) => console.error("[notify-custom] event failed", e));
 
     await sendEmailWithRetry(() =>
-      sendCustomClientEmail({ toEmail: order.clientEmail, subject, bodyText, attachments })
+      sendCustomClientEmail({ toEmail: order.clientEmail, subject, bodyText: emailText, attachments })
     );
 
     return NextResponse.json({ ok: true, fileCount: attachments.length, smsSent });
