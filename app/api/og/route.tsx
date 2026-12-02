@@ -3,6 +3,13 @@ import { NextRequest } from "next/server";
 
 export const runtime = "edge";
 
+// Sello T+J en negativo (= public/brand/isotipo-negative.svg)
+const ISOTIPO =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g transform="translate(4,1)"><path d="M81,9 V54 A35,35 0 1 1 11.1,50.9" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="54" r="24" fill="#B8922A"/><path d="M35,47 H57 M46,47 V66" fill="none" stroke="#1A2E4A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
+  );
+
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const title = searchParams.get("title") || "Traducciones juradas oficiales";
@@ -19,7 +26,7 @@ export async function GET(req: NextRequest) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "60px 80px",
-          backgroundColor: "#1E3A5F",
+          backgroundColor: "#1A2E4A",
           fontFamily: "system-ui, sans-serif",
         }}
       >
@@ -32,26 +39,12 @@ export async function GET(req: NextRequest) {
               gap: "16px",
             }}
           >
-            <div
-              style={{
-                width: "48px",
-                height: "48px",
-                borderRadius: "12px",
-                backgroundColor: "#C8A951",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "24px",
-                fontWeight: 700,
-                color: "#1E3A5F",
-              }}
-            >
-              TJ
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ISOTIPO} width={56} height={56} alt="" />
             <span
               style={{
                 fontSize: "22px",
-                color: "#C8A951",
+                color: "#B8922A",
                 fontWeight: 600,
                 letterSpacing: "-0.02em",
               }}
@@ -64,7 +57,7 @@ export async function GET(req: NextRequest) {
               marginTop: "20px",
               width: "80px",
               height: "4px",
-              backgroundColor: "#C8A951",
+              backgroundColor: "#B8922A",
               borderRadius: "2px",
             }}
           />
@@ -141,8 +134,8 @@ export async function GET(req: NextRequest) {
               style={{
                 padding: "8px 20px",
                 borderRadius: "8px",
-                backgroundColor: "rgba(200, 169, 81, 0.2)",
-                color: "#C8A951",
+                backgroundColor: "rgba(184, 146, 42, 0.2)",
+                color: "#B8922A",
                 fontSize: "16px",
               }}
             >
