@@ -163,7 +163,7 @@ export async function cargarFicha(id: string) {
   const entradas = await prisma.entrada.findMany({
     where: { casoId: caso.id, estado: { not: "prueba" } },
     orderBy: { createdAt: "asc" },
-    select: { id: true, canal: true, estado: true, casoId: true, email: true, nombre: true, phone9: true, organismo: true, pais: true, notas: true, lang: true, source: true, respuestasJson: true, confirmedAt: true, createdAt: true },
+    select: { id: true, canal: true, estado: true, casoId: true, email: true, nombre: true, phone9: true, organismo: true, pais: true, notas: true, lang: true, source: true, respuestasJson: true, sourceLang: true, targetLang: true, targetLangs: true, confirmedAt: true, createdAt: true },
   });
   const { analyses, ...resto } = caso;
   const sesion = [...analyses].reverse().find((a) => a.sessionToken && !a.sessionToken.startsWith("exp:"))?.sessionToken ?? null;

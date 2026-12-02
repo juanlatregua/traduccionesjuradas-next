@@ -11,11 +11,20 @@ const SITE = "https://www.traduccionesjuradas.net";
 /** PRESUPUESTO_TO, si falta ADMIN_EMAIL, y si no el buzón: nunca un aviso que se salta en silencio. */
 export const staffTo = (env: Record<string, string | undefined>) => env.PRESUPUESTO_TO || env.ADMIN_EMAIL || "hola@traduccionesjuradas.net";
 
-export function staffLinks(e: Pick<EntradaRow, "id" | "casoId" | "email" | "nombre" | "phone9">) {
+/** Constructor con los documentos, el cliente y el par de la entrada (2-dic: sin el par, el destino PT se perdía). */
+export function builderQuery(e: Pick<EntradaRow, "id" | "email" | "nombre" | "phone9" | "sourceLang" | "targetLang" | "targetLangs">) {
   const q = new URLSearchParams({ session: sessionKeyOf(e.id) });
   if (e.email) q.set("customerEmail", e.email);
   if (e.nombre) q.set("customerName", e.nombre);
   if (e.phone9) q.set("customerPhone", e.phone9);
+  const targets = e.targetLangs?.length ? e.targetLangs : e.targetLang ? [e.targetLang] : [];
+  if (e.sourceLang && e.sourceLang !== "unknown") q.set("sourceLang", e.sourceLang);
+  if (targets.length === 1 && targets[0] !== e.sourceLang) q.set("targetLang", targets[0]);
+  return q;
+}
+
+export function staffLinks(e: Pick<EntradaRow, "id" | "casoId" | "email" | "nombre" | "phone9" | "sourceLang" | "targetLang" | "targetLangs">) {
+  const q = builderQuery(e);
   return {
     caso: e.casoId ? abs(hrefCaso(e.casoId), SITE) : null,
     builder: abs(hrefConstructor(q), SITE),

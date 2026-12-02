@@ -8,6 +8,7 @@ import { ESTADO_LABEL, nombreMiembro } from "@/lib/caso/vista";
 import { costeDelPresupuesto, margenPedido } from "@/lib/caso/margen";
 import { hrefCaso, hrefConstructor, hrefDiscrepancias } from "@/lib/staff-links";
 import { sessionKeyOf } from "@/lib/entrada/store";
+import { builderQuery } from "@/lib/entrada/aviso";
 import type { Hito } from "@/lib/caso/hitos";
 import { ETAPAS, canalDe, esPropio, etapasHechas, type PedidoMesa } from "@/lib/mesa/montones";
 import type { cargarFicha } from "@/lib/mesa/datos";
@@ -209,10 +210,7 @@ export default function FichaVista({ ficha, hitos, posibles, baseUrl }: { ficha:
               ))}
               {entradas.map((e) => {
                 const respuestas = Array.isArray(e.respuestasJson) ? (e.respuestasJson as { pregunta: string; respuesta: string }[]) : [];
-                const q = new URLSearchParams({ session: sessionKeyOf(e.id) });
-                if (e.email) q.set("customerEmail", e.email);
-                if (e.nombre) q.set("customerName", e.nombre);
-                if (e.phone9) q.set("customerPhone", e.phone9);
+                const q = builderQuery(e);
                 return (
                   <div key={e.id} className="mb-3 text-[15px]">
                     <p>
