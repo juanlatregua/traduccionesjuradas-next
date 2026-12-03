@@ -7,6 +7,7 @@ import { mesaV2On } from "@/lib/mesa/flag";
 import { cargarFicha, ganadora } from "@/lib/mesa/datos";
 import { hitosDelCaso, idsPosibles, sesionesDe } from "@/lib/caso/hitos";
 import { baseUrlStaff } from "@/lib/caso/vista";
+import { cargarPresupuestoCaso } from "@/lib/lectura-constructor/caso-server";
 
 export const metadata: Metadata = {
   title: "Zona traductor — Ficha del caso",
@@ -33,5 +34,6 @@ export default async function FichaCasoPage({ params }: { params: { id: string }
     orders: caso.orders.map((o) => ({ ...o, traductor: ganadora(o.collaboratorAssignments)?.collaborator.fullName || o.assignedTo })),
     eventos: caso.eventos,
   });
-  return <FichaVista ficha={ficha} hitos={hitos} posibles={posibles} baseUrl={baseUrlStaff()} />;
+  const presupuestoCaso = await cargarPresupuestoCaso(caso, ficha.entradas);
+  return <FichaVista ficha={ficha} hitos={hitos} posibles={posibles} baseUrl={baseUrlStaff()} presupuestoCaso={presupuestoCaso} />;
 }

@@ -5,7 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { isOwnBlobUrl } from "@/lib/q-journey";
 import { DEFAULT_LIMITS, readBatch } from "@/lib/lectura/index.ts";
 import type { ApiDeps } from "./api.ts";
-import { explicitRssCeilingMb, lecturaConstructorOn } from "./flag.ts";
+import { explicitRssCeilingMb, lecturaApiOn } from "./flag.ts";
 import { prismaLecturaStore } from "./prisma-store.ts";
 import { startReading, type SourceRef, type StartDeps } from "./run.ts";
 import type { LoteSource } from "./store.ts";
@@ -73,7 +73,7 @@ export const startDeps: StartDeps = {
 };
 
 export const apiDeps: ApiDeps = {
-  enabled: () => lecturaConstructorOn(),
+  enabled: () => lecturaApiOn(),
   auth: requireStaffAccess,
   rateLimit: (key, limit, windowMs) => checkRateLimit({ key, limit, windowMs }),
   store: lecturaStore,

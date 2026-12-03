@@ -12,6 +12,8 @@ import { builderQuery } from "@/lib/entrada/aviso";
 import type { Hito } from "@/lib/caso/hitos";
 import { ETAPAS, canalDe, esPropio, etapasHechas, type PedidoMesa } from "@/lib/mesa/montones";
 import type { cargarFicha } from "@/lib/mesa/datos";
+import type { PresupuestoCaso } from "@/lib/lectura-constructor/caso-server";
+import PresupuestoPorPar from "./PresupuestoPorPar";
 import { MesaAccion, MesaCopiar, MesaEnlace } from "./MesaBoton";
 import { Marca, Par, RelojMarca, Tarjeta, Titulo2, eur, fmtDia, fmtFecha, type Tono } from "./piezas";
 
@@ -72,7 +74,19 @@ function ListaHitos({ hitos }: { hitos: Hito[] }) {
 
 const Vacio = ({ children }: { children: React.ReactNode }) => <p className="text-[#52606D]">{children}</p>;
 
-export default function FichaVista({ ficha, hitos, posibles, baseUrl }: { ficha: Ficha; hitos: Hito[]; posibles: { id: string; ref: string; estado: string }[]; baseUrl: string }) {
+export default function FichaVista({
+  ficha,
+  hitos,
+  posibles,
+  baseUrl,
+  presupuestoCaso = null,
+}: {
+  ficha: Ficha;
+  hitos: Hito[];
+  posibles: { id: string; ref: string; estado: string }[];
+  baseUrl: string;
+  presupuestoCaso?: PresupuestoCaso | null;
+}) {
   const { caso, entradas, mesa, tarjeta, toca, ahora } = ficha;
   const pedidos = caso.orders.map((o, i) => ({ o, m: mesa.pedidos[i] as PedidoMesa }));
   const vivos = pedidos.filter(({ o }) => o.status !== "CANCELLED" && o.paymentStatus !== "REFUNDED");
@@ -265,7 +279,7 @@ export default function FichaVista({ ficha, hitos, posibles, baseUrl }: { ficha:
 
             <Tarjeta id="presupuesto">
               <Titulo2>Presupuesto</Titulo2>
-              {vigentes.length === 0 && <Vacio>Todavía no hay presupuesto.</Vacio>}
+              {vigentes.length === 0 && !presupuestoCaso && <Vacio>Todavía no hay presupuesto.</Vacio>}
               {vigentes.map((q) => (
                 <div key={q.id} className="mb-4 rounded-[14px] border border-[#D5DAE1]">
                   <div className="flex flex-wrap items-center gap-2.5 rounded-t-[14px] border-b border-[#D5DAE1] bg-[#F7F9FB] px-3.5 py-3">
@@ -350,6 +364,14 @@ export default function FichaVista({ ficha, hitos, posibles, baseUrl }: { ficha:
                     ))}
                   </ul>
                 </details>
+              )}
+              {presupuestoCaso && (
+                <PresupuestoPorPar
+                  casoId={caso.id}
+                  datos={presupuestoCaso}
+                  quotes={caso.quotes}
+                  builderBase={entradas[0] ? builderQuery(entradas[0]) : mesa.sesion ? new URLSearchParams({ session: mesa.sesion }) : null}
+                />
               )}
             </Tarjeta>
 

@@ -82,6 +82,8 @@ export async function POST(req: Request) {
       typeof body.lavoriLeadRef === "string" && body.lavoriLeadRef.trim()
         ? body.lavoriLeadRef.trim().slice(0, 40)
         : null;
+    // Alta desde la ficha del caso: el caso es el ancla, no se deja al parecido de documentos o contacto.
+    const casoAncla = typeof body.casoId === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(body.casoId.trim()) ? body.casoId.trim() : null;
     const parsed = parseCreateQuoteInput(body);
     if (!parsed.ok) {
       return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
@@ -121,7 +123,7 @@ export async function POST(req: Request) {
       contacto: { email: parsed.data.customerEmail, phone: parsed.data.customerPhone, nombre: parsed.data.customerName },
       pares: parCaso ? [parCaso] : [],
       docs: { hashes: [...new Set(hashesCaso.map((h) => h.fileHash!))], contentKeys: [] },
-      anclas: { ...anclasDeExpediente(expedienteRef), lprRef: lavoriLeadRef },
+      anclas: { ...anclasDeExpediente(expedienteRef), lprRef: lavoriLeadRef, casoId: casoAncla },
       customerId: clienteCaso?.id ?? null,
       actor: access.email || "staff",
     };
