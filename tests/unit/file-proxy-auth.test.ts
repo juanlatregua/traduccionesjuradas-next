@@ -20,6 +20,7 @@ function deps(over: Partial<FileProxyDeps> = {}): FileProxyDeps {
     quoteHasBlob: async (quoteId, url) => quoteId === "q1" && url === URL_A,
     blobIsKnown: async (url) => url === URL_A || url === URL_B,
     verifySigned: () => false,
+    findEntrada: async () => null,
     entradaHasBlob: async () => false,
     ...over,
   };

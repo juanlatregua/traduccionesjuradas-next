@@ -2,16 +2,18 @@
 // Uses Vercel Blob client uploads to bypass 4.5MB serverless body limit
 
 import { NextResponse } from "next/server";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { handleUpload, handleUploadPresigned, type HandleUploadBody, type HandleUploadPresignedBody } from "@vercel/blob/client";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isBlobConfigured } from "@/lib/payment-config";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { prisma } from "@/lib/prisma";
 import { completionBlobPrefix, completionBlockReason, completionQuota } from "@/lib/q-journey";
 import { completionHistory } from "@/lib/quote-billing";
-import { clientUploadAccess, clientUploadToken } from "@/lib/blob-store";
+import { clientUploadAccess, issuePrivateUploadToken, PRESIGNED_UPLOAD_TTL_MS, type UploadRules } from "@/lib/blob-store";
+import { uploadFlowError } from "@/lib/doc-upload-flow";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB: puerta (el documento pasa por el análisis IA)
 // Página /expediente (clientPayload kind "expediente"): expedientes escaneados y ZIP,
@@ -45,8 +47,8 @@ const STAFF_EXTRA_TYPES = [
   ...ZIP_TYPES,
 ];
 
-// El navegador pregunta el modo antes de subir: el token de cliente sale de la
-// tienda privada solo con BLOB_PRIVADO=on y su token rw (ver lib/blob-store.ts).
+// El navegador pregunta el modo antes de subir: público (handleUpload) o, con
+// BLOB_PRIVADO=on, privado por el flujo prefirmado (ver lib/blob-store.ts).
 export async function GET() {
   return NextResponse.json({ access: clientUploadAccess() }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -80,68 +82,83 @@ export async function POST(req: Request) {
     );
   }
 
+  // Mismas reglas para los dos flujos: tipos, tamaño y carpeta del presupuesto.
+  const rulesFor = async (pathname: string, clientPayload: string | null): Promise<UploadRules> => {
+    const parsed = clientPayload ? JSON.parse(clientPayload) : {};
+    // Tope global diario (una por fichero): las 400 por IP se esquivan rotando IP.
+    if (!staff.ok) {
+      const global = await checkRateLimit({
+        key: "upload:global",
+        limit: GLOBAL_DAILY_UPLOADS,
+        windowMs: 24 * 60 * 60 * 1000,
+      });
+      if (!global.ok) {
+        throw new Error("Hoy hemos alcanzado el límite de subidas. Escríbenos a hola@traduccionesjuradas.net y te ayudamos.");
+      }
+    }
+    // «Falta algo» de /q: el cliente ya tiene presupuesto (no hay gate RGPD de
+    // puerta); el enlace del presupuesto fija la carpeta, y solo caben tipos
+    // de la puerta y 20 MB por fichero.
+    if (!staff.ok && parsed.kind === "quote-completion") {
+      const quote = await prisma.quote.findUnique({
+        where: { publicToken: String(parsed.token || "") },
+        select: { id: true, paidAt: true, status: true, validUntil: true, deletedAt: true },
+      });
+      if (!quote || completionBlockReason(quote) || !pathname.startsWith(completionBlobPrefix(quote.id))) {
+        throw new Error("Enlace de presupuesto no válido.");
+      }
+      // Mismo tope que /complete, ya al pedir el token: no se suben ficheros que luego se rechazarían.
+      if (completionQuota(await completionHistory(quote.id), 1)) {
+        throw new Error("Ya has enviado documentos por este presupuesto. Escríbenos y lo completamos.");
+      }
+      return { allowedContentTypes: ALLOWED_TYPES, maximumSizeInBytes: MAX_FILE_SIZE };
+    }
+    if (!parsed.gdprConsent) {
+      throw new Error("Debes aceptar el tratamiento de datos para continuar.");
+    }
+    if (staff.ok) {
+      return { allowedContentTypes: [...ALLOWED_TYPES, ...STAFF_EXTRA_TYPES], maximumSizeInBytes: STAFF_MAX_FILE_SIZE };
+    }
+    const expediente = parsed.kind === "expediente";
+    // Expediente público: la puerta pide email antes de subir; sin él no
+    // hay a quién mandar el presupuesto y el blob quedaría huérfano.
+    if (expediente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(parsed.email || "").trim())) {
+      throw new Error("Indica tu email antes de subir los documentos.");
+    }
+    return {
+      allowedContentTypes: expediente ? [...ALLOWED_TYPES, ...ZIP_TYPES] : ALLOWED_TYPES,
+      maximumSizeInBytes: expediente ? EXPEDIENTE_MAX_FILE_SIZE : MAX_FILE_SIZE,
+    };
+  };
+
   try {
-    const body = (await req.json()) as HandleUploadBody;
+    const body = (await req.json()) as HandleUploadBody | HandleUploadPresignedBody;
+    const mismatch = uploadFlowError(body?.type, clientUploadAccess());
+    if (mismatch) return NextResponse.json({ ok: false, error: mismatch }, { status: 409 });
+
+    if (body.type === "blob.generate-presigned-url") {
+      // Sin onUploadCompleted no hay callback; la clave solo verificaría uno (y uno
+      // falso no casa con «-»). El sufijo aleatorio hace la URL inadivinable.
+      const presigned = await handleUploadPresigned({
+        body,
+        request: req,
+        webhookPublicKey: process.env.BLOB_WEBHOOK_PUBLIC_KEY || "-",
+        getSignedToken: async (pathname, clientPayload) => {
+          const rules = await rulesFor(pathname, clientPayload);
+          return {
+            token: await issuePrivateUploadToken(pathname, rules),
+            urlOptions: { ...rules, addRandomSuffix: true, validUntil: Date.now() + PRESIGNED_UPLOAD_TTL_MS },
+          };
+        },
+      });
+      return NextResponse.json(presigned);
+    }
 
     const jsonResponse = await handleUpload({
-      token: clientUploadToken(),
-      body,
+      body: body as HandleUploadBody,
       request: req,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
-        const parsed = clientPayload ? JSON.parse(clientPayload) : {};
-        // Tope global diario (una por fichero): las 400 por IP se esquivan rotando IP.
-        if (!staff.ok) {
-          const global = await checkRateLimit({
-            key: "upload:global",
-            limit: GLOBAL_DAILY_UPLOADS,
-            windowMs: 24 * 60 * 60 * 1000,
-          });
-          if (!global.ok) {
-            throw new Error("Hoy hemos alcanzado el límite de subidas. Escríbenos a hola@traduccionesjuradas.net y te ayudamos.");
-          }
-        }
-        // «Falta algo» de /q: el cliente ya tiene presupuesto (no hay gate RGPD de
-        // puerta); el enlace del presupuesto fija la carpeta, y solo caben tipos
-        // de la puerta y 20 MB por fichero.
-        if (!staff.ok && parsed.kind === "quote-completion") {
-          const quote = await prisma.quote.findUnique({
-            where: { publicToken: String(parsed.token || "") },
-            select: { id: true, paidAt: true, status: true, validUntil: true, deletedAt: true },
-          });
-          if (!quote || completionBlockReason(quote) || !pathname.startsWith(completionBlobPrefix(quote.id))) {
-            throw new Error("Enlace de presupuesto no válido.");
-          }
-          // Mismo tope que /complete, ya al pedir el token: no se suben ficheros que luego se rechazarían.
-          if (completionQuota(await completionHistory(quote.id), 1)) {
-            throw new Error("Ya has enviado documentos por este presupuesto. Escríbenos y lo completamos.");
-          }
-          return { allowedContentTypes: ALLOWED_TYPES, maximumSizeInBytes: MAX_FILE_SIZE, addRandomSuffix: true };
-        }
-        if (!parsed.gdprConsent) {
-          throw new Error("Debes aceptar el tratamiento de datos para continuar.");
-        }
-        if (staff.ok) {
-          // URL pública: el sufijo aleatorio la hace inadivinable, como hacía
-          // /api/upload con addRandomSuffix para las entregas.
-          return {
-            allowedContentTypes: [...ALLOWED_TYPES, ...STAFF_EXTRA_TYPES],
-            maximumSizeInBytes: STAFF_MAX_FILE_SIZE,
-            addRandomSuffix: true,
-          };
-        }
-        const expediente = parsed.kind === "expediente";
-        // Expediente público: la puerta pide email antes de subir; sin él no
-        // hay a quién mandar el presupuesto y el blob quedaría huérfano.
-        if (expediente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(parsed.email || "").trim())) {
-          throw new Error("Indica tu email antes de subir los documentos.");
-        }
-        return {
-          allowedContentTypes: expediente ? [...ALLOWED_TYPES, ...ZIP_TYPES] : ALLOWED_TYPES,
-          maximumSizeInBytes: expediente ? EXPEDIENTE_MAX_FILE_SIZE : MAX_FILE_SIZE,
-          // Sufijo aleatorio: la URL de un documento de cliente no se puede adivinar.
-          addRandomSuffix: true,
-        };
-      },
+      // Sufijo aleatorio: la URL de un documento no se puede adivinar.
+      onBeforeGenerateToken: async (pathname, clientPayload) => ({ ...(await rulesFor(pathname, clientPayload)), addRandomSuffix: true }),
       onUploadCompleted: async () => {
         // DB record is created via /api/documents/register after upload
       },

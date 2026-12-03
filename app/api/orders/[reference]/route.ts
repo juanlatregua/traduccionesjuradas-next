@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getOrderDetail, saveShippingData, saveBillingData } from "@/lib/orders";
 import { getWorkflowState } from "@/lib/workflow";
 import { sendInvoiceAfterClientBilling } from "@/lib/delivery-invoice";
+import { generateOrderToken } from "@/lib/order-token";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,12 @@ export async function GET(_req: Request, { params }: Params) {
     const workflowState = getWorkflowState(order);
     // Los eventos son internos (coste, margen, traductor): al cliente solo sus documentos.
     const events = order.events.filter((e) => e.type === "order.source_document_uploaded");
-    return NextResponse.json({ ok: true, order: { ...order, events, workflowState } });
+    // Con sesión no hay ?token en la URL: el de pedido abre sus documentos privados en /api/files.
+    let fileToken = "";
+    try {
+      fileToken = generateOrderToken(order.reference);
+    } catch {}
+    return NextResponse.json({ ok: true, order: { ...order, events, workflowState }, fileToken });
   } catch (err) {
     console.error("[orders] error fetching order", err);
     return NextResponse.json({ ok: false, error: "Error al consultar pedido." }, { status: 500 });

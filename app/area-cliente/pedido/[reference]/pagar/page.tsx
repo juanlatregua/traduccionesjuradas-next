@@ -116,6 +116,8 @@ export default function PagarPage() {
   const reference = params.reference;
   const orderToken = searchParams.get("token") || "";
 
+  const [sessionFileToken, setSessionFileToken] = useState("");
+  const fileToken = orderToken || sessionFileToken;
   const [order, setOrder] = useState<OrderInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +186,7 @@ export default function PagarPage() {
       .then((data) => {
         if (data.ok) {
           const docs = extractSourceDocumentsFromOrder(data.order);
+          if (typeof data.fileToken === "string") setSessionFileToken(data.fileToken);
           setOrder(data.order);
           setSourceDocuments(docs);
           setSourceUploaded(Boolean(data.order?.hasSourceDocument) || docs.length > 0);
@@ -311,9 +314,9 @@ export default function PagarPage() {
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-cream bg-card">
                     {isImageDocument(doc) ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={clientFileHref(doc.fileUrl, reference, orderToken)} alt={doc.fileName} className="h-full w-full object-cover" />
+                      <img src={clientFileHref(doc.fileUrl, reference, fileToken)} alt={doc.fileName} className="h-full w-full object-cover" />
                     ) : isPdfDocument(doc) ? (
-                      <object data={clientFileHref(doc.fileUrl, reference, orderToken)} type="application/pdf" className="h-full w-full">
+                      <object data={clientFileHref(doc.fileUrl, reference, fileToken)} type="application/pdf" className="h-full w-full">
                         <div className="flex h-full w-full items-center justify-center text-[10px] text-graphite">PDF</div>
                       </object>
                     ) : (
@@ -328,7 +331,7 @@ export default function PagarPage() {
                       </p>
                     )}
                     <a
-                      href={clientFileHref(doc.fileUrl, reference, orderToken)}
+                      href={clientFileHref(doc.fileUrl, reference, fileToken)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex text-[11px] font-semibold text-bleu hover:underline"

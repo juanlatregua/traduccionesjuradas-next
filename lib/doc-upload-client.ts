@@ -1,8 +1,8 @@
 "use client";
 
 // Subida directa del navegador a Blob por /api/documents/upload. El modo
-// (público/privado) lo decide el servidor: si el navegador pidiera otro, el token
-// de la tienda no casaría y la subida fallaría en vez de quedar pública.
+// (público/privado) lo decide el servidor, que rechaza el flujo que no toca
+// (lib/doc-upload-flow.ts): un modo viejo en caché falla, nunca sube en público.
 
 import type { PutBlobResult } from "@vercel/blob";
 
@@ -26,6 +26,8 @@ function uploadAccess(): Promise<"public" | "private"> {
 }
 
 export async function uploadDoc(pathname: string, file: File, opts: UploadOpts = {}): Promise<PutBlobResult> {
-  const [{ upload }, mode] = await Promise.all([import("@vercel/blob/client"), uploadAccess()]);
-  return upload(pathname, file, { ...opts, access: mode, handleUploadUrl: "/api/documents/upload" });
+  const [{ upload, uploadPresigned }, mode] = await Promise.all([import("@vercel/blob/client"), uploadAccess()]);
+  // Privado: URL prefirmada (la tienda privada va por OIDC, sin token rw que firme un token de cliente).
+  const put = mode === "private" ? uploadPresigned : upload;
+  return put(pathname, file, { ...opts, access: mode, handleUploadUrl: "/api/documents/upload" });
 }

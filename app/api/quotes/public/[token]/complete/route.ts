@@ -13,6 +13,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/azure-mail";
 import { sendEmailWithRetry } from "@/lib/email-retry";
 import { headDoc } from "@/lib/blob-store";
+import { staffFileLink } from "@/lib/file-links";
 import { privateBlobCred } from "@/lib/blob-hosts";
 import { completionHistory } from "@/lib/quote-billing";
 import {
@@ -101,7 +102,7 @@ export async function POST(req: Request, { params }: Params) {
   const to = process.env.PRESUPUESTO_TO || "hola@traduccionesjuradas.net";
   const ficha = abs(hrefPresupuesto(quote.id));
   const links = parsed.files
-    .map((f) => `<li><a href="${esc(f.url)}">${esc(f.name)}</a> (${(f.size / 1024 / 1024).toFixed(1)} MB)</li>`)
+    .map((f) => `<li><a href="${esc(staffFileLink(f.url))}">${esc(f.name)}</a> (${(f.size / 1024 / 1024).toFixed(1)} MB)</li>`)
     .join("");
   await sendEmailWithRetry(() =>
     sendMail({

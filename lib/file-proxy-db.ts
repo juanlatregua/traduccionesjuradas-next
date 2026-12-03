@@ -76,12 +76,16 @@ function blobIsKnown(url: string) {
     LIMIT 1`);
 }
 
-// Puerta: el archivo es de la sesión de ESA entrada (mismo formato de token que /api/entrada/[token]).
-async function entradaHasBlob(token: string, url: string): Promise<boolean> {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return false;
-  const e = await prisma.entrada.findUnique({ where: { tokenHash: tokenHashOf(token) }, select: { id: true } });
-  if (!e) return false;
-  return (await prisma.documentAnalysis.count({ where: { sessionToken: sessionKeyOf(e.id), fileUrl: url } })) > 0;
+// Puerta: el archivo es de la sesión de ESA entrada (mismo token que /api/entrada/[token]).
+function findEntrada(token: string) {
+  return prisma.entrada.findUnique({
+    where: { tokenHash: tokenHashOf(token) },
+    select: { id: true, estado: true, emailVerifiedAt: true, createdAt: true, updatedAt: true },
+  });
+}
+
+async function entradaHasBlob(entradaId: string, url: string): Promise<boolean> {
+  return (await prisma.documentAnalysis.count({ where: { sessionToken: sessionKeyOf(entradaId), fileUrl: url } })) > 0;
 }
 
 export function fileProxyDeps(req: Request): FileProxyDeps {
@@ -100,6 +104,7 @@ export function fileProxyDeps(req: Request): FileProxyDeps {
     orderHasBlob,
     quoteHasBlob,
     blobIsKnown,
+    findEntrada,
     entradaHasBlob,
     verifySigned: (pathname, e, s, now) => verifyFilePath(pathname, e, s, process.env.ORDER_TOKEN_SECRET || "", now),
   };

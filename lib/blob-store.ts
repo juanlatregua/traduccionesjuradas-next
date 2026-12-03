@@ -3,7 +3,7 @@
 // público con sufijo aleatorio y fetch directo de la URL.
 // Sin alias "@/": lo importan módulos que se prueban con node --test.
 
-import { del, get, head, put, type HeadBlobResult, type PutBlobResult, type PutCommandOptions } from "@vercel/blob";
+import { del, get, head, issueSignedToken, put, type HeadBlobResult, type IssueSignedTokenOptions, type IssuedSignedToken, type PutBlobResult, type PutCommandOptions } from "@vercel/blob";
 import { fileProxyPath, isOurPrivateBlob, privateBlobCred } from "./blob-hosts.ts";
 import { signFilePath, SIGNED_LINK_TTL_MS } from "./file-signed-link.ts";
 
@@ -59,16 +59,38 @@ export function delDoc(url: string): Promise<void> {
 }
 
 /**
- * Subidas directas del navegador (handleUpload): necesitan un token rw para firmar
- * el token de cliente, así que con OIDC solo (sin BLOB_PRIVATE_READ_WRITE_TOKEN)
- * siguen en público.
+ * Subidas directas del navegador: apagado → handleUpload público de siempre;
+ * encendido → flujo prefirmado (uploadPresigned + issueSignedToken), que funciona
+ * con OIDC (BLOB_PRIVATE_STORE_ID) sin token rw.
  */
 export function clientUploadAccess(env: Env = process.env): "public" | "private" {
-  return blobPrivadoOn(env) && env.BLOB_PRIVATE_READ_WRITE_TOKEN ? "private" : "public";
+  return blobPrivadoOn(env) ? "private" : "public";
 }
 
-export function clientUploadToken(): string | undefined {
-  return clientUploadAccess() === "private" ? process.env.BLOB_PRIVATE_READ_WRITE_TOKEN : undefined;
+export type UploadRules = { allowedContentTypes: string[]; maximumSizeInBytes: number };
+
+export const PRESIGNED_UPLOAD_TTL_MS = 60 * 60 * 1000;
+
+/** Delegación de subida a UNA ruta de la tienda privada, con los mismos tipos y tope. */
+export function presignedUploadTokenOptions(
+  pathname: string,
+  rules: UploadRules,
+  env: Env = process.env,
+  now = Date.now()
+): IssueSignedTokenOptions {
+  const t = env.BLOB_PRIVATE_READ_WRITE_TOKEN;
+  return {
+    pathname,
+    operations: ["put"],
+    validUntil: now + PRESIGNED_UPLOAD_TTL_MS,
+    allowedContentTypes: rules.allowedContentTypes,
+    maximumSizeInBytes: rules.maximumSizeInBytes,
+    ...(t ? { token: t } : { storeId: env.BLOB_PRIVATE_STORE_ID as string }),
+  };
+}
+
+export function issuePrivateUploadToken(pathname: string, rules: UploadRules): Promise<IssuedSignedToken> {
+  return issueSignedToken(presignedUploadTokenOptions(pathname, rules));
 }
 
 /**
@@ -107,6 +129,10 @@ export function siteBase(env: Env = process.env): string {
   return (env.NEXT_PUBLIC_SITE_URL || "https://www.traduccionesjuradas.net").replace(/\/$/, "");
 }
 
+// lavori filtra el host y rechaza cualquier 3xx (el apex redirige a www): el enlace
+// firmado va SIEMPRE a www, nunca a una preview ni a localhost.
+export const SIGNED_LINK_BASE = "https://www.traduccionesjuradas.net";
+
 /**
  * Enlace a un documento: blob público (o ajeno) → la URL tal cual; blob de nuestra
  * tienda privada → el proxy autorizado (aunque luego se apague el interruptor).
@@ -135,6 +161,6 @@ export function fileLink(
     Object.assign(qs, signFilePath(pathname, secret, opts.now ?? Date.now(), audiencia.ttlMs ?? SIGNED_LINK_TTL_MS));
   }
   if (opts.download) qs.download = "1";
-  const base = opts.base ?? (audiencia.kind === "signed" ? siteBase() : "");
+  const base = audiencia.kind === "signed" ? SIGNED_LINK_BASE : opts.base ?? "";
   return fileProxyPath(url, qs, base);
 }
