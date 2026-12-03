@@ -28,7 +28,7 @@ export async function GET(_req: Request, { params }: Params) {
     // Con sesión no hay ?token en la URL: el de pedido abre sus documentos privados en /api/files.
     let fileToken = "";
     try {
-      fileToken = generateOrderToken(order.reference);
+      fileToken = generateOrderToken(order.reference, { ttlSeconds: 86400 });
     } catch {}
     return NextResponse.json({ ok: true, order: { ...order, events, workflowState }, fileToken });
   } catch (err) {
