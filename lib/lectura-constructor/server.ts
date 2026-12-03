@@ -79,6 +79,7 @@ export const apiDeps: ApiDeps = {
   store: lecturaStore,
   start: (input) => startReading(startDeps, input),
   regularization: regularizationOfSession,
+  currentUrls: async (source) => (await filesOfSource(source)).map((r) => r.url),
   readyToRead: () =>
     explicitRssCeilingMb() === null
       ? "La lectura no está configurada en este servidor (falta LECTURA_RSS_CEILING_MB)."

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { QuoteDelHilo } from "../caso/hilo.ts";
 import { viewOf, type LoteView } from "./api.ts";
-import { loteDelPar, paresDelCaso, seccionesPresupuesto, type ParDelCaso } from "./caso.ts";
+import { loteDelPar, mismoOrigen, paresDelCaso, seccionesPresupuesto, staleFiles, type ParDelCaso } from "./caso.ts";
 import { casoPresupuestoOn } from "./flag.ts";
 import { fingerprintOf } from "./run.ts";
 import { filesOfSource, lecturaStore, regularizationOfSession } from "./server.ts";
@@ -32,16 +32,24 @@ export async function cargarPresupuestoCaso(
       ])
     : [[], [], null];
   const out: SeccionCaso[] = [];
+  const taken = new Set<string>();
+  const urls = refs.map((r) => r.url);
   for (const s of secciones) {
     if (s.vivo) {
       out.push({ par: s.par, vivoId: s.vivo.id, view: null });
       continue;
     }
     const fp = refs.length ? fingerprintOf(refs, s.par.targetLang, s.par.sourceLang) : null;
-    const lote = loteDelPar(lotes, fp, s.par.targetLang);
-    const data = lote ? await lecturaStore.get(lote.id) : null;
-    const regularization = data ? await regularizationOfSession(data.lote.sessionKey).catch(() => false) : false;
-    out.push({ par: s.par, vivoId: null, view: data ? viewOf(data, { regularization }) : null });
+    const found = loteDelPar(lotes, fp, s.par.targetLang, taken);
+    const data = found ? await lecturaStore.get(found.lote.id) : null;
+    if (!data || (!found!.exact && !mismoOrigen(data.documents, s.par.sourceLang))) {
+      out.push({ par: s.par, vivoId: null, view: null });
+      continue;
+    }
+    taken.add(data.lote.id);
+    const regularization = await regularizationOfSession(data.lote.sessionKey).catch(() => false);
+    const stale = (data.lote.status === "ok" || data.lote.status === "confirmed") && staleFiles(data.files, urls);
+    out.push({ par: s.par, vivoId: null, view: viewOf(data, { regularization, stale }) });
   }
   const e = entradas.find((x) => x.email) ?? entradas[0];
   return {

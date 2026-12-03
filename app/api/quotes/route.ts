@@ -17,6 +17,8 @@ import { casoIdEnSombra, tomarVigente } from "@/lib/caso/sombra";
 import { anclasDeExpediente, paresDe } from "@/lib/caso/sombra-plan";
 import { esBorradorSustituible } from "@/lib/caso/hilo";
 import { casoDeLaPeticion, presupuestoVivoDelCaso } from "@/lib/caso/hilo-db";
+import { aliasDesdeEnv } from "@/lib/caso/identidad";
+import { anclaDelCaso } from "@/lib/lectura-constructor/caso";
 
 export const runtime = "nodejs";
 
@@ -82,12 +84,21 @@ export async function POST(req: Request) {
       typeof body.lavoriLeadRef === "string" && body.lavoriLeadRef.trim()
         ? body.lavoriLeadRef.trim().slice(0, 40)
         : null;
-    // Alta desde la ficha del caso: el caso es el ancla, no se deja al parecido de documentos o contacto.
-    const casoAncla = typeof body.casoId === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(body.casoId.trim()) ? body.casoId.trim() : null;
     const parsed = parseCreateQuoteInput(body);
     if (!parsed.ok) {
       return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
     }
+    // Alta desde la ficha del caso: el caso ancla solo si el cliente del presupuesto es el del caso.
+    const casoPedido = typeof body.casoId === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(body.casoId.trim()) ? body.casoId.trim() : null;
+    const casoFicha = casoPedido ? await prisma.caso.findUnique({ where: { id: casoPedido }, select: { id: true, email: true, phone9: true } }).catch(() => null) : null;
+    const casoAncla =
+      casoFicha &&
+      anclaDelCaso({ email: parsed.data.customerEmail, phone: parsed.data.customerPhone }, casoFicha, {
+        alias: aliasDesdeEnv(),
+        propios: [process.env.EMAIL_FROM, process.env.ADMIN_EMAIL],
+      })
+        ? casoFicha.id
+        : null;
 
     const issuedAt = new Date();
     const validUntil = calculateValidUntil(issuedAt, parsed.data.validityDays);

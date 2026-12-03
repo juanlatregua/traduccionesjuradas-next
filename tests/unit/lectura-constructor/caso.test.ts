@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleConfirm, handleEdit, handleStart, type ApiDeps } from "../../../lib/lectura-constructor/api.ts";
+import { handleConfirm, handleEdit, handleGet, handleStart, type ApiDeps } from "../../../lib/lectura-constructor/api.ts";
 import { startReading } from "../../../lib/lectura-constructor/run.ts";
 import { casoPresupuestoOn, lecturaApiOn, lecturaConstructorOn } from "../../../lib/lectura-constructor/flag.ts";
-import { loteDelPar, paresDelCaso, quoteRequestBody, seccionesPresupuesto } from "../../../lib/lectura-constructor/caso.ts";
+import { anclaDelCaso, loteDelPar, mismoOrigen, paresDelCaso, quoteRequestBody, seccionesPresupuesto, staleFiles } from "../../../lib/lectura-constructor/caso.ts";
 import type { Reading } from "../../../lib/lectura/index.ts";
 import { doc, reading as modelReading } from "../lectura/fixtures.ts";
 import { memoryStore, newId } from "./fakes.ts";
@@ -83,10 +83,14 @@ test("loteDelPar: same fingerprint first, then newest towards that target, never
     { id: "es-new-files", fingerprint: "fp-es-2", targetLang: "es", createdAt: at(5) },
     { id: "en", fingerprint: "fp-en", targetLang: "en", createdAt: at(9) },
   ];
-  assert.equal(loteDelPar(lotes, "fp-es", "es")?.id, "es-old");
-  assert.equal(loteDelPar(lotes, "fp-x", "es")?.id, "es-new-files");
+  assert.deepEqual(loteDelPar(lotes, "fp-es", "es"), { lote: lotes[0], exact: true });
+  assert.deepEqual(loteDelPar(lotes, "fp-x", "es"), { lote: lotes[1], exact: false }, "otra huella: solo para enseñarla");
   assert.equal(loteDelPar(lotes, "fp-x", "de"), null);
   assert.equal(loteDelPar(lotes, null, null), null);
+  assert.equal(loteDelPar(lotes, "fp-x", "es", new Set(["es-new-files", "es-old"])), null, "una lectura no sale en dos pares");
+  assert.equal(mismoOrigen([{ included: true, sourceLang: "fr" }, { included: false, sourceLang: "ar" }], "fr"), true);
+  assert.equal(mismoOrigen([{ included: true, sourceLang: "ar" }], "fr"), false);
+  assert.equal(mismoOrigen([], "fr"), false);
 });
 
 test("one lote per (caso, target): each pair reads its own, a second start of the same pair reuses it", async () => {
@@ -134,4 +138,52 @@ test("double creation: confirm twice and link two drafts at once → one confirm
   const linked = (await d.store.get(v.lote.id))!.lote.quoteId;
   assert.ok(linked === "qA" || linked === "qB");
   assert.equal(viewOf(await handleEdit(req({ op: "linkQuote", quoteId: linked! }), v.lote.id, d)).lote.quoteId, linked, "the second tab finds the linked quote");
+});
+
+test("staleFiles: any file added or removed since the reading", () => {
+  const files = [{ url: "https://x/a" }, { url: "https://x/b" }, { url: null }];
+  assert.equal(staleFiles(files, ["https://x/b", "https://x/a"]), false);
+  assert.equal(staleFiles(files, ["https://x/a", "https://x/b", "https://x/c"]), true);
+  assert.equal(staleFiles(files, ["https://x/a"]), true);
+});
+
+test("server: a caso reading whose files changed is shown but never confirmed nor linked", async () => {
+  let urls = ["https://x/a"];
+  const { d } = deps({ currentUrls: async () => urls });
+  const v = viewOf(await handleStart(req({ source, targetLang: "es" }), d));
+  assert.equal((v as unknown as { stale: boolean }).stale, false);
+  const priced = viewOf(await handleEdit(req({ op: "setPrice", id: v.documents[0].id, price: "50", cost: null }), v.lote.id, d));
+
+  urls = ["https://x/a", "https://x/nuevo"];
+  const before = await handleConfirm(req({ expectedUpdatedAt: priced.lote.updatedAt }), v.lote.id, d);
+  assert.equal(before.status, 409);
+  assert.equal((before.body as { stale: boolean }).stale, true);
+  assert.equal((await d.store.get(v.lote.id))!.lote.status, "ok");
+
+  urls = ["https://x/a"];
+  const c = await handleConfirm(req({ expectedUpdatedAt: priced.lote.updatedAt }), v.lote.id, d);
+  assert.equal(c.status, 200);
+
+  urls = ["https://x/a", "https://x/nuevo"];
+  const got = (await handleGet(req(), v.lote.id, d)).body as { view: { stale: boolean; ready: boolean } };
+  assert.equal(got.view.stale, true);
+  assert.equal(got.view.ready, false);
+  const link = await handleEdit(req({ op: "linkQuote", quoteId: "qA" }), v.lote.id, d);
+  assert.equal(link.status, 409);
+  assert.equal((await d.store.get(v.lote.id))!.lote.quoteId, null);
+});
+
+test("server: non-caso readings are not checked against the caso files", async () => {
+  const { d } = deps({ currentUrls: async () => ["https://x/otro"] });
+  const v = viewOf(await handleStart(req({ source: { kind: "session", sessionKey: "exp:EXP-AAAAAA" }, targetLang: "es" }), d));
+  assert.equal((v as unknown as { stale: boolean }).stale, false);
+});
+
+test("ancla del caso: only when the quote's client is the caso's client", () => {
+  const caso = { email: "ana@gmail.com", phone9: "600111222" };
+  assert.equal(anclaDelCaso({ email: "Ana@Gmail.com" }, caso), true);
+  assert.equal(anclaDelCaso({ email: "otra@gmail.com", phone: "600111222" }, { email: null, phone9: "600111222" }), true, "solo teléfono, el caso sin email");
+  assert.equal(anclaDelCaso({ email: "otra@gmail.com", phone: "600111222" }, caso), false, "mismo teléfono, otro email: posible, no se ata");
+  assert.equal(anclaDelCaso({ email: "otra@gmail.com" }, caso), false);
+  assert.equal(anclaDelCaso({ email: "" }, { email: null, phone9: null }), false);
 });

@@ -4,7 +4,8 @@ import { DOCUMENT_TYPES } from "../lectura/schema.ts";
 import { applyEdit, labelOf, type EditOp, type WorkingDocument } from "./documents.ts";
 import { buildLines, linesView, quotePayload, type LinesView, type QuotePayload } from "./lines.ts";
 import type { StartInput, StartResult } from "./run.ts";
-import type { FileRow, LecturaStore, LoteRow } from "./store.ts";
+import type { FileRow, LecturaStore, LoteRow, LoteSource } from "./store.ts";
+import { staleFiles } from "./caso.ts";
 
 export type Auth = { ok: true; email: string } | { ok: false; error: string };
 export type ApiDeps = {
@@ -18,6 +19,8 @@ export type ApiDeps = {
   findQuote(quoteId: string): Promise<{ id: string; casoId: string | null; sourceLang: string; targetLang: string } | null>;
   /** The lote comes from an entrada with ?p=regularizacion-2026: FR lines at the campaign tariff. */
   regularization?(sessionKey: string | null): Promise<boolean>;
+  /** URLs the source has now: a lote that read other files is stale. */
+  currentUrls?(source: LoteSource): Promise<string[]>;
   newId(): string;
 };
 export type ApiResponse = { status: number; body: unknown; headers?: Record<string, string> };
@@ -82,10 +85,12 @@ export type LoteView = {
   documents: (WorkingDocument & { label: string })[];
   lines: LinesView;
   ready: boolean;
+  /** Files of the source changed since this reading: show only, read again. */
+  stale: boolean;
   payload: QuotePayload | null;
 };
 
-export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }, opts: { regularization?: boolean } = {}): LoteView {
+export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }, opts: { regularization?: boolean; stale?: boolean } = {}): LoteView {
   const { lote, files, documents } = data;
   const target = lote.targetLang ?? "";
   const result = buildLines(documents, files, target, opts);
@@ -101,13 +106,23 @@ export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: Worki
     files,
     documents: documents.map((d) => ({ ...d, label: labelOf(d) })),
     lines: linesView(result),
-    ready: result.blockers.length === 0 && result.lines.length > 0,
+    ready: !opts.stale && result.blockers.length === 0 && result.lines.length > 0,
+    stale: opts.stale ?? false,
     payload: stored,
   };
 }
 
 const campaign = async (deps: ApiDeps, data: { lote: LoteRow }) => ({ regularization: deps.regularization ? await deps.regularization(data.lote.sessionKey).catch(() => false) : false });
-const viewWith = async (deps: ApiDeps, data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }) => viewOf(data, await campaign(deps, data));
+
+/** Only caso lotes: the caso keeps receiving files after the reading. */
+async function isStale(deps: ApiDeps, data: { lote: LoteRow; files: FileRow[] }): Promise<boolean> {
+  if (!deps.currentUrls || !data.lote.casoId || (data.lote.status !== "ok" && data.lote.status !== "confirmed")) return false;
+  return staleFiles(data.files, await deps.currentUrls({ casoId: data.lote.casoId, sessionKey: null, quoteId: null }));
+}
+
+const viewWith = async (deps: ApiDeps, data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }) =>
+  viewOf(data, { ...(await campaign(deps, data)), stale: await isStale(deps, data) });
+const STALE = "Han llegado archivos nuevos al caso (o se han quitado): vuelve a leer antes de presupuestar.";
 
 export async function handleStart(req: Request, deps: ApiDeps, receivedAt = Date.now()): Promise<ApiResponse> {
   const g = await gate(req, deps, "start", 20);
@@ -150,6 +165,7 @@ export async function handleEdit(req: Request, id: string, deps: ApiDeps): Promi
   const e = parsed.data;
   if (e.op === "linkQuote") {
     if (data.lote.status !== "confirmed") return json(409, { ok: false, error: "Primero se confirman las líneas." });
+    if (await isStale(deps, data)) return json(409, { ok: false, stale: true, error: STALE });
     if (data.lote.quoteId === e.quoteId) return json(200, { ok: true, view: await viewWith(deps, data) });
     if (data.lote.quoteId) return json(409, { ok: false, error: "Esta lectura ya está enlazada a otro presupuesto." });
     const quote = await deps.findQuote(e.quoteId);
@@ -192,6 +208,7 @@ export async function handleConfirm(req: Request, id: string, deps: ApiDeps): Pr
   if (!data) return json(404, { ok: false, error: "Lectura no encontrada." });
   if (data.lote.status === "confirmed") return json(200, { ok: true, view: await viewWith(deps, data) });
   if (data.lote.status !== "ok") return json(409, { ok: false, error: "Solo se confirma una lectura terminada." });
+  if (await isStale(deps, data)) return json(409, { ok: false, stale: true, error: STALE });
   const seen = new Date(parsed.data.expectedUpdatedAt);
   if (seen.getTime() !== data.lote.updatedAt.getTime()) return json(409, { ok: false, error: "El lote cambió desde que lo viste: recarga y revisa antes de confirmar.", view: await viewWith(deps, data) });
   const result = buildLines(data.documents, data.files, data.lote.targetLang ?? "", await campaign(deps, data));

@@ -55,7 +55,7 @@ export default function LecturaConstructor({ source, initialView, customer, expe
   const [client, setClient] = useState(customer);
 
   const lote = view?.lote;
-  const editable = lote?.status === "ok";
+  const editable = lote?.status === "ok" && !view?.stale;
 
   function setBusy(on: boolean, label = "Trabajando…") {
     setBusyState(on);
@@ -71,58 +71,83 @@ export default function LecturaConstructor({ source, initialView, customer, expe
 
   useEffect(() => {
     if (!waitingFor) return;
+    let polls = 0;
     const t = setInterval(async () => {
-      const { data } = await call(`/api/zona-traductor/lectura/${waitingFor}`, "GET");
-      if (data.view) setView(data.view);
-      const st = data.view?.lote.status;
-      if (!data.ok || (st && st !== "running" && st !== "busy")) {
-        setWaitingFor(null);
-        setMessage(data.ok ? null : data.error);
-      }
+      polls += 1;
+      const r = await call(`/api/zona-traductor/lectura/${waitingFor}`, "GET").catch(() => null);
+      if (r?.data.view) setView(r.data.view);
+      const st = r?.data.view?.lote.status;
+      if (st === "running" && polls < 36) return;
+      setWaitingFor(null);
+      setMessage(
+        !r || !r.data.ok
+          ? r?.data.error ?? "Sin conexión: recarga la página."
+          : st === "busy"
+            ? "El servidor de lectura está ocupado: pulsa «Reintentar la lectura»."
+            : st === "running"
+              ? "La otra lectura sigue sin terminar tras 6 min: recarga la página."
+              : null,
+      );
     }, 10_000);
     return () => clearInterval(t);
   }, [waitingFor]);
 
   const secs = since !== null && now - since >= 1000 ? Math.round((now - since) / 1000) : null;
+  const offline = "Sin conexión con el servidor: vuelve a intentarlo.";
 
   async function start(reread: boolean) {
     setBusy(true, "Leyendo… (hasta 5 min)");
     setMessage(null);
-    const { status, data } = await call("/api/zona-traductor/lectura", "POST", {
-      source,
-      targetLang: (fixedPair?.targetLang ?? targetLang) || null,
-      ...(fixedPair?.sourceLang ? { sourceLang: fixedPair.sourceLang } : {}),
-      reread,
-    });
-    setBusy(false);
-    if (data.view) setView(data.view);
-    if (status === 409 && data.loteId) {
-      setWaitingFor(data.loteId);
-      setMessage("Otra pestaña está leyendo este lote: leyendo… (se mira cada 10 s)");
-    } else if (!data.ok) setMessage(data.busy ? `${data.error} (intento ${data.attempt} de ${data.maxRetries + 1}; el servidor lleva la cuenta)` : data.error);
-    else if (data.reused) setMessage("Este lote ya estaba leído con estos archivos: no se ha vuelto a gastar lectura.");
-    setSelected([]);
+    try {
+      const { status, data } = await call("/api/zona-traductor/lectura", "POST", {
+        source,
+        targetLang: (fixedPair?.targetLang ?? targetLang) || null,
+        ...(fixedPair?.sourceLang ? { sourceLang: fixedPair.sourceLang } : {}),
+        reread,
+      });
+      if (data.view) setView(data.view);
+      if (status === 409 && data.loteId) {
+        setWaitingFor(data.loteId);
+        setMessage("Otra pestaña está leyendo este lote: leyendo… (se mira cada 10 s)");
+      } else if (!data.ok) setMessage(data.busy ? `${data.error} (intento ${data.attempt} de ${data.maxRetries + 1}; el servidor lleva la cuenta)` : data.error);
+      else if (data.reused) setMessage("Este lote ya estaba leído con estos archivos: no se ha vuelto a gastar lectura.");
+      setSelected([]);
+    } catch {
+      setMessage(offline);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function edit(body: Record<string, unknown>) {
     if (!lote) return;
     setBusy(true);
     setMessage(null);
-    const { data } = await call(`/api/zona-traductor/lectura/${lote.id}`, "PATCH", body);
-    setBusy(false);
-    if (data.view) setView(data.view);
-    if (!data.ok) setMessage(data.issues?.join(" · ") || data.error);
-    setSelected([]);
+    try {
+      const { data } = await call(`/api/zona-traductor/lectura/${lote.id}`, "PATCH", body);
+      if (data.view) setView(data.view);
+      if (!data.ok) setMessage(data.issues?.join(" · ") || data.error);
+      setSelected([]);
+    } catch {
+      setMessage(offline);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function confirm() {
     if (!lote) return;
     setBusy(true);
     setMessage(null);
-    const { data } = await call(`/api/zona-traductor/lectura/${lote.id}/confirmar`, "POST", { expectedUpdatedAt: lote.updatedAt });
-    setBusy(false);
-    if (data.view) setView(data.view);
-    if (!data.ok) setMessage(data.error);
+    try {
+      const { data } = await call(`/api/zona-traductor/lectura/${lote.id}/confirmar`, "POST", { expectedUpdatedAt: lote.updatedAt });
+      if (data.view) setView(data.view);
+      if (!data.ok) setMessage(data.error);
+    } catch {
+      setMessage(offline);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function done(quoteId: string) {
@@ -131,22 +156,37 @@ export default function LecturaConstructor({ source, initialView, customer, expe
   }
 
   async function createQuote() {
-    if (!lote || !view?.payload || creating.current) return;
+    if (!lote || !view?.payload || view.stale || creating.current) return;
     if (!client.name.trim() || !(client.email.trim() || client.phone.trim())) return setMessage("Falta el nombre y el email o el teléfono del cliente.");
     creating.current = true;
     setBusy(true, "Creando el borrador…");
     setMessage(null);
-    const fresh = await call(`/api/zona-traductor/lectura/${lote.id}`, "GET");
-    if (fresh.data.view?.lote.quoteId) return done(fresh.data.view.lote.quoteId);
-    const { data } = await call("/api/quotes", "POST", quoteRequestBody(view.payload, source, client, expedienteRef));
-    if (!data.ok) {
-      creating.current = false;
-      setBusy(false);
-      setMessage(data.existingQuoteId ? `${data.error} → /zona-traductor/presupuestos/${data.existingQuoteId}` : data.error);
-      return;
+    let leaving = false;
+    try {
+      const fresh = await call(`/api/zona-traductor/lectura/${lote.id}`, "GET");
+      if (fresh.data.view) setView(fresh.data.view);
+      if (fresh.data.view?.lote.quoteId) {
+        leaving = true;
+        return done(fresh.data.view.lote.quoteId);
+      }
+      if (!fresh.data.ok || fresh.data.view?.stale) return setMessage(fresh.data.error ?? "Han llegado archivos nuevos al caso: vuelve a leer.");
+      const { data } = await call("/api/quotes", "POST", quoteRequestBody(view.payload, source, client, expedienteRef));
+      if (!data.ok) return setMessage(data.existingQuoteId ? `${data.error} → /zona-traductor/presupuestos/${data.existingQuoteId}` : data.error);
+      const link = await call(`/api/zona-traductor/lectura/${lote.id}`, "PATCH", { op: "linkQuote", quoteId: data.quote.id });
+      if (!link.data.ok) {
+        if (link.data.view) setView(link.data.view);
+        return setMessage(`El borrador ${data.quote.quoteNumber ?? ""} se ha creado, pero no se ha podido atar a esta lectura: ${link.data.error} → /zona-traductor/presupuestos/${data.quote.id}`);
+      }
+      leaving = true;
+      done(data.quote.id);
+    } catch {
+      setMessage(offline);
+    } finally {
+      if (!leaving) {
+        creating.current = false;
+        setBusy(false);
+      }
     }
-    await call(`/api/zona-traductor/lectura/${lote.id}`, "PATCH", { op: "linkQuote", quoteId: data.quote.id });
-    done(data.quote.id);
   }
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -189,6 +229,11 @@ export default function LecturaConstructor({ source, initialView, customer, expe
       </section>
 
       {message && <p className="rounded-lg border border-[#E9D8A6] bg-[#FFF8E6] px-3 py-2 text-sm text-[#7A5A10]">{message}</p>}
+      {view?.stale && (
+        <p className="rounded-lg border border-[#E8B4A8] bg-[#FBE4DF] px-3 py-2 text-sm font-semibold text-[#8B1E0F]">
+          Han llegado archivos nuevos al caso: vuelve a leer. Esta lectura es anterior y solo se muestra; no se confirma ni crea presupuesto.
+        </p>
+      )}
       {lote?.detailEs && <p className="text-sm text-[#A12B2B]">{lote.detailEs}</p>}
 
       {view && view.files.length > 0 && (
@@ -340,7 +385,7 @@ export default function LecturaConstructor({ source, initialView, customer, expe
         </section>
       )}
 
-      {lote?.status === "confirmed" && view?.payload && (
+      {lote?.status === "confirmed" && view?.payload && !view.stale && (
         <section className="space-y-2 rounded-xl border border-[#BFE0CC] bg-[#EEF7F1] p-4 text-sm">
           <p className="text-[#1F6B45]">Líneas confirmadas por {lote.confirmedBy}. El presupuesto nace en borrador: no se envía nada al cliente.</p>
           {lote.quoteId ? (
