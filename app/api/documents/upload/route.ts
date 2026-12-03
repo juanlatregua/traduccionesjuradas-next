@@ -9,6 +9,7 @@ import { requireStaffAccess } from "@/lib/staff-auth";
 import { prisma } from "@/lib/prisma";
 import { completionBlobPrefix, completionBlockReason, completionQuota } from "@/lib/q-journey";
 import { completionHistory } from "@/lib/quote-billing";
+import { clientUploadAccess, clientUploadToken } from "@/lib/blob-store";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,12 @@ const STAFF_EXTRA_TYPES = [
   ...ZIP_TYPES,
 ];
 
+// El navegador pregunta el modo antes de subir: el token de cliente sale de la
+// tienda privada solo con BLOB_PRIVADO=on y su token rw (ver lib/blob-store.ts).
+export async function GET() {
+  return NextResponse.json({ access: clientUploadAccess() }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(req: Request) {
   const ip = getClientIp(req);
 
@@ -77,6 +84,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as HandleUploadBody;
 
     const jsonResponse = await handleUpload({
+      token: clientUploadToken(),
       body,
       request: req,
       onBeforeGenerateToken: async (pathname, clientPayload) => {

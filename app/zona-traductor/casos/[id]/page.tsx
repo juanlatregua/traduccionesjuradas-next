@@ -23,6 +23,7 @@ import { sessionKeyOf } from "@/lib/entrada/store";
 import { hitosDelCaso, idsPosibles, sesionesDe } from "@/lib/caso/hitos";
 import { margenPedido } from "@/lib/caso/margen";
 import { mesaV2On } from "@/lib/mesa/flag";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export const metadata: Metadata = {
   title: "Zona traductor — Caso",
@@ -251,7 +252,7 @@ export default async function CasoFichaPage({ params }: { params: { id: string }
                 {archivos.map((a) => (
                   <li key={a.id}>
                     {a.fileUrl.startsWith("http") ? (
-                      <a href={a.fileUrl} target="_blank" rel="noreferrer" className="rounded bg-[#F6F7F9] px-2 py-1 text-[#1A2E4A] hover:underline">
+                      <a href={staffFileHref(a.fileUrl)} target="_blank" rel="noreferrer" className="rounded bg-[#F6F7F9] px-2 py-1 text-[#1A2E4A] hover:underline">
                         {a.fileName}
                         {a.pageCount ? ` · ${a.pageCount} pág.` : ""}
                       </a>

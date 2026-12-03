@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { getServerSession } from "next-auth";
 import type { PaymentMethod } from "@prisma/client";
 import crypto from "node:crypto";
@@ -163,7 +163,7 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     const pathname = `orders/${params.reference}/comprobantes/${Date.now()}-${validation.safeName}`;
-    const blob = await put(pathname, file, { access: "public", addRandomSuffix: true });
+    const blob = await putDoc(pathname, file);
     const uploadedAt = new Date().toISOString();
 
     await prisma.orderEvent.create({

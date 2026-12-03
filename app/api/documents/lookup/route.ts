@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { clientVisibleDeliveryFiles } from "@/lib/client-delivery";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { clientFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 
@@ -83,6 +84,7 @@ export async function GET(req: Request) {
     );
   }
 
+  const firstUrl = clientVisibleDeliveryFiles(order)[0]?.url;
   return NextResponse.json({
     ok: true,
     order: {
@@ -93,7 +95,7 @@ export async function GET(req: Request) {
       deliveryState: order.deliveryState,
       dueDate: order.dueDate?.toISOString() || null,
       createdAt: order.createdAt.toISOString(),
-      translatedFileUrl: clientVisibleDeliveryFiles(order)[0]?.url ?? null,
+      translatedFileUrl: firstUrl ? clientFileLink(firstUrl, order.reference, { base: "" }) : null,
       langPair: order.langPair,
     },
   });

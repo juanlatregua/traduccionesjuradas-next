@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put, del } from "@vercel/blob";
+import { delDoc, putDoc } from "@/lib/blob-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateGeneralUploadFile } from "@/lib/file-security";
 import { requireStaffAccess } from "@/lib/staff-auth";
@@ -24,7 +24,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, error: "URL no válida." }, { status: 400 });
   }
   try {
-    await del(url);
+    await delDoc(url);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
     return NextResponse.json({ ok: false, error: err?.message || "No se pudo borrar." }, { status: 500 });
@@ -108,10 +108,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const blob = await put(pathname, file, {
-      access: "public",
-      addRandomSuffix: true,
-    });
+    const blob = await putDoc(pathname, file);
 
     return NextResponse.json({ ok: true, url: blob.url, pathname: blob.pathname });
   } catch (err: any) {

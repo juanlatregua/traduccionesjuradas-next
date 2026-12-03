@@ -3,6 +3,8 @@
 // La puerta única (PUERTA_V2=on): el panel de subida de la portada es el paso 1. Tras subir, una tarjeta guiada con 4
 // etapas (Documentos · Tu email · Revisión · Fecha y destino), «Tu solicitud» a un lado y «¿Tienes una duda?» debajo.
 // Toda la lógica de servidor es la de PuertaV2 (lib/entrada): aquí solo cambia la presentación.
+import { uploadDoc } from "@/lib/doc-upload-client";
+import { entradaFileHref } from "@/lib/blob-hosts";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera, Check, AlertTriangle, MessageCircle, Plus, Upload, Mail, Lock } from "lucide-react";
@@ -353,7 +355,6 @@ export default function PuertaPortada({ lang = "es", source = null, asistente = 
     try {
       const tk = await ensureEntrada();
       if (!tk) return;
-      const { upload } = await import("@vercel/blob/client");
       let i = 0;
       for (const file of files) {
         i++;
@@ -376,8 +377,8 @@ export default function PuertaPortada({ lang = "es", source = null, asistente = 
         const slow = setTimeout(() => setLenta(true), 12000);
         try {
           const safe = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-          const blob = await upload(`entrada/${Date.now()}-${safe}`, file, {
-            access: "public", handleUploadUrl: "/api/documents/upload", clientPayload: JSON.stringify({ gdprConsent: true }),
+          const blob = await uploadDoc(`entrada/${Date.now()}-${safe}`, file, {
+            clientPayload: JSON.stringify({ gdprConsent: true }),
             onUploadProgress: ({ percentage }) => percentage >= 1 && setBusy({ key: "subir", label: label(Math.min(99, Math.round(percentage))), announce: label(null) }),
           });
           const { status, data: res } = await call(`/api/entrada/${tk}/archivos`, "POST", { url: blob.url, name: file.name, size: file.size, mimeType });
@@ -590,7 +591,7 @@ export default function PuertaPortada({ lang = "es", source = null, asistente = 
   }
 
   // ——— Pages and thumbnails ———
-  const archivoById = useMemo(() => new Map((view?.archivos ?? []).map((a) => [a.id, a])), [view?.archivos]);
+  const archivoById = useMemo(() => new Map((view?.archivos ?? []).map((a) => [a.id, { ...a, url: entradaFileHref(a.url, token) }])), [view?.archivos, token]);
   const hojaLabel = (a: { mimeType: string; pages: number | null }, page: number) => (a.mimeType.startsWith("image/") ? p.foto : p.pag(page));
   const todasLasHojas: Hoja[] = useMemo(
     () => hojasDe(view?.archivos ?? []).map((h) => {

@@ -5,7 +5,7 @@
 // a nuestro Blob con put(pathname, buf, { token }) y manda el evento con
 // datos.blobUrl. Aquí solo se acepta un blob de NUESTRO almacén (head() con
 // nuestro token) y bajo el prefijo de ese motorRef.
-import { head } from "@vercel/blob";
+import { delDoc, headDoc, putDoc } from "./blob-store.ts";
 
 export const LAVORI_UPLOAD_MAX_BYTES = 50_000_000;
 export const LAVORI_UPLOAD_PREFIX = "lavori-subidas";
@@ -52,7 +52,7 @@ export async function verifyLavoriBlob(
   if (!/^https:\/\//.test(url)) return { ok: false, error: "datos.blobUrl inválido" };
   let meta;
   try {
-    meta = await head(url);
+    meta = await headDoc(url);
   } catch {
     return { ok: false, error: "datos.blobUrl no está en el almacén del motor" };
   }
@@ -94,16 +94,13 @@ export async function ingestLavoriSignedUrl(opts: {
   }
   const res = await fetch(String(opts.url), { method: "GET", redirect: "error" }).catch(() => null);
   if (!res || !res.ok || !res.body) return { ok: false, error: `no se pudo descargar datos.url (${res?.status ?? "red"})` };
-  const { put, head, del } = await import("@vercel/blob");
-  const blob = await put(opts.destPathname, res.body as any, {
-    access: "public",
-    addRandomSuffix: true,
+  const blob = await putDoc(opts.destPathname, res.body as any, {
     contentType: opts.contentType,
     multipart: true,
   });
-  const meta = await head(blob.url);
+  const meta = await headDoc(blob.url);
   if (meta.size !== expected) {
-    await del(blob.url).catch(() => {});
+    await delDoc(blob.url).catch(() => {});
     return { ok: false, error: `bytes recibidos ${meta.size} ≠ datos.bytes ${expected}` };
   }
   return { ok: true, url: blob.url, pathname: blob.pathname, bytes: meta.size };

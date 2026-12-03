@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { buildNotificationTemplate } from "@/lib/notification-templates";
 import { uploadStaffFile } from "@/lib/staff-upload-client";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 function eur(c: number) {
   return `${(c / 100).toFixed(2)} €`;
@@ -260,7 +261,7 @@ export default function OrderManagementActions({
               {shipment.proofUrl ? (
                 <>
                   {" · "}
-                  <a href={shipment.proofUrl} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">
+                  <a href={staffFileHref(shipment.proofUrl)} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">
                     justificante actual{shipment.proofName ? ` (${shipment.proofName})` : ""}
                   </a>
                 </>

@@ -6,7 +6,7 @@ import { DEFAULT_LIMITS, documentLabel, type ModelReading } from "@/lib/lectura/
 import { explicitRssCeilingMb } from "@/lib/lectura-constructor/flag.ts";
 import { download, startDeps } from "@/lib/lectura-constructor/server.ts";
 import { startReading } from "@/lib/lectura-constructor/run.ts";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { buildGroupingMapping, documentParts, expedienteAgruparOn, needsMerge, type GroupedDocument, type MergedFile } from "@/lib/expediente-agrupar";
 import { mergedAnalysisJson, mergeIntoPdf, mergeTooLarge } from "@/lib/expediente-unir";
 import { hashFileBuffer } from "@/lib/document-dedup";
@@ -104,7 +104,7 @@ async function mergeDocument(doc: GroupedDocument, analyses: Analysis[], fileOf:
   const host = analyses.find((x) => x.id === doc.parts[0].analysisId)!;
   const buffer = Buffer.from(merged.bytes);
   const fileName = `${safeDocName(doc.labelEs)}.pdf`;
-  const blob = await put(`expedientes/${Date.now()}-${fileName}`, buffer, { access: "public", addRandomSuffix: true, contentType: "application/pdf" });
+  const blob = await putDoc(`expedientes/${Date.now()}-${fileName}`, buffer, { contentType: "application/pdf" });
   const analysisJson = mergedAnalysisJson(doc, host.analysisJson, merged.pageCount);
   const row = await prisma.documentAnalysis.create({
     data: {

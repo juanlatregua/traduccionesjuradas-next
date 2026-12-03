@@ -12,7 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/azure-mail";
 import { sendEmailWithRetry } from "@/lib/email-retry";
-import { head } from "@vercel/blob";
+import { headDoc } from "@/lib/blob-store";
 import { privateBlobCred } from "@/lib/blob-hosts";
 import { completionHistory } from "@/lib/quote-billing";
 import {
@@ -71,7 +71,7 @@ export async function POST(req: Request, { params }: Params) {
   }
   if (!host) {
     try {
-      await Promise.all(parsed.files.map((f) => head(f.url)));
+      await Promise.all(parsed.files.map((f) => headDoc(f.url)));
     } catch {
       return NextResponse.json({ ok: false, error: "Archivos no válidos.", code: "url" }, { status: 400 });
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadDoc } from "@/lib/doc-upload-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload, Camera, FileText, X, Loader2 } from "lucide-react";
 import { puertaT, type PuertaLang } from "@/lib/i18n/puerta";
@@ -141,11 +142,7 @@ export default function DocumentUploader({
         // 1. Upload directly to Vercel Blob (bypasses 4.5MB serverless limit)
         const safeName = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
         const pathname = `ia-documents/${Date.now()}-${safeName}`;
-        // Import diferido: el cliente de Blob pesa ~35 KB y solo hace falta al subir.
-        const { upload } = await import("@vercel/blob/client");
-        const blob = await upload(pathname, file, {
-          access: "public",
-          handleUploadUrl: "/api/documents/upload",
+        const blob = await uploadDoc(pathname, file, {
           clientPayload: JSON.stringify({ gdprConsent: true, sessionToken }),
         });
 

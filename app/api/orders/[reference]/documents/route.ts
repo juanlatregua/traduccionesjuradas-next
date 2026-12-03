@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
@@ -147,9 +147,7 @@ export async function POST(req: Request, { params }: Params) {
 
     const detectedMime = (validation as any)?.detectedMime as string | undefined;
     const pathname = `orders/${params.reference}/documentos/${Date.now()}-${validation.safeName}`;
-    const blob = await put(pathname, file, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(pathname, file, {
       contentType: detectedMime || file.type || "application/octet-stream",
     });
     const uploadedAt = new Date().toISOString();

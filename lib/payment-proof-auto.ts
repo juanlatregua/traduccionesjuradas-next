@@ -20,6 +20,7 @@ import { getWorkflowState } from "@/lib/workflow";
 import { confirmManualPaymentWithSideEffects } from "@/lib/payments-confirm";
 import { abs, hrefPedido } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
+import { staffFileLink } from "@/lib/file-links";
 
 const HIGH_AMOUNT_CENTS = 30000;
 const FRESH_PROOF_MS = 7 * 24 * 60 * 60 * 1000;
@@ -221,7 +222,7 @@ Motivos:
 ${decision.reasons.map((r) => `· ${r}`).join("\n")}
 
 Total del pedido: ${eur(order.amountCents)}. Ordenante: ${read?.ordenante || "—"} · fecha ${read?.fecha || "—"} · concepto ${read?.concepto || "—"}.
-Justificante: ${payload.fileUrl}
+Justificante: ${staffFileLink(payload.fileUrl)}
 Revísalo contra el banco y confírmalo a mano: ${orderUrl}`;
       avisos.push(
         staffAlert(
@@ -266,7 +267,7 @@ Revísalo contra el banco y confírmalo a mano: ${orderUrl}`;
       const text = `El pedido ${quien} se ha LANZADO por justificante: ${eur(order.amountCents)} de ${read?.ordenante || "—"} (${read?.fecha || "—"}) a la cuenta ····${read?.cuentaDestinoUltimos4 || "—"}.
 
 Confirmado por justificante, pendiente de ver en banco.
-Justificante: ${payload.fileUrl}
+Justificante: ${staffFileLink(payload.fileUrl)}
 ${orderUrl}`;
       if (order.amountCents > HIGH_AMOUNT_CENTS) {
         avisos.push(

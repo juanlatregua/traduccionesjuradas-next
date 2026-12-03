@@ -21,6 +21,7 @@ import {
 } from "@/lib/i18n/area-cliente";
 import { isStaffEmail } from "@/lib/staff-access";
 import AutoRefresh from "@/components/AutoRefresh";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Área de cliente",
@@ -262,7 +263,7 @@ export default async function AreaClientePage({
                         ) : (
                           <div className="flex flex-col gap-1">
                             {files.map((f, i) => (
-                              <a key={f.url} href={f.url as string} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-bleu hover:underline">
+                              <a key={f.url} href={clientFileLink(f.url as string, o.reference, { base: "" })} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-bleu hover:underline">
                                 ⬇ {f.filename || (files.length > 1 ? tc.translationN(i + 1) : tc.download1)}
                               </a>
                             ))}

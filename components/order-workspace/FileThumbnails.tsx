@@ -5,6 +5,7 @@
 // enlaza al fichero y lleva su botón de descarga. Server Component (sin JS).
 
 import { blobDownloadUrl } from "@/lib/blob-download-url";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 function isImage(s: string) {
   return /\.(jpe?g|png|webp|gif|heic|tiff?)(\?|#|$)/i.test(s);
@@ -22,14 +23,14 @@ export default function FileThumbnails({
         const img = isImage(f.url) || isImage(f.name);
         return (
           <div key={i} className="overflow-hidden rounded-xl border border-[#D5DAE1] bg-[#fff] shadow-sm transition hover:border-[#D5DAE1]">
-            <a href={f.url} target="_blank" rel="noopener noreferrer" className="group block">
+            <a href={staffFileHref(f.url)} target="_blank" rel="noopener noreferrer" className="group block">
               <div className="h-36 w-full overflow-hidden bg-[#F6F7F9]">
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.url} alt={f.name} className="h-full w-full object-cover" />
+                  <img src={staffFileHref(f.url)} alt={f.name} className="h-full w-full object-cover" />
                 ) : (
                   <iframe
-                    src={`${f.url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+                    src={`${staffFileHref(f.url)}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
                     title={f.name}
                     className="pointer-events-none h-full w-full"
                     loading="lazy"

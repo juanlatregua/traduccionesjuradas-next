@@ -10,6 +10,7 @@ import { aggregateFiscal, snapVat } from "@/lib/fiscal-aggregation";
 import { madridParts, quarterOf } from "@/lib/period-grouping"; // puro, mismo criterio que /periodos
 import CollapsibleSection from "@/components/CollapsibleSection";
 import { ACTIVITY_OPTIONS, filterByActivity, type Activity } from "@/lib/activity-filter";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export type AcInvoice = {
   id: string;
@@ -569,7 +570,7 @@ export default function ContabilidadClient({
                 <td className="px-3 py-3 text-right tabular-nums font-semibold">{eur(e.payableCents)}</td>
                 <td className="px-3 py-3">
                   {e.attachmentUrl ? (
-                    <a href={e.attachmentUrl} target="_blank" rel="noreferrer" className="text-[#1A2E4A] hover:text-[#1A2E4A]">ver</a>
+                    <a href={staffFileHref(e.attachmentUrl)} target="_blank" rel="noreferrer" className="text-[#1A2E4A] hover:text-[#1A2E4A]">ver</a>
                   ) : (
                     <span className="text-[#52606D]">—</span>
                   )}

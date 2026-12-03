@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type Props = {
   orderReference: string;
@@ -91,7 +92,7 @@ export default function DraftGeneratorButton({
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <a
-              href={draftUrl}
+              href={staffFileHref(draftUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"

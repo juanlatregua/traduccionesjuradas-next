@@ -33,6 +33,7 @@ import { JURADO_COPY, MAEC_LISTADO_URL, juradoSentence } from "@/lib/quote-jurad
 import { googleRatingLine } from "@/lib/google-rating";
 import { getReviewUrl } from "@/lib/delivery-message";
 import { hasReferralCredit, normalizeCodeInput, REFERRAL_COOKIE, releaseReferralForQuote } from "@/lib/referral";
+import { quoteFileLink } from "@/lib/file-links";
 
 type Props = {
   params: { token: string };
@@ -665,12 +666,12 @@ export default async function PublicQuotePage({ params, searchParams }: Props) {
           {refreshed.pdfUrl ? (
             <div className="mt-3 space-y-3">
               <iframe
-                src={refreshed.pdfUrl}
+                src={quoteFileLink(refreshed.pdfUrl, params.token, { base: "" })}
                 title={t.pdfTitle}
                 className="h-72 w-full rounded-xl border border-cream"
               />
               <a
-                href={refreshed.pdfUrl}
+                href={quoteFileLink(refreshed.pdfUrl, params.token, { base: "" })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex rounded-lg border border-bleu/40 px-3 py-2 text-sm font-semibold text-bleu hover:bg-cream"

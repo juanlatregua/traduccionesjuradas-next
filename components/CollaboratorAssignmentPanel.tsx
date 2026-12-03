@@ -10,6 +10,7 @@ import LavoriCandidatePicker, {
   useLavoriCartera,
   type LavoriPick,
 } from "@/components/LavoriCandidatePicker";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type Collaborator = {
   id: string;
@@ -603,7 +604,7 @@ export default function CollaboratorAssignmentPanel({ reference, langPair, assig
                       </p>
                       <div className="mt-1.5 flex gap-2">
                         <a
-                          href={a.deliveredFileUrl}
+                          href={staffFileHref(a.deliveredFileUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs font-semibold text-[#1F6B45] underline"

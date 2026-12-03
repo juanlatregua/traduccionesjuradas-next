@@ -15,6 +15,7 @@ import { splitReviewableFiles } from "@/lib/delivery-review";
 import { unreviewedNotice } from "@/lib/delivery-files";
 import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
 import { fitAttachmentsInEmail, linksForMissing } from "@/lib/attachment-fit";
+import { clientFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 
@@ -118,7 +119,7 @@ export async function POST(req: Request, { params }: Params) {
       ]);
       const fitted = fitAttachmentsInEmail(fileAtts, invAtt ? [invAtt] : []);
       attachments = [...fitted.filter(Boolean), ...(invAtt ? [invAtt] : [])];
-      emailText += linksForMissing(files, fitted);
+      emailText += linksForMissing(files.map((f) => ({ ...f, url: clientFileLink(f.url, order.reference, { download: true }) })), fitted);
     }
 
     // SMS opcional (absorbido de /send-client-message): versión corta + enlace

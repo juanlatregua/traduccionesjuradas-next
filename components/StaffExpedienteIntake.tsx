@@ -3,7 +3,7 @@
 import { isAutoApplicablePrior } from "@/lib/prior-prices-match";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QUOTE_PDF_LANGS, QUOTE_PDF_LANG_LABELS } from "@/lib/quote-pdf-langs";
-import { upload } from "@vercel/blob/client";
+import { uploadDoc } from "@/lib/doc-upload-client";
 import { useRouter } from "next/navigation";
 import { Loader2, Upload, X, FileText, CheckCircle2, AlertTriangle, Scissors, Merge } from "lucide-react";
 import { autoClientPriceForRow, clientPriceFromCost, isFrenchForeign, computeQuoteTotals, PAPER_SHIPPING_BASE_EUR, PAPER_SHIPPING_MALAGA_EUR, paperShippingBase } from "@/lib/quote-math";
@@ -637,9 +637,7 @@ export default function StaffExpedienteIntake({
     async (row: DocRow, file: File) => {
       try {
         const safeName = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-        const blob = await upload(`expedientes/${Date.now()}-${safeName}`, file, {
-          access: "public",
-          handleUploadUrl: "/api/documents/upload",
+        const blob = await uploadDoc(`expedientes/${Date.now()}-${safeName}`, file, {
           clientPayload: JSON.stringify({ gdprConsent: true }),
         });
 

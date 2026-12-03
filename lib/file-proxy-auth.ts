@@ -1,6 +1,7 @@
 // Autorización del proxy /api/files/[...path] (blobs privados). Puro: las
 // consultas llegan inyectadas para probarlo con node --test.
-// Regla: la credencial abre SOLO lo que la BD ata a su pedido o presupuesto.
+// Regla: la credencial abre SOLO lo que la BD ata a su pedido o presupuesto; el
+// enlace firmado (?e&s, lavori) solo el pathname que firmó, hasta que caduca.
 
 export type FileOrderScope = "client" | "collaborator";
 
@@ -18,9 +19,11 @@ export type FileProxyDeps = {
   orderHasBlob: (orderId: string, url: string, scope: FileOrderScope) => Promise<boolean>;
   quoteHasBlob: (quoteId: string, url: string) => Promise<boolean>;
   blobIsKnown: (url: string) => Promise<boolean>;
+  verifySigned: (pathname: string, e: string, s: string, now: number) => boolean;
+  entradaHasBlob: (token: string, url: string) => Promise<boolean>;
 };
 
-export type FileAuth = { ok: true; via: "staff" | "client" | "collaborator" | "quote" } | { ok: false; status: 401 | 403 };
+export type FileAuth = { ok: true; via: "staff" | "client" | "collaborator" | "quote" | "signed" | "entrada" } | { ok: false; status: 401 | 403 };
 
 // Mismo criterio que /api/encargo/[token]: cerrado hace más de 30 días, caducado.
 const ASSIGNMENT_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
@@ -37,6 +40,16 @@ export async function authorizeFile(
   const t = params.get("t")?.trim() || "";
   const a = params.get("a")?.trim() || "";
   const q = params.get("q")?.trim() || "";
+  const s = params.get("s")?.trim() || "";
+
+  if (s) {
+    const pathname = new URL(url).pathname.replace(/^\//, "");
+    const e = params.get("e")?.trim() || "";
+    return deps.verifySigned(pathname, e, s, now.getTime()) ? { ok: true, via: "signed" } : DENY;
+  }
+
+  const en = params.get("en")?.trim() || "";
+  if (en) return (await deps.entradaHasBlob(en, url)) ? { ok: true, via: "entrada" } : DENY;
 
   if (ref || t) {
     if (!ref || !t || !deps.verifyOrderToken(ref, t)) return DENY;

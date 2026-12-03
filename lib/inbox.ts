@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { cleanSha256 } from "@/lib/vigia-dup-hash";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { casoIdEnSombra, quoteVivoComoAncla } from "@/lib/caso/sombra";
@@ -145,9 +145,7 @@ async function ingestEmailAttachments(
       if (isSignatureImage({ ...a, width, height, seenInOtherConversation: Boolean(seen) })) continue;
     }
     const safeName = a.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-    const blob = await put(`inbox/${Date.now()}-${safeName}`, buf, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(`inbox/${Date.now()}-${safeName}`, buf, {
       contentType: a.contentType,
     });
     media.push({
@@ -465,9 +463,7 @@ export async function buildExpedienteFromInbound(inbound: {
   for (const a of usable.slice(0, EXPEDIENTE_MAX_DOCS)) {
     const buf = await getInboxAttachmentBytes(inbound.graphId, a.id);
     const safeName = a.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-    const blob = await put(`expedientes/${Date.now()}-${safeName}`, buf, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(`expedientes/${Date.now()}-${safeName}`, buf, {
       contentType: a.contentType,
     });
     rows.push({ fileName: a.name.slice(0, 255), fileUrl: blob.url, fileSize: buf.length, mimeType: a.contentType, fileHash: createHash("sha256").update(buf).digest("hex") });

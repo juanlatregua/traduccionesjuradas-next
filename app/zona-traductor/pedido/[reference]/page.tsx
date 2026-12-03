@@ -54,6 +54,8 @@ import OrderDocumentItems from "@/components/order-workspace/OrderDocumentItems"
 import ClientMessagesSection, {
   type ClientMessage,
 } from "@/components/order-workspace/ClientMessagesSection";
+import { staffFileHref } from "@/lib/blob-hosts";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Pedido — Zona traductor",
@@ -419,7 +421,7 @@ export default async function PedidoWorkspacePage({ params }: Params) {
   const clientPhoneDigits = (order.clientPhone || "").replace(/\D/g, "");
   const whatsappResendText = buildDeliveryResendMessage({
     reference: order.reference,
-    files: deliveredFiles,
+    files: deliveredFiles.map((f) => ({ ...f, url: f.url ? clientFileLink(f.url, order.reference, { download: true }) : f.url })),
     reviewUrl,
     name: order.clientName,
     lang: deliveryLang,
@@ -700,7 +702,7 @@ export default async function PedidoWorkspacePage({ params }: Params) {
                     </p>
                   )}
                   <a
-                    href={proof.fileUrl}
+                    href={staffFileHref(proof.fileUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex rounded-lg border border-[#D5DAE1] px-2.5 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]"
@@ -849,7 +851,7 @@ export default async function PedidoWorkspacePage({ params }: Params) {
               {assignment.deliveredFileUrl && (
                 <p className="mt-1">
                   Entrega del colaborador:{" "}
-                  <a href={assignment.deliveredFileUrl} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">
+                  <a href={staffFileHref(assignment.deliveredFileUrl)} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">
                     {assignment.deliveredFilename || "archivo"}
                   </a>
                 </p>

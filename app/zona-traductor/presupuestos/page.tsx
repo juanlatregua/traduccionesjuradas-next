@@ -8,6 +8,7 @@ import { authZonaTraductorOrRedirect } from "@/lib/zona-traductor-data";
 import { prisma } from "@/lib/prisma";
 import { decimalToNumber, QUOTE_STATUS_LABELS, type QuoteStatus } from "@/lib/quotes";
 import { FileText, ExternalLink } from "lucide-react";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export const metadata: Metadata = {
   title: "Zona traductor — Presupuestos",
@@ -324,7 +325,7 @@ export default async function ZonaTraductorPresupuestosPage({ searchParams }: Pr
                           <li key={i} className="flex items-center gap-2 text-sm">
                             <FileText className="h-3.5 w-3.5 shrink-0 text-[#52606D]" />
                             <a
-                              href={doc.fileUrl}
+                              href={staffFileHref(doc.fileUrl)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="truncate text-[#1F2933] hover:text-[#1A2E4A] hover:underline"
@@ -342,7 +343,7 @@ export default async function ZonaTraductorPresupuestosPage({ searchParams }: Pr
 
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                     <a
-                      href={quote.pdfUrl || `/api/quotes/${quote.id}/preview-pdf`}
+                      href={staffFileHref(quote.pdfUrl) || `/api/quotes/${quote.id}/preview-pdf`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-lg border border-[#D5DAE1] px-3 py-1.5 text-xs font-semibold text-[#1F2933] hover:bg-[#F6F7F9]"

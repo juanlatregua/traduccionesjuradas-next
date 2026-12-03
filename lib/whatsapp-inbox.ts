@@ -7,7 +7,7 @@
 // notificaciones de sendNotification a WhatsApp (incidente 2026-05-28).
 
 import { createHash } from "node:crypto";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { twilioSend } from "@/lib/sms";
 import { matchClientContext } from "@/lib/inbox";
@@ -88,7 +88,7 @@ export async function ingestWhatsAppMessage(form: TwilioInboundForm): Promise<In
       const buf = await downloadTwilioMedia(url);
       if (buf.length === 0 || buf.length > MEDIA_MAX_BYTES) continue;
       const name = `whatsapp-${sid.slice(-8)}-${i + 1}.${extFor(contentType)}`;
-      const blob = await put(`inbox/whatsapp/${Date.now()}-${name}`, buf, { access: "public", addRandomSuffix: true, contentType });
+      const blob = await putDoc(`inbox/whatsapp/${Date.now()}-${name}`, buf, { contentType });
       media.push({ url: blob.url, contentType, name, size: buf.length, sha256: createHash("sha256").update(buf).digest("hex") });
     } catch (err) {
       console.error("[whatsapp-inbox] media download failed", sid, i, err);

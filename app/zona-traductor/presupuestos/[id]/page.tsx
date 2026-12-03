@@ -17,6 +17,7 @@ import StaffExpedienteIntake from "@/components/StaffExpedienteIntake";
 import { presupuestoPaginaUnicaOn } from "@/lib/quote-edit-hydrate";
 import { constructorDelPresupuesto } from "@/lib/quote-edit-db";
 import { contadorConfig } from "@/lib/contador/core";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export const metadata: Metadata = {
   title: "Zona traductor — Presupuesto",
@@ -165,7 +166,7 @@ export default async function PresupuestoFichaPage({ params, searchParams = {} }
             <ul className="mt-1 list-disc pl-5">
               {adjuntos.map((f) => (
                 <li key={f.url}>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#1A2E4A]">{f.name}</a>
+                  <a href={staffFileHref(f.url)} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#1A2E4A]">{f.name}</a>
                 </li>
               ))}
             </ul>

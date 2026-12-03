@@ -3,10 +3,11 @@
 // público con sufijo aleatorio y fetch directo de la URL.
 // Sin alias "@/": lo importan módulos que se prueban con node --test.
 
-import { get, put, type PutBlobResult, type PutCommandOptions } from "@vercel/blob";
-import { isOurPrivateBlob, privateBlobCred } from "./blob-hosts.ts";
+import { del, get, head, put, type HeadBlobResult, type PutBlobResult, type PutCommandOptions } from "@vercel/blob";
+import { fileProxyPath, isOurPrivateBlob, privateBlobCred } from "./blob-hosts.ts";
+import { signFilePath, SIGNED_LINK_TTL_MS } from "./file-signed-link.ts";
 
-export { isOurBlobHost, isOwnStoreUrl, isOurPrivateBlob } from "./blob-hosts.ts";
+export { isOurBlobHost, isOwnStoreUrl, isOurPrivateBlob, FILE_PROXY_PREFIX, staffFileHref } from "./blob-hosts.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -25,19 +26,49 @@ function privateAuth(): { token: string } | { storeId: string } {
   return t ? { token: t } : { storeId: process.env.BLOB_PRIVATE_STORE_ID as string };
 }
 
+const isPrivate = (url: string) => isOurPrivateBlob(url, privateBlobCred());
+
+/** Credencial de la tienda privada para list() y similares; null si no está configurada. */
+export function privateStoreAuth(): { token: string } | { storeId: string } | null {
+  return privateBlobCred() ? privateAuth() : null;
+}
+
 type PutBody = Parameters<typeof put>[1];
 export type PutDocOptions = Omit<PutCommandOptions, "access" | "token" | "addRandomSuffix">;
 
-export async function putDoc(pathname: string, body: PutBody, opts: PutDocOptions = {}): Promise<PutBlobResult> {
-  if (blobPrivadoOn()) {
-    return put(pathname, body, {
-      ...opts,
-      access: "private",
-      addRandomSuffix: true,
-      ...privateAuth(),
-    });
+export function putDocOptions(opts: PutDocOptions = {}, env: Env = process.env): PutCommandOptions {
+  if (blobPrivadoOn(env)) {
+    const t = env.BLOB_PRIVATE_READ_WRITE_TOKEN;
+    return { ...opts, access: "private", addRandomSuffix: true, ...(t ? { token: t } : { storeId: env.BLOB_PRIVATE_STORE_ID as string }) };
   }
-  return put(pathname, body, { ...opts, access: "public", addRandomSuffix: true });
+  return { ...opts, access: "public", addRandomSuffix: true };
+}
+
+export async function putDoc(pathname: string, body: PutBody, opts: PutDocOptions = {}): Promise<PutBlobResult> {
+  return put(pathname, body, putDocOptions(opts));
+}
+
+/** head() con la credencial de la tienda de la URL. */
+export function headDoc(url: string): Promise<HeadBlobResult> {
+  return isPrivate(url) ? head(url, privateAuth()) : head(url);
+}
+
+/** del() con la credencial de la tienda de la URL. */
+export function delDoc(url: string): Promise<void> {
+  return isPrivate(url) ? del(url, privateAuth()) : del(url);
+}
+
+/**
+ * Subidas directas del navegador (handleUpload): necesitan un token rw para firmar
+ * el token de cliente, así que con OIDC solo (sin BLOB_PRIVATE_READ_WRITE_TOKEN)
+ * siguen en público.
+ */
+export function clientUploadAccess(env: Env = process.env): "public" | "private" {
+  return blobPrivadoOn(env) && env.BLOB_PRIVATE_READ_WRITE_TOKEN ? "private" : "public";
+}
+
+export function clientUploadToken(): string | undefined {
+  return clientUploadAccess() === "private" ? process.env.BLOB_PRIVATE_READ_WRITE_TOKEN : undefined;
 }
 
 /**
@@ -45,7 +76,7 @@ export async function putDoc(pathname: string, body: PutBody, opts: PutDocOption
  * token privado; cualquier otra URL → fetch tal cual (comportamiento de hoy).
  */
 export async function readBlob(url: string, init?: RequestInit): Promise<Response> {
-  if (!isOurPrivateBlob(url, privateBlobCred())) return fetch(url, init);
+  if (!isPrivate(url)) return fetch(url, init);
   try {
     const r = await get(url, {
       access: "private",
@@ -56,6 +87,7 @@ export async function readBlob(url: string, init?: RequestInit): Promise<Respons
     if (!r || r.statusCode !== 200) return new Response(null, { status: 404 });
     const headers = new Headers({ "Content-Type": r.blob.contentType || "application/octet-stream" });
     if (Number.isFinite(r.blob.size)) headers.set("Content-Length", String(r.blob.size));
+    if (init?.method === "HEAD") return new Response(null, { status: 200, headers });
     return new Response(r.stream, { status: 200, headers });
   } catch (e) {
     console.error("[blob-store] get privado falló", (e as Error)?.message);
@@ -67,28 +99,42 @@ export type FileAudience =
   | { kind: "staff" }
   | { kind: "client"; reference: string; token: string }
   | { kind: "collaborator"; token: string }
-  | { kind: "quote"; token: string };
+  | { kind: "quote"; token: string }
+  | { kind: "entrada"; token: string }
+  | { kind: "signed"; ttlMs?: number };
 
-export const FILE_PROXY_PREFIX = "/api/files/";
+export function siteBase(env: Env = process.env): string {
+  return (env.NEXT_PUBLIC_SITE_URL || "https://www.traduccionesjuradas.net").replace(/\/$/, "");
+}
 
-/** Enlace a un documento: apagado o blob público → la URL tal cual; privado → el proxy autorizado. */
+/**
+ * Enlace a un documento: blob público (o ajeno) → la URL tal cual; blob de nuestra
+ * tienda privada → el proxy autorizado (aunque luego se apague el interruptor).
+ * «signed» (máquinas, p. ej. lavori): absoluto, HMAC y caducidad (14 días).
+ */
 export function fileLink(
   url: string,
   audiencia: FileAudience,
-  opts: { download?: boolean; base?: string } = {}
+  opts: { download?: boolean; base?: string; now?: number } = {}
 ): string {
-  if (!blobPrivadoOn() || !isOurPrivateBlob(url, privateBlobCred())) return url;
-  const u = new URL(url);
-  const qs = new URLSearchParams();
+  if (!isPrivate(url)) return url;
+  const qs: Record<string, string> = {};
   if (audiencia.kind === "client") {
-    qs.set("ref", audiencia.reference);
-    qs.set("t", audiencia.token);
+    qs.ref = audiencia.reference;
+    qs.t = audiencia.token;
   } else if (audiencia.kind === "collaborator") {
-    qs.set("a", audiencia.token);
+    qs.a = audiencia.token;
   } else if (audiencia.kind === "quote") {
-    qs.set("q", audiencia.token);
+    qs.q = audiencia.token;
+  } else if (audiencia.kind === "entrada") {
+    qs.en = audiencia.token;
+  } else if (audiencia.kind === "signed") {
+    const secret = process.env.ORDER_TOKEN_SECRET || "";
+    if (!secret) console.error("[blob-store] enlace firmado sin ORDER_TOKEN_SECRET: el proxy lo rechazará");
+    const pathname = new URL(url).pathname.replace(/^\//, "");
+    Object.assign(qs, signFilePath(pathname, secret, opts.now ?? Date.now(), audiencia.ttlMs ?? SIGNED_LINK_TTL_MS));
   }
-  if (opts.download) qs.set("download", "1");
-  const q = qs.toString();
-  return `${opts.base || ""}${FILE_PROXY_PREFIX}${u.pathname.replace(/^\//, "")}${q ? `?${q}` : ""}`;
+  if (opts.download) qs.download = "1";
+  const base = opts.base ?? (audiencia.kind === "signed" ? siteBase() : "");
+  return fileProxyPath(url, qs, base);
 }

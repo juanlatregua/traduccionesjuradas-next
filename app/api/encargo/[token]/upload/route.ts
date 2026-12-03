@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateGeneralUploadFile } from "@/lib/file-security";
 import { isBlobConfigured } from "@/lib/payment-config";
@@ -74,10 +74,7 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     const pathname = `collaborator-deliveries/${assignment.order.reference}/${Date.now()}-${validation.safeName}`;
-    const blob = await put(pathname, file, {
-      access: "public",
-      addRandomSuffix: true,
-    });
+    const blob = await putDoc(pathname, file);
 
     return NextResponse.json({
       ok: true,

@@ -5,32 +5,10 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Paso a Blob privado (RGPD): todo put NUEVO va por lib/blob-store.ts (putDoc).
-// Lista blanca = los `access: "public"` que había el 28-nov-2026 (las fases 2-5
-// los irán quitando). Si falla: usa putDoc en vez de put(..., { access: "public" }).
+// F2 (3-dic-2026): ya no queda ninguno fuera de putDoc; las subidas del navegador
+// van por uploadDoc (lib/doc-upload-client.ts), que pide el modo al servidor.
 const ALLOWED: Record<string, number> = {
-  "app/api/encargo/[token]/upload/route.ts": 1,
-  "app/api/entrega/[token]/upload/route.ts": 1,
-  "app/api/lavori/eventos/route.ts": 3,
-  "app/api/orders/[reference]/documents/route.ts": 1,
-  "app/api/orders/[reference]/payment-proof/route.ts": 1,
-  "app/api/traduccion-automatica/route.ts": 1,
-  "app/api/upload/route.ts": 1,
-  "app/api/zona-traductor/expediente/agrupar/route.ts": 1,
-  "components/AdminInboxPanel.tsx": 1,
-  "components/entrada/PuertaPortada.tsx": 1,
-  "components/entrada/PuertaV2.tsx": 1,
-  "components/ExpedientePublicIntake.tsx": 1,
-  "components/ia/DocumentUploader.tsx": 1,
-  "components/QuoteJourney.tsx": 1,
-  "components/StaffExpedienteIntake.tsx": 1,
   "lib/blob-store.ts": 1,
-  "lib/expediente-unzip.ts": 1,
-  "lib/inbox.ts": 2,
-  "lib/lavori-lead.ts": 1,
-  "lib/lavori-upload.ts": 1,
-  "lib/quote-pdf.ts": 1,
-  "lib/staff-upload-client.ts": 1,
-  "lib/whatsapp-inbox.ts": 1,
 };
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));

@@ -9,6 +9,7 @@ import { getWorkflowState, type WorkflowState } from "@/lib/workflow";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { EMAIL } from "@/lib/contact";
 import { pickPublicLang } from "@/lib/quote-public-i18n";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Estado de tu pedido — Traducciones Juradas",
@@ -594,7 +595,7 @@ export default async function PedidoPortalPage({
                     {deliveryFiles.map((f, i) => (
                       <a
                         key={f.url}
-                        href={f.url as string}
+                        href={clientFileLink(f.url as string, order.reference, { base: "" })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
@@ -627,7 +628,7 @@ export default async function PedidoPortalPage({
                       </a>
                     )}
                     {order.shippingProofUrl && (
-                      <a href={blobDownloadUrl(order.shippingProofUrl)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border border-cyan-700 px-4 py-2 text-sm font-semibold text-cyan-800 hover:bg-cyan-100">
+                      <a href={blobDownloadUrl(clientFileLink(order.shippingProofUrl, order.reference, { base: "", download: true }))} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border border-cyan-700 px-4 py-2 text-sm font-semibold text-cyan-800 hover:bg-cyan-100">
                         {t.ship.proof}
                       </a>
                     )}

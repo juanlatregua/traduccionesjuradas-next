@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findLiveLavoriDuplicate, isHeldByJuan, liveDuplicateMessage, orderIdForLead } from "@/lib/lavori-dup-guard";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/azure-mail";
 import { LAVORI_MEMBER_COLLABORATOR_EMAIL, SOBRE_MAX_RAW_BYTES, isCasaPair, lavoriLangFromPair, orderRefFromMotorRef } from "@/lib/lavori-bridge";
@@ -11,6 +11,7 @@ import { sendStaffAlertSMS } from "@/lib/sms";
 import { hasMotorAuth, isMotorTestRef } from "@/lib/lavori-motor-auth";
 import { ingestLavoriSignedUrl, isLavoriSignedUrl, verifyLavoriBlob } from "@/lib/lavori-upload";
 import { abs, hrefConstructor, hrefPedido, hrefPresupuesto, hrefTarifario } from "@/lib/staff-links";
+import { staffFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 // Copia en streaming de ficheros grandes de lavori (hasta 500 MB; lavori espera 120 s).
@@ -413,9 +414,7 @@ export async function POST(req: Request) {
         if (buf.length === 0 || buf.length > SOBRE_MAX_RAW_BYTES) {
           return NextResponse.json({ ok: false, error: `datos.base64 vacío o >${Math.round(SOBRE_MAX_RAW_BYTES / 1e6)}MB` }, { status: 400 });
         }
-        const blob = await put(`orders/${order.reference}/facturas-lavori/${Date.now()}-${nombre}`, buf, {
-          access: "public",
-          addRandomSuffix: true,
+        const blob = await putDoc(`orders/${order.reference}/facturas-lavori/${Date.now()}-${nombre}`, buf, {
           contentType: datos.contentType ? String(datos.contentType) : "application/pdf",
         });
         attachmentUrl = blob.url;
@@ -493,9 +492,7 @@ export async function POST(req: Request) {
         if (buf.length === 0 || buf.length > SOBRE_MAX_RAW_BYTES) {
           return NextResponse.json({ ok: false, error: `datos.base64 vacío o >${Math.round(SOBRE_MAX_RAW_BYTES / 1e6)}MB (usa /api/lavori/subida)` }, { status: 400 });
         }
-        blob = await put(`orders/${order.reference}/entregas-lavori/${Date.now()}-${nombre}`, buf, {
-          access: "public",
-          addRandomSuffix: true,
+        blob = await putDoc(`orders/${order.reference}/entregas-lavori/${Date.now()}-${nombre}`, buf, {
           contentType,
         });
         bytes = buf.length;
@@ -532,7 +529,7 @@ export async function POST(req: Request) {
         `${miembro} ha subido la traducción del encargo ${encargoId} (pedido ${order.reference}): ${nombre}.`,
         `NO se ha enviado nada al cliente. Revísala en la ficha (envío por email o carril papel según el pedido).`,
         recogida ? `Recogida por mensajería: ${recogida}` : "",
-        `Archivo: ${blob.url}`,
+        `Archivo: ${staffFileLink(blob.url)}`,
         `Ficha: ${ficha}`,
       ].filter(Boolean));
     }
@@ -1047,9 +1044,7 @@ async function handleLeadEvento(opts: {
         if (buf.length === 0 || buf.length > SOBRE_MAX_RAW_BYTES) {
           return NextResponse.json({ ok: false, error: `datos.base64 vacío o >${Math.round(SOBRE_MAX_RAW_BYTES / 1e6)}MB` }, { status: 400 });
         }
-        const blob = await put(`leads/${lead.ref}/facturas-lavori/${Date.now()}-${nombre}`, buf, {
-          access: "public",
-          addRandomSuffix: true,
+        const blob = await putDoc(`leads/${lead.ref}/facturas-lavori/${Date.now()}-${nombre}`, buf, {
           contentType: datos.contentType ? String(datos.contentType) : "application/pdf",
         });
         attachmentUrl = blob.url;

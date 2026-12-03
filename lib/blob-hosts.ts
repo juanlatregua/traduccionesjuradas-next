@@ -85,3 +85,37 @@ export function isOurPrivateBlob(url: unknown, privateToken: string | null | und
   const host = blobHostFromToken(privateToken, "private");
   return !!u && !!host && u.hostname.toLowerCase() === host;
 }
+
+export const FILE_PROXY_PREFIX = "/api/files/";
+
+/** Ruta del proxy /api/files para el pathname de un blob, con la credencial en el query. */
+export function fileProxyPath(url: string, params: Record<string, string> = {}, base = ""): string {
+  const u = new URL(url);
+  const q = new URLSearchParams(params).toString();
+  return `${base}${FILE_PROXY_PREFIX}${u.pathname.replace(/^\//, "")}${q ? `?${q}` : ""}`;
+}
+
+/**
+ * Enlace de STAFF en pantallas (también cliente, sin env): un blob privado va por
+ * el proxy con la sesión de staff; cualquier otra URL, tal cual.
+ */
+export function staffFileHref<T extends string | null | undefined>(url: T, download = false): T | string {
+  if (!isPrivateBlobUrl(url)) return url;
+  return fileProxyPath(url as string, download ? { download: "1" } : {});
+}
+
+/** Enlace del cliente en pantallas del navegador (token del pedido): blob privado → proxy; si no, tal cual. */
+export function clientFileHref(url: string, reference: string, token: string | null | undefined): string {
+  return isPrivateBlobUrl(url) && token ? fileProxyPath(url, { ref: reference, t: token }) : url;
+}
+
+/** Enlace de la puerta (token de la entrada): blob privado → proxy; si no, tal cual. */
+export function entradaFileHref(url: string, token: string | null | undefined): string {
+  return isPrivateBlobUrl(url) && token ? fileProxyPath(url, { en: token }) : url;
+}
+
+/** ¿URL de un blob privado (de cualquier tienda)? El navegador no puede abrirla directa. */
+export function isPrivateBlobUrl(url: unknown): boolean {
+  const u = parseHttps(url);
+  return !!u && blobAccessOfHost(u.hostname) === "private";
+}

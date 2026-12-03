@@ -7,6 +7,7 @@ import ClientDeliverForm from "@/components/ClientDeliverForm";
 import CustomerEditForm from "@/components/CustomerEditForm";
 import MonthlyInvoicePanel from "@/components/MonthlyInvoicePanel";
 import { isPeriodClosed, periodLabel } from "@/lib/credit-terms";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export const metadata: Metadata = {
   title: "Cliente — Zona traductor",
@@ -259,7 +260,7 @@ export default async function ClienteFolderPage({ params }: { params: { email: s
                         <p className="font-semibold text-[#52606D]">Originales</p>
                         {docs.length ? (
                           docs.map((d, i) => (
-                            <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className="block truncate text-[#1A2E4A] hover:underline" title={d.name}>
+                            <a key={i} href={staffFileHref(d.url)} target="_blank" rel="noopener noreferrer" className="block truncate text-[#1A2E4A] hover:underline" title={d.name}>
                               📄 {d.name}
                             </a>
                           ))
@@ -271,7 +272,7 @@ export default async function ClienteFolderPage({ params }: { params: { email: s
                         <p className="font-semibold text-[#52606D]">Traducciones</p>
                         {delivered.length ? (
                           delivered.map((d, i) => (
-                            <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className="block truncate text-[#1F6B45] hover:underline" title={d.name}>
+                            <a key={i} href={staffFileHref(d.url)} target="_blank" rel="noopener noreferrer" className="block truncate text-[#1F6B45] hover:underline" title={d.name}>
                               ✓ {d.name}
                             </a>
                           ))

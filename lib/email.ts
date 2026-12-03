@@ -4,6 +4,7 @@ import path from "path";
 import { WHATSAPP_DISPLAY, buildWhatsAppLinkFromText, SITE_BASE_URL } from "@/lib/contact";
 import { sendMail } from "@/lib/azure-mail";
 import { blobDownloadUrl } from "@/lib/blob-download-url";
+import { clientFileLink, staffFileLink } from "@/lib/file-links";
 import type { MailAttachment } from "@/lib/azure-mail";
 import { sendStaffAlertSMS } from "@/lib/sms";
 import { escapeHtml } from "@/lib/collaborator-emails";
@@ -559,7 +560,7 @@ export async function sendShipmentNotificationEmail(data: {
   const fr = data.lang === "fr";
   const courier = escapeHtml((data.courier || "").trim());
   const trackingUrl = (data.trackingUrl || "").trim();
-  const proofHref = data.proofUrl ? blobDownloadUrl(data.proofUrl) : "";
+  const proofHref = data.proofUrl ? blobDownloadUrl(clientFileLink(data.proofUrl, data.references[0] || "", { download: true })) : "";
   const btn = "display:inline-block; background:#0f766e; color:#fff; padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:600; margin:4px 8px 4px 0;";
   const links = (follow: string, proof: string) =>
     trackingUrl || proofHref
@@ -769,7 +770,7 @@ export async function sendPaymentProofUploadedStaffEmail(data: {
       <tr><td style="padding:4px 12px 4px 0; font-weight:600;">Cliente</td><td>${data.clientEmail}</td></tr>
       <tr><td style="padding:4px 12px 4px 0; font-weight:600;">Archivo</td><td>${data.fileName || "comprobante"}</td></tr>
     </table>
-    <p><a href="${data.proofUrl}">Abrir comprobante</a></p>
+    <p><a href="${staffFileLink(data.proofUrl)}">Abrir comprobante</a></p>
     <p><a href="${abs(hrefZona())}" style="display:inline-block; background:#0891b2; color:#fff; padding:10px 24px; border-radius:8px; text-decoration:none; font-weight:600;">Ver zona traductor</a></p>
   `;
 
@@ -796,7 +797,7 @@ export async function sendTranslatorDeliveredStaffEmail(data: {
       <tr><td style="padding:4px 12px 4px 0; font-weight:600;">Cliente</td><td>${data.clientName || "—"}</td></tr>
       <tr><td style="padding:4px 12px 4px 0; font-weight:600;">Archivo</td><td>${data.filename}</td></tr>
     </table>
-    <p><a href="${data.fileUrl}">Descargar la traducción</a></p>
+    <p><a href="${staffFileLink(data.fileUrl, { download: true })}">Descargar la traducción</a></p>
     <p><a href="${workspaceUrl}" style="display:inline-block; background:#0891b2; color:#fff; padding:10px 24px; border-radius:8px; text-decoration:none; font-weight:600;">Verificar y enviar al cliente</a></p>
   `;
 
@@ -818,7 +819,7 @@ export async function sendSourceDocsUploadedStaffEmail(data: {
   const html = `
     <h2>El cliente ha subido documentos</h2>
     <p>El cliente del pedido <strong>${data.reference}</strong> (${data.clientEmail}) ha adjuntado un documento. Revisa y prepara/actualiza el presupuesto.</p>
-    <p><a href="${data.fileUrl}">Ver documento: ${data.fileName}</a></p>
+    <p><a href="${staffFileLink(data.fileUrl)}">Ver documento: ${data.fileName}</a></p>
     <p><a href="${orderUrl}" style="display:inline-block; background:#0891b2; color:#fff; padding:10px 24px; border-radius:8px; text-decoration:none; font-weight:600;">Abrir el pedido</a></p>
   `;
 

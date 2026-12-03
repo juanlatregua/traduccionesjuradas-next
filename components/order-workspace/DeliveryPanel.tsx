@@ -29,6 +29,7 @@ import {
   translateInstruction,
   type DeliveryLang,
 } from "@/lib/delivery-message";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type DeliveryFileRef = { name: string; url: string };
 
@@ -529,7 +530,7 @@ function FileRow({
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <input type="checkbox" checked={checked} onChange={onToggle} className="rounded border-[#D5DAE1]" />
       <span className="truncate text-[#1F2933]">{f.name}</span>
-      <a href={f.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-[#1A2E4A] hover:underline">
+      <a href={staffFileHref(f.url)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-[#1A2E4A] hover:underline">
         ver
       </a>
       {needsReview && (

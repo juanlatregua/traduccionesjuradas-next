@@ -58,10 +58,13 @@ test("blobPrivadoOn: solo con BLOB_PRIVADO=on Y token privado", () => {
   assert.equal(blobPrivadoOn({ BLOB_PRIVADO: "on", BLOB_PRIVATE_READ_WRITE_TOKEN: PRIV_TOKEN }), true);
 });
 
-test("fileLink apagado devuelve la URL tal cual", () => {
+test("fileLink apagado: lo público tal cual; un privado ya escrito sigue por el proxy (vuelta atrás)", () => {
   withEnv({ BLOB_PRIVADO: undefined, BLOB_PRIVATE_READ_WRITE_TOKEN: PRIV_TOKEN }, () => {
-    assert.equal(fileLink(PRIV, { kind: "staff" }), PRIV);
     assert.equal(fileLink(PUB, { kind: "client", reference: "R1", token: "t" }), PUB);
+    assert.equal(fileLink(PRIV, { kind: "staff" }), "/api/files/orders/a-Xy.pdf");
+  });
+  withEnv({ BLOB_PRIVADO: undefined, BLOB_PRIVATE_READ_WRITE_TOKEN: undefined, BLOB_PRIVATE_STORE_ID: undefined }, () => {
+    assert.equal(fileLink(PRIV, { kind: "staff" }), PRIV, "sin tienda privada configurada no es nuestro");
   });
 });
 

@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getAssignmentByToken, getDocumentsFromOrder } from "@/lib/collaborators";
 import CollaboratorQuoteForm from "@/components/CollaboratorQuoteForm";
 import CollaboratorDeliveryForm from "@/components/CollaboratorDeliveryForm";
+import { collaboratorFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Encargo de traducción",
@@ -88,7 +89,7 @@ export default async function EncargoPage({ params }: Props) {
                 >
                   <span className="text-sm text-encre">{doc.name}</span>
                   <a
-                    href={doc.url}
+                    href={collaboratorFileLink(doc.url, params.token, { base: "" })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-lg border border-bleu/40 px-3 py-1.5 text-xs font-semibold text-bleu hover:bg-cream"

@@ -30,6 +30,7 @@ import { fetchFileAsAttachment, buildIssuedInvoiceAttachment, fitAttachmentsInEm
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { billingRequestUrlFor } from "@/lib/delivery-invoice";
 import { prisma } from "@/lib/prisma";
+import { clientFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 
@@ -169,7 +170,7 @@ export async function POST(req: Request) {
         );
         const transAttachments = fileAttachments.filter(Boolean) as NonNullable<(typeof fileAttachments)[number]>[];
         const attachments = [...transAttachments, ...(invAttach ? [invAttach] : [])];
-        const fallbackLinks = translations.filter((_, i) => !fileAttachments[i]).map((f) => ({ url: f.url, name: f.filename }));
+        const fallbackLinks = translations.filter((_, i) => !fileAttachments[i]).map((f) => ({ url: clientFileLink(f.url, reference, { download: true }), name: f.filename }));
         await sendEmailWithRetry(() =>
           sendTranslationReadyEmail({ toEmail: clientEmail, reference, lang, clientName: order.clientName, invoiceNumber, fallbackLinks, attachments, invoiceAttached: !!invAttach, billingRequestUrl, houseSignature: !includesFrench(langPair), referral })
         );

@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { verifyOrderToken } from "@/lib/order-token";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { COMPLETION_EVENT } from "@/lib/q-journey";
+import { verifyFilePath } from "@/lib/file-signed-link";
+import { tokenHashOf } from "@/lib/entrada/flow";
+import { sessionKeyOf } from "@/lib/entrada/store";
 import type { FileOrderScope, FileProxyDeps } from "@/lib/file-proxy-auth";
 
 const SOURCE_EVENTS = ["presupuesto.submitted", "order.source_document_uploaded"];
@@ -73,6 +76,14 @@ function blobIsKnown(url: string) {
     LIMIT 1`);
 }
 
+// Puerta: el archivo es de la sesión de ESA entrada (mismo formato de token que /api/entrada/[token]).
+async function entradaHasBlob(token: string, url: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return false;
+  const e = await prisma.entrada.findUnique({ where: { tokenHash: tokenHashOf(token) }, select: { id: true } });
+  if (!e) return false;
+  return (await prisma.documentAnalysis.count({ where: { sessionToken: sessionKeyOf(e.id), fileUrl: url } })) > 0;
+}
+
 export function fileProxyDeps(req: Request): FileProxyDeps {
   return {
     isStaff: async () => (await requireStaffAccess(req)).ok,
@@ -89,5 +100,7 @@ export function fileProxyDeps(req: Request): FileProxyDeps {
     orderHasBlob,
     quoteHasBlob,
     blobIsKnown,
+    entradaHasBlob,
+    verifySigned: (pathname, e, s, now) => verifyFilePath(pathname, e, s, process.env.ORDER_TOKEN_SECRET || "", now),
   };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { uploadDoc } from "@/lib/doc-upload-client";
+import { entradaFileHref } from "@/lib/blob-hosts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { puertaT } from "@/lib/i18n/puerta";
 import type { EntradaLang } from "@/lib/entrada/i18n";
@@ -281,7 +283,6 @@ export default function PuertaV2({ source = null, lang = "es" }: { source?: stri
       if (fileInput.current) fileInput.current.value = "";
       return;
     }
-    const { upload } = await import("@vercel/blob/client");
     for (const file of Array.from(list)) {
       const mimeType = mimeOf(file);
       if (!Object.values(EXT_TYPES).includes(mimeType)) {
@@ -299,7 +300,7 @@ export default function PuertaV2({ source = null, lang = "es" }: { source?: stri
       setBusy(t.uploading(file.name));
       try {
         const safe = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-        const blob = await upload(`entrada/${Date.now()}-${safe}`, file, { access: "public", handleUploadUrl: "/api/documents/upload", clientPayload: JSON.stringify({ gdprConsent: true }) });
+        const blob = await uploadDoc(`entrada/${Date.now()}-${safe}`, file, { clientPayload: JSON.stringify({ gdprConsent: true }) });
         apply((await call(`/api/entrada/${tk}/archivos`, "POST", { url: blob.url, name: file.name, size: file.size, mimeType })).data);
       } catch (e) {
         setError(e instanceof Error ? e.message : t.error);
@@ -444,7 +445,7 @@ export default function PuertaV2({ source = null, lang = "es" }: { source?: stri
               <li key={f.id} className="relative overflow-hidden rounded-lg border border-graphite/20 bg-parchment">
                 {f.mimeType.startsWith("image/") && !/hei[cf]|tiff/.test(f.mimeType) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.url} alt={f.name} className="h-20 w-full object-cover" />
+                  <img src={entradaFileHref(f.url, token)} alt={f.name} className="h-20 w-full object-cover" />
                 ) : (
                   <div className="flex h-20 items-center justify-center text-lg font-bold text-sepia">{f.mimeType === "application/pdf" ? "PDF" : "IMG"}</div>
                 )}

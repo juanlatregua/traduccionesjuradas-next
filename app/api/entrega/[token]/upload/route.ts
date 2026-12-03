@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateGeneralUploadFile } from "@/lib/file-security";
@@ -86,7 +86,7 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     const pathname = `translator-deliveries/${order.reference}/${Date.now()}-${validation.safeName}`;
-    const blob = await put(pathname, file, { access: "public", addRandomSuffix: true });
+    const blob = await putDoc(pathname, file);
 
     await prisma.order.update({
       where: { id: order.id },

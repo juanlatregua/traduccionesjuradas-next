@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadStaffFile } from "@/lib/staff-upload-client";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type Props = {
   reference: string;
@@ -217,7 +218,7 @@ export default function TranslationWorkspacePanel({
         <div className="mt-3 rounded-xl border border-[#BFE0CC] bg-[#EEF7F1] p-3">
           <p className="text-xs text-[#52606D]">Archivo actual:</p>
           <a
-            href={existingFileUrl}
+            href={staffFileHref(existingFileUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm font-semibold text-[#1F6B45] hover:underline"

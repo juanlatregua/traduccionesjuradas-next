@@ -12,6 +12,7 @@ import { PersonIndex, personKeys } from "@/lib/vigia-persona";
 import { loadEntradaFunnel, loadEntradaLeads } from "@/lib/entrada/leads-db";
 import { ENTRADA_SESSION_PREFIX } from "@/lib/entrada/leads";
 import { abs, hrefConstructor, hrefDiscrepancias, hrefPedido, hrefPresupuesto } from "./staff-links.ts";
+import { staffFileLink } from "@/lib/file-links";
 
 export const FUNNEL_STAGES = [
   { key: "analizado", label: "Documento analizado" },
@@ -327,7 +328,7 @@ export function buildDigestHtml(d: StaffDigest): string {
             ];
             if (q.reason) bits.push(`Motivo del cliente: <strong>${escapeHtml(q.reason)}</strong>${q.reasonNote ? ` — «${escapeHtml(q.reasonNote)}»` : ""}`);
             if (q.findings.length) bits.push(`⚠ ${escapeHtml(q.findings.join(" · "))}`);
-            if (q.docs.length) bits.push(q.docs.map((doc) => `<a href="${sanitizeUrl(doc.fileUrl)}">${escapeHtml(doc.fileName)}</a>`).join(" · "));
+            if (q.docs.length) bits.push(q.docs.map((doc) => `<a href="${sanitizeUrl(staffFileLink(doc.fileUrl))}">${escapeHtml(doc.fileName)}</a>`).join(" · "));
             return `<li style="margin-bottom:6px;">${bits.join("<br/>")}</li>`;
           })
           .join("")}</ul>

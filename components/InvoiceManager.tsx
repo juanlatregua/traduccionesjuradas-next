@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { uploadStaffFile } from "@/lib/staff-upload-client";
 import { BRAND_OPTIONS } from "@/lib/invoice-brands";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 // Gestor de facturas de la zona-traductor: crear borrador (libre o desde un
 // pedido), editar líneas/IVA, emitir (asigna AA_NNN) y borrar. Las líneas se
@@ -785,7 +786,7 @@ export default function InvoiceManager({
                           {inv.paymentProofUrl ? (
                             <div className="flex items-center gap-2">
                               <a
-                                href={inv.paymentProofUrl}
+                                href={staffFileHref(inv.paymentProofUrl)}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-[11px] text-[#1A2E4A] hover:underline"

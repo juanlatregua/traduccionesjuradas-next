@@ -9,7 +9,7 @@ import { findLiveLavoriDuplicate, lavoriContentKey, lavoriContentKeys, liveDupli
 import { createHash } from "node:crypto";
 import { leadDocKeys, leadDocKeyVariants } from "@/lib/lavori-doc-keys";
 import { clientIdentityKeys } from "@/lib/client-identity";
-import { put } from "@vercel/blob";
+import { putDoc, readBlob } from "@/lib/blob-store";
 import { isOurBlobHost } from "@/lib/blob-hosts";
 import { prisma } from "@/lib/prisma";
 import { casoEnSombra, compararGuarda, descartarCasoSiVacio, recalcularCaso, sombraBloqueo, type Sombra } from "@/lib/caso/sombra";
@@ -79,12 +79,12 @@ export async function packLeadDoc(doc: LeadDoc, index: number): Promise<BridgeDo
   }
 
   // Recortar obliga a cargar el PDF en memoria: por encima de 60 MB se manda entero.
-  const head = await fetch(doc.url, { method: "HEAD", signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  const head = await readBlob(doc.url, { method: "HEAD", signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (Number(head?.headers.get("content-length") || 0) > 60 * 1024 * 1024) {
     const r = await checkDocForSobre({ url: doc.url, name: nombre, type: "application/pdf" });
     return r.ok ? r.doc : null;
   }
-  const res = await fetch(doc.url, { signal: AbortSignal.timeout(60_000) });
+  const res = await readBlob(doc.url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length === 0 || buf.length > SOBRE_MAX_FILE_BYTES) return null;
@@ -102,9 +102,7 @@ export async function packLeadDoc(doc: LeadDoc, index: number): Promise<BridgeDo
     copied.forEach((p: any) => out.addPage(p));
     const slice = Buffer.from(await out.save());
     const key = createHash("sha256").update(`${doc.url}#${from}-${to}`).digest("hex").slice(0, 16);
-    const blob = await put(`lavori-sobre/${key}-${nombre}`, slice, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(`lavori-sobre/${key}-${nombre}`, slice, {
       contentType: "application/pdf",
     });
     const recorte = describeDocForSobre({ url: blob.url, name: nombre, type: "application/pdf", buf: slice });

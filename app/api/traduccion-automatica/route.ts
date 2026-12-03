@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { getStaffRole } from "@/lib/staff-access";
@@ -9,7 +8,7 @@ import { TRANSLATION_DRAFT_SYSTEM_PROMPT } from "@/lib/translation-prompts";
 import type { TranslationDraftResult } from "@/lib/translation-prompts";
 import { generateDraftDocx } from "@/lib/draft-docx";
 import { SONNET_MODEL } from "@/lib/ai/models";
-import { readBlob } from "@/lib/blob-store";
+import { putDoc, readBlob } from "@/lib/blob-store";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -230,9 +229,7 @@ export async function POST(req: Request) {
     const filename = `borrador-${order.reference}-${Date.now()}.docx`;
 
     // Upload to Vercel Blob
-    const blob = await put(`drafts/${filename}`, docxBuffer, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(`drafts/${filename}`, docxBuffer, {
       contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });
 

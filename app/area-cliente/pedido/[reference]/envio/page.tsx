@@ -4,6 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { verifyOrderToken } from "@/lib/order-token";
 import ShippingDataForm from "@/components/ShippingDataForm";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Dirección de envío",
@@ -72,7 +73,7 @@ export default async function EnvioPage({ params, searchParams }: Props) {
                 </a>
               )}
               {order.shippingProofUrl && (
-                <a href={blobDownloadUrl(order.shippingProofUrl)} target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-bleu hover:underline">
+                <a href={blobDownloadUrl(clientFileLink(order.shippingProofUrl, params.reference, { base: "", download: true }))} target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-bleu hover:underline">
                   Ver justificante del envío
                 </a>
               )}

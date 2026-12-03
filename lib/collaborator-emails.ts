@@ -2,6 +2,7 @@ import { wrapClientEmailHtml } from "@/lib/email";
 import { SITE_BASE_URL } from "@/lib/contact";
 import { sendMail } from "@/lib/azure-mail";
 import { abs, hrefPedido } from "./staff-links.ts";
+import { collaboratorFileLink, staffFileLink } from "@/lib/file-links";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@traduccionesjuradas.net";
 
@@ -67,7 +68,7 @@ export async function sendAssignmentToCollaborator(payload: AssignmentEmailPaylo
   const lang = payload.langPair ? escapeHtml(payload.langPair) : null;
   const notes = payload.adminNotes ? escapeHtml(payload.adminNotes) : null;
   const docList = payload.documents
-    .map((d) => `<li><a href="${sanitizeUrl(d.url)}" style="color:#2563eb;">${escapeHtml(d.name)}</a></li>`)
+    .map((d) => `<li><a href="${sanitizeUrl(collaboratorFileLink(d.url, payload.accessToken, { base: SITE_BASE_URL }))}" style="color:#2563eb;">${escapeHtml(d.name)}</a></li>`)
     .join("");
 
   const html = `
@@ -258,7 +259,7 @@ export async function sendFriendlyQuoteRequest(payload: AutoAssignQuoteRequestPa
   const title = escapeHtml(payload.orderTitle);
   const lang = payload.langPair ? escapeHtml(payload.langPair) : null;
   const docList = payload.documents
-    .map((d) => `<li><a href="${sanitizeUrl(d.url)}" style="color:#2563eb;">${escapeHtml(d.name)}</a></li>`)
+    .map((d) => `<li><a href="${sanitizeUrl(collaboratorFileLink(d.url, payload.accessToken, { base: SITE_BASE_URL }))}" style="color:#2563eb;">${escapeHtml(d.name)}</a></li>`)
     .join("");
 
   const html = `
@@ -299,7 +300,7 @@ export async function sendDeliveryNotificationToAdmin(payload: DeliveryNotificat
   const email = escapeHtml(payload.collaboratorEmail);
   const ref = escapeHtml(payload.orderReference);
   const filename = escapeHtml(payload.filename);
-  const fileUrl = sanitizeUrl(payload.fileUrl);
+  const fileUrl = sanitizeUrl(staffFileLink(payload.fileUrl, { base: SITE_BASE_URL, download: true }));
   const workspaceUrl = abs(hrefPedido(payload.orderReference), SITE_BASE_URL);
   const now = new Date().toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
   const html = `

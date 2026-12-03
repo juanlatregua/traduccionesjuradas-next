@@ -1,4 +1,4 @@
-import { del } from "@vercel/blob";
+import { delDoc } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { hasCronSecret } from "@/lib/cron-auth";
 import { caducarEntradas } from "@/lib/entrada/caducar";
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
         });
         return rows.map((e) => ({ id: e.id, files: files.filter((f) => f.sessionToken === sessionKeyOf(e.id)).map((f) => ({ id: f.id, url: f.fileUrl })) }));
       },
-      deleteBlob: (url) => del(url),
+      deleteBlob: (url) => delDoc(url),
       borrar: (id, fileIds) =>
         prisma.$transaction(async (tx) => {
           const gone = await tx.entrada.deleteMany({ where: { id, emailVerifiedAt: null, casoId: null, loteId: null } });

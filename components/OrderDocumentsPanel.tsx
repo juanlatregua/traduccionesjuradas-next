@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type OrderDocument = {
   name: string;
@@ -280,7 +281,7 @@ export default function OrderDocumentsPanel({
                 </div>
                 {doc.url && doc.url.startsWith("http") ? (
                   <a
-                    href={doc.url}
+                    href={staffFileHref(doc.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-lg border border-[#D5DAE1] px-2.5 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]"

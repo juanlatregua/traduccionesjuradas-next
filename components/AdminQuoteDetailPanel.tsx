@@ -7,6 +7,7 @@ import { PAYMENT_LABELS } from "@/lib/payment-labels";
 import { QUOTE_LOST_REASONS, QUOTE_LOST_REASON_LABELS, quoteLostReasonLabel } from "@/lib/quote-lost-reasons";
 import QuoteDocumentsViewer, { lineDocUrl } from "@/components/QuoteDocumentsViewer";
 import { notifyQuoteChanged } from "@/lib/quote-edit-hydrate";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type QuoteLine = {
   id: string;
@@ -328,7 +329,7 @@ export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
   }
 
   function downloadPdf() {
-    window.open(quote.pdfUrl || `/api/quotes/${quote.id}/preview-pdf`, "_blank");
+    window.open(staffFileHref(quote.pdfUrl) || `/api/quotes/${quote.id}/preview-pdf`, "_blank");
   }
 
   async function handleResend() {

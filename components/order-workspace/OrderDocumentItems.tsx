@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { blobDownloadUrl } from "@/lib/blob-download-url";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type Item = {
   id: string;
@@ -123,7 +124,7 @@ export default function OrderDocumentItems({ reference, items: initial }: { refe
                 />
               )}
               {it.fileUrl && (
-                <a href={it.fileUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md border border-[#D5DAE1] px-2 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]">
+                <a href={staffFileHref(it.fileUrl)} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md border border-[#D5DAE1] px-2 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]">
                   📄 Original
                 </a>
               )}
@@ -133,7 +134,7 @@ export default function OrderDocumentItems({ reference, items: initial }: { refe
                 </a>
               )}
               {it.deliveredFileUrl && (
-                <a href={it.deliveredFileUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-[#1F6B45] hover:text-[#1F6B45]">
+                <a href={staffFileHref(it.deliveredFileUrl)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-[#1F6B45] hover:text-[#1F6B45]">
                   ✓ traducción
                 </a>
               )}

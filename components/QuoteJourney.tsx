@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { upload } from "@vercel/blob/client";
+import { uploadDoc } from "@/lib/doc-upload-client";
 import QuoteDocumentsViewer from "@/components/QuoteDocumentsViewer";
 import { publicDict, type PublicDict, type PublicLang } from "@/lib/quote-public-i18n";
 import {
@@ -97,9 +97,7 @@ export default function QuoteJourney({
       const uploaded: { url: string; name: string; size: number }[] = [];
       for (const f of files) {
         const safe = f.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-        const blob = await upload(`${uploadPrefix}${Date.now()}-${safe}`, f, {
-          access: "public",
-          handleUploadUrl: "/api/documents/upload",
+        const blob = await uploadDoc(`${uploadPrefix}${Date.now()}-${safe}`, f, {
           clientPayload: JSON.stringify({ kind: "quote-completion", token }),
         });
         uploaded.push({ url: blob.url, name: f.name, size: f.size });

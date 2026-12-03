@@ -1,6 +1,6 @@
 // Proxy autorizado de los blobs PRIVADOS (paso a privado, RGPD). La ruta es el
 // pathname del blob en la tienda privada; la credencial va en el query
-// (?ref&t cliente · ?a colaborador · ?q presupuesto · sin nada, staff) y solo
+// (?ref&t cliente · ?a colaborador · ?q presupuesto · ?e&s firmado · sin nada, staff) y solo
 // abre lo que la BD ata a ese pedido o presupuesto. Ver lib/file-proxy-auth.ts.
 
 import { NextResponse } from "next/server";
@@ -21,11 +21,14 @@ function deny(status: number, error: string) {
 }
 
 export async function GET(req: Request) {
-  const ip = getClientIp(req);
-  const rl = await checkRateLimit({ key: `files:${ip}`, limit: 120, windowMs: 10 * 60 * 1000 });
-  if (!rl.ok) return deny(429, "Demasiadas peticiones. Espera unos minutos.");
-
   const reqUrl = new URL(req.url);
+  // Enlace firmado (lavori baja el sobre entero desde una IP): la firma HMAC no se
+  // puede adivinar, así que no cuenta para el tope por IP.
+  if (!reqUrl.searchParams.get("s")) {
+    const rl = await checkRateLimit({ key: `files:${getClientIp(req)}`, limit: 120, windowMs: 10 * 60 * 1000 });
+    if (!rl.ok) return deny(429, "Demasiadas peticiones. Espera unos minutos.");
+  }
+
   const privateHost = blobHostFromToken(privateBlobCred(), "private");
   const blobUrl = blobUrlFromProxyPath(reqUrl.pathname.slice(FILE_PROXY_PREFIX.length), privateHost);
   if (!blobUrl) return deny(404, "Documento no disponible.");

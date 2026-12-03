@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
+import { uploadDoc } from "@/lib/doc-upload-client";
 import { Upload, FileText, X, Loader2, CheckCircle2, AlertTriangle, Mail } from "lucide-react";
 import { expedienteT } from "@/lib/i18n/expediente";
 import { puertaT } from "@/lib/i18n/puerta";
@@ -87,9 +87,7 @@ export default function ExpedientePublicIntake({
         const safe = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
         // Carpeta PROPIA de las subidas públicas: el barrido de abandonados solo toca esta
         // (expedientes/ la comparten el builder del staff y la bandeja; 62 ficheros de presupuestos reales).
-        const blob = await upload(`expedientes-clientes/${Date.now()}-${safe}`, file, {
-          access: "public",
-          handleUploadUrl: "/api/documents/upload",
+        const blob = await uploadDoc(`expedientes-clientes/${Date.now()}-${safe}`, file, {
           // El consentimiento real, no un true fijo: sin casilla (o sin email)
           // el servidor rechaza la subida.
           clientPayload: JSON.stringify({ gdprConsent: gdpr, kind: "expediente", email: email.trim() }),

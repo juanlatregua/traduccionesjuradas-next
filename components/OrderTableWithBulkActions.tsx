@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BulkDeleteBar from "./BulkDeleteBar";
 import ConfirmPaymentButton from "./ConfirmPaymentButton";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type OrderRow = {
   reference: string;
@@ -241,7 +242,7 @@ export default function OrderTableWithBulkActions({ orders }: Props) {
                   <td className="px-4 py-3">
                     {order.latestProofUrl ? (
                       <a
-                        href={order.latestProofUrl}
+                        href={staffFileHref(order.latestProofUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex rounded-lg border border-[#D5DAE1] px-2 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]"

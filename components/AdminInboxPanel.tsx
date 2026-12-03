@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
+import { uploadDoc } from "@/lib/doc-upload-client";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 export type InboxRow = {
   id: string;
@@ -282,7 +283,7 @@ function EmailCard({
                 {row.media.map((m, i) => (
                   <li key={i}>
                     <a
-                      href={m.url}
+                      href={staffFileHref(m.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="rounded-md border border-slate-300 bg-white px-2 py-1 font-medium text-[#1F2933] hover:bg-slate-100"
@@ -457,9 +458,7 @@ function ManualWhatsAppForm({ onDone, onCancel }: { onDone: () => void; onCancel
       for (const f of files.slice(0, 20)) {
         const safeName = f.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120);
         const sha256 = await sha256Hex(f);
-        const blob = await upload(`inbox/whatsapp/manual/${Date.now()}-${safeName}`, f, {
-          access: "public",
-          handleUploadUrl: "/api/documents/upload",
+        const blob = await uploadDoc(`inbox/whatsapp/manual/${Date.now()}-${safeName}`, f, {
           clientPayload: JSON.stringify({ gdprConsent: true }),
         });
         media.push({ url: blob.url, contentType: f.type || "application/octet-stream", name: f.name, size: f.size, ...(sha256 ? { sha256 } : {}) });

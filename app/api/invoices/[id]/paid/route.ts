@@ -9,7 +9,7 @@
 // pendiente (paid:false) se borra el justificante y su blob.
 
 import { NextResponse } from "next/server";
-import { del } from "@vercel/blob";
+import { delDoc } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { getStaffRole } from "@/lib/staff-access";
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: Params) {
       );
       // Reemplazo de justificante: borra el blob anterior (best-effort).
       if (proofUrl && prevUrl && prevUrl !== proofUrl) {
-        await del(prevUrl).catch((e) => console.error("[invoice-paid] del blob anterior", e));
+        await delDoc(prevUrl).catch((e) => console.error("[invoice-paid] del blob anterior", e));
       }
       return NextResponse.json({
         ok: true,
@@ -81,7 +81,7 @@ export async function POST(req: Request, { params }: Params) {
     // Marcar pendiente: limpia cobro y justificante atómicamente; luego borra el blob.
     const updated = await setInvoicePaid(params.id, null, { url: null, key: null, name: null });
     if (prevUrl) {
-      await del(prevUrl).catch((e) => console.error("[invoice-paid] del blob", e));
+      await delDoc(prevUrl).catch((e) => console.error("[invoice-paid] del blob", e));
     }
     return NextResponse.json({
       ok: true,

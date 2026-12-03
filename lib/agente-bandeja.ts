@@ -52,6 +52,7 @@ import {
 } from "@/lib/agente-bandeja-math";
 import { abs, hrefBandeja, hrefConstructor, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
+import { quoteFileLink } from "@/lib/file-links";
 
 const SITE = "https://www.traduccionesjuradas.net";
 const ACTOR = "system:agente-bandeja";
@@ -368,7 +369,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   });
   const pdfName = `Presupuesto-${quote.quoteNumber}.pdf`;
   const pdf = (await fetchFileAsAttachment(sent.pdfUrl, pdfName)) || (await fetchFileAsAttachment(sent.pdfUrl, pdfName));
-  const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : sent.pdfUrl });
+  const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : quoteFileLink(sent.pdfUrl, quote.publicToken) });
   try {
     await replyToInboxMessage(row.graphId, { html: renderClientMessageHtml(body, { houseSignature: !isFr }), subject, attachments: pdf ? [pdf] : [] });
   } catch (err) {

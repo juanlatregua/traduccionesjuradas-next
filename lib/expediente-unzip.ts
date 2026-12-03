@@ -3,11 +3,10 @@
 // retira. Antes el ZIP se mandaba entero a Claude y quedaba ANALYSIS_FAILED
 // (Sarah Quintão, Primeira Remessa / Remessa2 / Remessa3, oct-nov 2026).
 import JSZip from "jszip";
-import { put } from "@vercel/blob";
 import { hashFileBuffer } from "@/lib/document-dedup";
 import { prisma } from "@/lib/prisma";
 import { decodeZipName, isZipDocument, usableZipEntry } from "@/lib/zip-entries";
-import { readBlob } from "@/lib/blob-store";
+import { putDoc, readBlob } from "@/lib/blob-store";
 
 export { isZipDocument };
 
@@ -47,9 +46,7 @@ export async function expandZipDocument(docId: string): Promise<{ created: numbe
   for (const e of entries) {
     const buf = await e.file.async("nodebuffer");
     const safe = e.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.\- ]+/g, "_").slice(0, 120);
-    const blob = await put(`expedientes-clientes/${Date.now()}-${safe}`, buf, {
-      access: "public",
-      addRandomSuffix: true,
+    const blob = await putDoc(`expedientes-clientes/${Date.now()}-${safe}`, buf, {
       contentType: e.mimeType,
     });
     rows.push({ fileName: e.name.slice(0, 255), fileUrl: blob.url, fileSize: buf.length, mimeType: e.mimeType, fileHash: hashFileBuffer(buf) });

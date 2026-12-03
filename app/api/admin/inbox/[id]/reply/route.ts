@@ -14,6 +14,7 @@ import { unreviewedNotice } from "@/lib/delivery-files";
 import { fetchFileAsAttachment, buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
 import { fitAttachmentsInEmail, linksForMissing } from "@/lib/attachment-fit";
 import type { MailAttachment } from "@/lib/azure-mail";
+import { clientFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 
@@ -88,7 +89,7 @@ export async function POST(req: Request, { params }: Params) {
         ]);
         const fitted = fitAttachmentsInEmail(fileAtts, invAtt ? [invAtt] : []);
         attachments = [...(fitted.filter(Boolean) as MailAttachment[]), ...(invAtt ? [invAtt] : [])];
-        emailText += linksForMissing(files, fitted);
+        emailText += linksForMissing(files.map((f) => ({ ...f, url: clientFileLink(f.url, order.reference, { download: true }) })), fitted);
       }
     }
 

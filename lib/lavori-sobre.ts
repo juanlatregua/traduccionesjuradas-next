@@ -2,7 +2,11 @@
 // URL + bytes + sha256). SOLO SERVIDOR: usa node:crypto; lib/lavori-bridge.ts
 // no puede importarlo porque lo cargan componentes cliente.
 import { createHash } from "node:crypto";
+import { fileLink, readBlob } from "@/lib/blob-store";
 import { SOBRE_MAX_DOCS, SOBRE_MAX_FILE_BYTES, SOBRE_MAX_TOTAL_BYTES, type BridgeDoc } from "@/lib/lavori-bridge";
+
+/** Blob privado → enlace firmado del proxy (14 días); blob público → la URL tal cual. */
+const lavoriDocUrl = (url: string) => fileLink(url, { kind: "signed" });
 
 /** Prepara un documento del Blob del motor para el sobre: se descarga aquí solo
  * para medirlo y firmarlo (bytes + sha256); lavori lo vuelve a descargar por URL
@@ -18,7 +22,7 @@ export async function checkDocForSobre(doc: {
   let bytes = 0;
   let head = Buffer.alloc(0);
   try {
-    const res = await fetch(doc.url, { signal: AbortSignal.timeout(180_000) });
+    const res = await readBlob(doc.url, { signal: AbortSignal.timeout(180_000) });
     if (!res.ok || !res.body) return { ok: false, error: `"${doc.name}": el documento no está disponible (${res.status})` };
     const reader = res.body.getReader();
     for (;;) {
@@ -38,7 +42,7 @@ export async function checkDocForSobre(doc: {
   if (bytes === 0) return { ok: false, error: `"${doc.name}": el documento llegó vacío` };
   return {
     ok: true,
-    doc: { nombre: doc.name, contentType: sniffContentType(head, doc.name, doc.type), url: doc.url, bytes, sha256: hash.digest("hex") },
+    doc: { nombre: doc.name, contentType: sniffContentType(head, doc.name, doc.type), url: lavoriDocUrl(doc.url), bytes, sha256: hash.digest("hex") },
   };
 }
 
@@ -61,7 +65,7 @@ export function describeDocForSobre(doc: {
     doc: {
       nombre: doc.name,
       contentType: sniffContentType(doc.buf, doc.name, doc.type),
-      url: doc.url,
+      url: lavoriDocUrl(doc.url),
       bytes: doc.buf.length,
       sha256: createHash("sha256").update(doc.buf).digest("hex"),
     },

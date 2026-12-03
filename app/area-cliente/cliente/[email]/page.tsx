@@ -14,6 +14,7 @@ import {
   getDeliveryStateLabel,
   getQuoteStatusLabel,
 } from "@/lib/i18n/area-cliente";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Cliente — zona",
@@ -134,7 +135,7 @@ export default async function IntermediaryClientView({
                         ) : (
                           <div className="flex flex-col gap-1">
                             {files.map((f, i) => (
-                              <a key={f.url} href={f.url as string} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-bleu hover:underline">
+                              <a key={f.url} href={clientFileLink(f.url as string, o.reference, { base: "" })} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-bleu hover:underline">
                                 ⬇ {f.filename || (files.length > 1 ? tc.translationN(i + 1) : tc.download1)}
                               </a>
                             ))}

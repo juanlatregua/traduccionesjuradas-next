@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { del, list } from "@vercel/blob";
+import { list } from "@vercel/blob";
+import { delDoc, privateStoreAuth } from "@/lib/blob-store";
 import { prisma } from "@/lib/prisma";
 import { hasCronSecret } from "@/lib/cron-auth";
 import { isEntradaSession, keepEntradaFiles } from "@/lib/entrada/retencion";
@@ -12,37 +13,40 @@ const ORPHAN_EXPEDIENTE_HOURS = 48;
 
 async function sweepOrphanExpedientes(): Promise<number> {
   const cutoff = Date.now() - ORPHAN_EXPEDIENTE_HOURS * 60 * 60 * 1000;
-  let cursor: string | undefined;
   let deleted = 0;
-  do {
-    // SOLO la carpeta de las subidas públicas (ExpedientePublicIntake). expedientes/ la
-    // comparten el builder del staff y la bandeja, sin fila en DocumentAnalysis.
-    const page = await list({ prefix: "expedientes-clientes/", cursor, limit: 1000 });
-    const old = page.blobs.filter((b) => new Date(b.uploadedAt).getTime() < cutoff).map((b) => b.url);
-    if (old.length) {
-      // Se conserva todo lo que esté en un análisis, un presupuesto o un pedido.
-      const [known, lines, items] = await Promise.all([
-        prisma.documentAnalysis.findMany({ where: { fileUrl: { in: old } }, select: { fileUrl: true } }),
-        prisma.quoteLine.findMany({ where: { sourceFileUrl: { in: old } }, select: { sourceFileUrl: true } }),
-        prisma.orderDocumentItem.findMany({ where: { fileUrl: { in: old } }, select: { fileUrl: true } }),
-      ]);
-      const keep = new Set<string>([
-        ...known.map((k) => k.fileUrl),
-        ...lines.map((l) => l.sourceFileUrl || ""),
-        ...items.map((i) => i.fileUrl || ""),
-      ]);
-      const orphans = old.filter((u) => !keep.has(u));
-      for (const url of orphans) {
-        try {
-          await del(url);
-          deleted++;
-        } catch {
-          // Ya no existe — seguir
+  const stores = [undefined, privateStoreAuth() ?? undefined].filter((auth, i) => i === 0 || auth);
+  for (const auth of stores) {
+    let cursor: string | undefined;
+    do {
+      // SOLO la carpeta de las subidas públicas (ExpedientePublicIntake). expedientes/ la
+      // comparten el builder del staff y la bandeja, sin fila en DocumentAnalysis.
+      const page = await list({ prefix: "expedientes-clientes/", cursor, limit: 1000, ...auth });
+      const old = page.blobs.filter((b) => new Date(b.uploadedAt).getTime() < cutoff).map((b) => b.url);
+      if (old.length) {
+        // Se conserva todo lo que esté en un análisis, un presupuesto o un pedido.
+        const [known, lines, items] = await Promise.all([
+          prisma.documentAnalysis.findMany({ where: { fileUrl: { in: old } }, select: { fileUrl: true } }),
+          prisma.quoteLine.findMany({ where: { sourceFileUrl: { in: old } }, select: { sourceFileUrl: true } }),
+          prisma.orderDocumentItem.findMany({ where: { fileUrl: { in: old } }, select: { fileUrl: true } }),
+        ]);
+        const keep = new Set<string>([
+          ...known.map((k) => k.fileUrl),
+          ...lines.map((l) => l.sourceFileUrl || ""),
+          ...items.map((i) => i.fileUrl || ""),
+        ]);
+        const orphans = old.filter((u) => !keep.has(u));
+        for (const url of orphans) {
+          try {
+            await delDoc(url);
+            deleted++;
+          } catch {
+            // Ya no existe — seguir
+          }
         }
       }
-    }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+  }
   return deleted;
 }
 
@@ -113,7 +117,7 @@ export async function GET(req: NextRequest) {
 
   for (const doc of unpaid) {
     try {
-      await del(doc.fileUrl);
+      await delDoc(doc.fileUrl);
     } catch {
       // Blob may already be gone — continue with DB cleanup
     }
@@ -142,7 +146,7 @@ export async function GET(req: NextRequest) {
 
   for (const doc of paid) {
     try {
-      await del(doc.fileUrl);
+      await delDoc(doc.fileUrl);
     } catch {
       // Blob may already be gone — still mark as deleted
     }

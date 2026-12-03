@@ -2,7 +2,7 @@ import { isPlaceholderEmailKey } from "@/lib/client-identity";
 import crypto from "crypto";
 import { resolvePaymentAccounts, transferLinesEn } from "@/lib/payment-labels";
 import { jsPDF } from "jspdf";
-import { put } from "@vercel/blob";
+import { putDoc } from "@/lib/blob-store";
 import { isBlobConfigured } from "@/lib/payment-config";
 import { drawLogo, GOLD_DARK, GREY } from "@/lib/invoice-pdf";
 import { getBrand } from "@/lib/invoice-brands";
@@ -424,9 +424,7 @@ export async function uploadFinalQuotePdf(params: {
     throw new Error("BLOB_READ_WRITE_TOKEN no configurado para guardar PDF final.");
   }
   const safeNumber = params.quoteNumber.replace(/[^a-zA-Z0-9_-]/g, "_");
-  const blob = await put(`quotes/${safeNumber}/final-${Date.now()}.pdf`, params.buffer, {
-    access: "public",
-    addRandomSuffix: true,
+  const blob = await putDoc(`quotes/${safeNumber}/final-${Date.now()}.pdf`, params.buffer, {
     contentType: "application/pdf",
   });
   return blob.url;

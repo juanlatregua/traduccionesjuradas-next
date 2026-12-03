@@ -8,6 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { uploadStaffFile, type StaffUploaded } from "@/lib/staff-upload-client";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type Collaborator = { id: string; fullName: string; companyName: string | null; nif: string | null; supplierType: string | null };
 
@@ -52,7 +53,7 @@ export default function SupplierInvoiceDrop({
           Registrada: {r.supplier || "proveedor"} {r.number ? `nº ${r.number}` : ""} · {eur(r.totalCents)}
           {r.needsReview && <span className="ml-1 text-[#7A5A10]">(pendiente de revisar)</span>}
           {r.attachmentUrl && (
-            <a href={r.attachmentUrl} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#1A2E4A] hover:underline">
+            <a href={staffFileHref(r.attachmentUrl)} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#1A2E4A] hover:underline">
               PDF
             </a>
           )}

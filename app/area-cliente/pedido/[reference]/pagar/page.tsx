@@ -8,6 +8,7 @@ import CopyField from "@/components/CopyField";
 import ShippingDataForm from "@/components/ShippingDataForm";
 import { getAc, acIntl } from "@/lib/i18n/area-cliente";
 import { PAYMENT_ACCOUNTS, type PaymentAccount } from "@/lib/payment-labels";
+import { clientFileHref } from "@/lib/blob-hosts";
 
 // Cuenta por defecto = Sabadell (BBVA en cierre): la env NEXT_PUBLIC_TRANSFER_* no
 // existe en Vercel, así que el fallback ES lo que ve el cliente.
@@ -310,9 +311,9 @@ export default function PagarPage() {
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-cream bg-card">
                     {isImageDocument(doc) ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={doc.fileUrl} alt={doc.fileName} className="h-full w-full object-cover" />
+                      <img src={clientFileHref(doc.fileUrl, reference, orderToken)} alt={doc.fileName} className="h-full w-full object-cover" />
                     ) : isPdfDocument(doc) ? (
-                      <object data={doc.fileUrl} type="application/pdf" className="h-full w-full">
+                      <object data={clientFileHref(doc.fileUrl, reference, orderToken)} type="application/pdf" className="h-full w-full">
                         <div className="flex h-full w-full items-center justify-center text-[10px] text-graphite">PDF</div>
                       </object>
                     ) : (
@@ -327,7 +328,7 @@ export default function PagarPage() {
                       </p>
                     )}
                     <a
-                      href={doc.fileUrl}
+                      href={clientFileHref(doc.fileUrl, reference, orderToken)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex text-[11px] font-semibold text-bleu hover:underline"

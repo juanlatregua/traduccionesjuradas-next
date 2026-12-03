@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import DraftGeneratorButton from "./DraftGeneratorButton";
 import SourceDocumentUpload from "./SourceDocumentUpload";
+import { staffFileHref } from "@/lib/blob-hosts";
 
 type TranslationSection = {
   tipo: string;
@@ -281,7 +282,7 @@ export default function WorkspaceEditor({
                 <li key={`${doc.name}-${idx}`} className="flex items-center justify-between rounded-xl border border-[#D5DAE1] bg-[#F6F7F9] p-3">
                   <span className="text-sm text-[#1F2933]">{doc.name}</span>
                   {doc.url && (
-                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#D5DAE1] px-3 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]">Descargar</a>
+                    <a href={staffFileHref(doc.url)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#D5DAE1] px-3 py-1 text-xs font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9]">Descargar</a>
                   )}
                 </li>
               ))}
@@ -374,7 +375,7 @@ export default function WorkspaceEditor({
                 </span>
               )}
               <a
-                href={collaboratorDelivery.fileUrl}
+                href={staffFileHref(collaboratorDelivery.fileUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ml-3 font-semibold underline"
@@ -390,7 +391,7 @@ export default function WorkspaceEditor({
                 <p className="text-sm text-[#1F2933]">Archivo Word: <strong>{collaboratorDelivery?.filename}</strong></p>
                 <p className="mt-2 text-xs text-[#52606D]">Los archivos Word no se pueden previsualizar. Descarga para revisar.</p>
                 <a
-                  href={docUrl}
+                  href={staffFileHref(docUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-4 inline-block rounded-lg bg-[#1A2E4A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#243F66]"
@@ -401,13 +402,13 @@ export default function WorkspaceEditor({
             ) : isImage ? (
               // eslint-disable-next-line @next/next/no-img-element -- admin viewer for client-uploaded images, not LCP-sensitive
               <img
-                src={docUrl}
+                src={staffFileHref(docUrl)}
                 alt={collaboratorDelivery ? "Entrega colaborador" : "Documento original"}
                 className="w-full rounded-xl border border-[#D5DAE1]"
               />
             ) : (
               <iframe
-                src={docUrl}
+                src={staffFileHref(docUrl)}
                 className="w-full rounded-xl border border-[#D5DAE1]"
                 style={{ minHeight: "800px", height: "calc(100vh - 280px)" }}
                 title={collaboratorDelivery ? "Entrega colaborador" : "Documento original"}
@@ -430,7 +431,7 @@ export default function WorkspaceEditor({
                 <div key={`${doc.name}-${idx}`} className="flex items-center justify-between text-xs text-[#52606D]">
                   <span>{doc.name}</span>
                   {doc.url && (
-                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">Abrir</a>
+                    <a href={staffFileHref(doc.url)} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">Abrir</a>
                   )}
                 </div>
               ))}
@@ -444,7 +445,7 @@ export default function WorkspaceEditor({
                 <div key={`${doc.name}-${idx}`} className="flex items-center justify-between text-xs text-[#52606D]">
                   <span>{doc.name}</span>
                   {doc.url && (
-                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">Abrir</a>
+                    <a href={staffFileHref(doc.url)} target="_blank" rel="noopener noreferrer" className="text-[#1A2E4A] hover:underline">Abrir</a>
                   )}
                 </div>
               ))}

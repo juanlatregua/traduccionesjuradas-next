@@ -16,6 +16,7 @@ import {
 import OrderClientPanel from "@/components/OrderClientPanel";
 import AutoRefresh from "@/components/AutoRefresh";
 import { getWorkflowState } from "@/lib/workflow";
+import { clientFileLink } from "@/lib/file-links";
 
 export const metadata: Metadata = {
   title: "Estado de pedido",
@@ -200,7 +201,7 @@ export default async function PedidoPage({ params }: PedidoPageProps) {
                   · {doc.fileName}
                 </p>
                 <a
-                  href={doc.fileUrl}
+                  href={clientFileLink(doc.fileUrl, order.reference, { base: "" })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-1 inline-flex text-xs font-semibold text-bleu hover:underline"
@@ -235,7 +236,7 @@ export default async function PedidoPage({ params }: PedidoPageProps) {
                   </p>
                   {fileUrl && (
                     <a
-                      href={fileUrl}
+                      href={clientFileLink(fileUrl, order.reference, { base: "" })}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex text-xs font-semibold text-bleu hover:underline"
@@ -316,7 +317,7 @@ export default async function PedidoPage({ params }: PedidoPageProps) {
               {list.map((f, i) => (
                 <a
                   key={f.url}
-                  href={f.url as string}
+                  href={clientFileLink(f.url as string, order.reference, { base: "" })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex rounded-2xl bg-bleu px-4 py-2 text-sm font-semibold text-white hover:bg-bleu-dark"

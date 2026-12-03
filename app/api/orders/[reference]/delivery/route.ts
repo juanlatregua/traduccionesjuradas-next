@@ -29,6 +29,7 @@ import { isOrderSecured } from "@/lib/credit-terms";
 import { getWorkflowState } from "@/lib/workflow";
 import { requireStaffAccess } from "@/lib/staff-auth";
 import { prisma } from "@/lib/prisma";
+import { clientFileLink } from "@/lib/file-links";
 
 export const runtime = "nodejs";
 
@@ -496,7 +497,7 @@ export async function POST(req: Request, { params }: Params) {
         );
         const transAttachments = fileAttachments.filter(Boolean) as NonNullable<(typeof fileAttachments)[number]>[];
         const attachments = [...transAttachments, ...(invAttach ? [invAttach] : [])];
-        const fallbackLinks = deliveryFiles.filter((_, i) => !fileAttachments[i]).map((f) => ({ url: f.url, name: f.filename }));
+        const fallbackLinks = deliveryFiles.filter((_, i) => !fileAttachments[i]).map((f) => ({ url: clientFileLink(f.url, order.reference, { download: true }), name: f.filename }));
         await sendEmailWithRetry(() =>
           sendTranslationReadyEmail({
             toEmail: order.clientEmail,
