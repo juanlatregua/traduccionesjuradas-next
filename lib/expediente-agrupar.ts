@@ -74,11 +74,17 @@ export function buildGroupingMapping(
     const ofDocument = d.duplicateOf.documentId ?? (d.duplicateOf.parts[0] ? docOfPart(d.duplicateOf.parts[0]) : null);
     return { parts: map(d.parts), ofDocument, reasonEs: ofDocument ? `Duplicado de «${labelOf(ofDocument)}»` : "Página repetida" };
   });
+  const claimed = new Set(analyses.filter((a) => files.some((o) => o.state === "ok" && o.url === a.fileUrl)).map((a) => a.id));
   for (const f of files) {
-    if (f.state !== "duplicate" || !f.url || !f.sha256) continue;
-    const id = idByUrl.get(f.url);
+    if (f.state !== "duplicate" || !f.sha256) continue;
     const original = files.find((o) => o.state === "ok" && o.sha256 === f.sha256 && o.position != null);
-    if (!id || !original) continue;
+    if (!original) continue;
+    const originalId = original.url ? idByUrl.get(original.url) : undefined;
+    // A copy never points at its original's analysis: if its url collides (or is missing) look for its own by file name.
+    let id = f.url ? idByUrl.get(f.url) : undefined;
+    if (!id || id === originalId) id = analyses.find((a) => a.fileName === f.name && a.id !== originalId && !claimed.has(a.id))?.id;
+    if (!id || id === originalId) continue;
+    claimed.add(id);
     const ofDocument = docOfPart({ fileIndex: original.position!, page: 1 });
     const pages = Math.max(1, analyses.find((a) => a.id === id)?.pageCount || 1);
     duplicates.push({ parts: [{ analysisId: id, pageStart: 1, pageEnd: pages }], ofDocument, reasonEs: `Copia exacta de «${original.name}»` });

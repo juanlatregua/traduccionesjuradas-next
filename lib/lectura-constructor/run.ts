@@ -47,13 +47,26 @@ export function fingerprintOf(refs: readonly SourceRef[], targetLang: string | n
 
 const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
-function filesOfBatch(reading: Extract<Reading, { batch: unknown }>, inputs: { ref: SourceRef; sha256: string }[]): FileRow[] {
-  const urlOf = (name: string, sha256: string) =>
-    inputs.find((i) => i.sha256 === sha256)?.ref.url ?? inputs.find((i) => name.startsWith(i.ref.name))?.ref.url ?? null;
+export function filesOfBatch(reading: Extract<Reading, { batch: unknown }>, inputs: { ref: SourceRef; sha256: string }[]): FileRow[] {
   const { batch } = reading;
+  // Each input is handed out once: exact copies share a sha256 but keep their own url.
+  const used = new Set<number>();
+  const urlOf = (name: string, sha256: string) => {
+    const free = (pred: (i: { ref: SourceRef; sha256: string }) => boolean) => inputs.findIndex((i, k) => !used.has(k) && i.sha256 === sha256 && pred(i));
+    let k = free((i) => i.ref.name === name);
+    if (k < 0) k = free((i) => name.startsWith(i.ref.name));
+    if (k < 0) k = free(() => true);
+    if (k >= 0) {
+      used.add(k);
+      return inputs[k].ref.url;
+    }
+    return inputs.find((i) => name.startsWith(i.ref.name) && !used.has(inputs.indexOf(i)))?.ref.url ?? null;
+  };
+  const files = batch.files.map((f): FileRow => ({ position: f.index, name: f.name, url: urlOf(f.name, f.sha256), sha256: f.sha256, pageCount: f.pageCount, state: "ok", reasonEs: null }));
+  const dups = batch.duplicateFiles.map((d): FileRow => ({ position: null, name: d.name, url: urlOf(d.name, d.sha256), sha256: d.sha256, pageCount: null, state: "duplicate", reasonEs: `copia exacta del archivo ${d.exactDuplicateOf}` }));
   return [
-    ...batch.files.map((f): FileRow => ({ position: f.index, name: f.name, url: urlOf(f.name, f.sha256), sha256: f.sha256, pageCount: f.pageCount, state: "ok", reasonEs: null })),
-    ...batch.duplicateFiles.map((d): FileRow => ({ position: null, name: d.name, url: urlOf(d.name, d.sha256), sha256: d.sha256, pageCount: null, state: "duplicate", reasonEs: `copia exacta del archivo ${d.exactDuplicateOf}` })),
+    ...files,
+    ...dups,
     ...batch.skipped.map((s): FileRow => ({ position: null, name: s.name, url: inputs.find((i) => i.ref.name === s.name)?.ref.url ?? null, sha256: null, pageCount: null, state: "skipped", reasonEs: s.reasonEs })),
   ];
 }
