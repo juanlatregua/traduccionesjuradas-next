@@ -103,11 +103,11 @@ test("DE>ES: solo la lista de Morton; nunca por palabra", () => {
 
 test("precio al cliente: autoClientPriceFromCost (suelo 40 €) o tarifa aprobada, nunca bajo la regla", () => {
   const [l] = closedQuoteLines([3500]);
-  assert.equal(l.clientCents, 4600);
+  assert.equal(l.clientCents, 4700); // 35 / 0,75 = 46,67 → 47 € al euro (antes 35 × 1,30 = 45,50 → 46)
   const [t] = closedQuoteLines([3500], [6000]);
   assert.equal(t.clientCents, 6000, "manda la tarifa aprobada");
   const [baja] = closedQuoteLines([3500], [3000]);
-  assert.equal(baja.clientCents, 4600, "una tarifa por debajo del mínimo no baja el precio");
+  assert.equal(baja.clientCents, 4700, "una tarifa por debajo del mínimo no baja el precio");
   const [de] = closedQuoteLines([1500]);
   assert.equal(de.clientCents, 4000);
 });

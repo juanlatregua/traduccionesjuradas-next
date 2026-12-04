@@ -179,9 +179,9 @@ test("suggest: regla única de sugerencia desde coste", () => {
   assert.equal(suggestClientPrice(ext(0), F), null); // 0 ajeno = sin informar
   assert.deepEqual(suggestClientPrice(ext(1000), F), { kind: "suggestion", suggestedCents: 4000, bound: "floor" });
   assert.equal(suggestClientPrice(ext(3000), F)!.suggestedCents, 4000); // 39 € < suelo
-  assert.equal(suggestClientPrice(ext(5000), F)!.suggestedCents, 6500);
-  assert.equal(suggestClientPrice(ext(15000), F)!.suggestedCents, 18750);
-  assert.equal(suggestClientPrice(ext(20000), F)!.suggestedCents, 24000);
+  assert.equal(suggestClientPrice(ext(5000), F)!.suggestedCents, 6667); // 50 / 0,75 = 66,666 → 66,67 (antes ×1,30 = 65)
+  assert.equal(suggestClientPrice(ext(15000), F)!.suggestedCents, 20000); // 150 / 0,75 = 200 (antes ×1,25 = 187,50)
+  assert.equal(suggestClientPrice(ext(20000), F)!.suggestedCents, 26667); // 200 / 0,75 = 266,666 → 266,67 (antes ×1,20 = 240)
   assert.equal(suggestClientPrice(ext(2000), { floorCents: 0 })!.suggestedCents, 3000); // +10 € manda
   assert.equal(suggestClientPrice(ext(1000), { floorCents: 0 })!.bound, "markupCap"); // 16 € tope ×1,6
   assert.equal(suggestClientPrice(OWN_WORK, { floorCents: 0 })!.suggestedCents, 0);

@@ -124,7 +124,6 @@ test("paridad estimate ↔ computeBase (no francés)", () => {
 });
 
 test("paridad suggest ↔ autoClientPriceCentsFromCost", () => {
-  let halfCent = 0;
   for (const floor of [0, 4000]) for (let cost = 0; cost <= 100000; cost++) {
     const old = autoClientPriceCentsFromCost(cost, floor);
     const sug = suggestClientPrice(costFromStoredBase(cost), { floorCents: floor });
@@ -133,16 +132,12 @@ test("paridad suggest ↔ autoClientPriceCentsFromCost", () => {
       assert.ok(sug === null && old === floor);
       continue;
     }
-    const nw = sug!.suggestedCents;
-    if (old === nw) continue;
-    // DOCUMENTED rounding: cost × 1,30/1,25/1,20 is an exact half cent; old round2 in euros loses it to float error.
-    const band = cost < 10000 ? 130 : cost < 19000 ? 125 : 120;
-    assert.ok(nw - old === 1 && (cost * band) % 100 === 50, `coste ${cost} suelo ${floor}: ${old} vs ${nw}`);
-    halfCent++;
+    // Since 4-dic-2026 ⌈coste/0,75⌉ beats every band (×1,30/1,25/1,20), so the old half-cent drift is gone: exact parity.
+    assert.equal(sug!.suggestedCents, old, `coste ${cost} suelo ${floor}`);
   }
-  assert.ok(halfCent > 0);
-  assert.equal(autoClientPriceCentsFromCost(3355, 0), 4361); // 43,615 €
-  assert.equal(suggestClientPrice(costFromStoredBase(3355), { floorCents: 0 })!.suggestedCents, 4362);
+  // 33,55 / 0,75 = 44,7333 → 44,74 (al alza); antes 33,55 × 1,30 = 43,615
+  assert.equal(autoClientPriceCentsFromCost(3355, 0), 4474);
+  assert.equal(suggestClientPrice(costFromStoredBase(3355), { floorCents: 0 })!.suggestedCents, 4474);
 });
 
 test("paridad supplier ↔ channelPriceToBaseCents / baseToChannelPriceCents (0–3000 €)", () => {

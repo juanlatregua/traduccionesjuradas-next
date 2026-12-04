@@ -35,21 +35,22 @@ test("Daniela 62 € payable, 2 docs 100/75 pal: base 5849, Σcost exacto y suel
   const sumCost = lines.reduce((a, l) => a + l.costCents, 0);
   assert.equal(sumCost, base, "la suma de costes tiene que ser EXACTA (el último absorbe el redondeo)");
   for (const l of lines) assert.ok(l.clientCents >= DOC_FLOOR_CENTS, "nunca por debajo del suelo de 40 €");
-  // Reparto proporcional a palabras (100/175 y 75/175). Regla única (9-oct): 33,42 € × 1,30 = 43,45
-  // → 44 € (base entera, 7-nov); 25,07 € → 35,07 (mín. +10 €) < suelo 40 €.
+  // Reparto proporcional a palabras (100/175 y 75/175). Regla única (4-dic): 33,42 € / 0,75 = 44,56
+  // → 45 € (base entera; antes ×1,30 = 43,45 → 44); 25,07 € → 35,07 (mín. +10 €) < suelo 40 €.
   assert.deepEqual(lines.map((l) => l.costCents), [3342, 2507]);
-  assert.deepEqual(lines.map((l) => l.clientCents), [4400, 4000]);
+  assert.deepEqual(lines.map((l) => l.clientCents), [4500, 4000]);
 });
 
 test("directo: la tarifa aprobada manda (baja al euro) y la regla solo es suelo — Daniela 00352", () => {
-  // Daniela 35 € líquido → base 3302; tarifa aprobada 45 €: sale 45, no 44 (coste + 10 € al euro).
-  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 4500 }]).map((l) => l.clientCents), [4500]);
+  // Daniela 35 € líquido → base 3302; regla (4-dic) 33,02 / 0,75 = 44,03 → 45 € (antes coste + 10 € → 44).
+  // Tarifa aprobada 48 € por encima de la regla: sale 48, no 45.
+  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 4800 }]).map((l) => l.clientCents), [4800]);
   // Tarifa con céntimos: baja al euro.
-  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 4545 }]).map((l) => l.clientCents), [4500]);
+  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 4845 }]).map((l) => l.clientCents), [4800]);
   // Tarifa por debajo de la regla: manda la regla (nunca perder).
-  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 3500 }]).map((l) => l.clientCents), [4400]);
+  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: 3500 }]).map((l) => l.clientCents), [4500]);
   // Sin tarifa: la regla.
-  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: null }]).map((l) => l.clientCents), [4400]);
+  assert.deepEqual(directQuoteLines(3302, [{ words: 120, tariffCents: null }]).map((l) => l.clientCents), [4500]);
 });
 
 test("Morton 10 € base, 1 doc: suelo de 40 € manda", () => {
@@ -60,11 +61,11 @@ test("Morton 10 € base, 1 doc: suelo de 40 € manda", () => {
   assert.equal(lines[0].clientCents, 4000);
 });
 
-test("Lourdes 140 € base, 1 doc: regla única (25 % al ser coste 100-190) por encima del suelo", () => {
+test("Lourdes 140 € base, 1 doc: regla única (25 % sobre la venta) por encima del suelo", () => {
   const base = channelPriceToBaseCents(14000, "base");
   const lines = directQuoteLines(base, [{ words: 900 }]);
   assert.equal(lines[0].costCents, 14000);
-  assert.equal(lines[0].clientCents, 17500);
+  assert.equal(lines[0].clientCents, 18700); // 140 / 0,75 = 186,67 → 187 € (antes ×1,25 = 175)
 });
 
 test("sin palabras en algún documento, reparto a partes iguales", () => {
@@ -108,12 +109,12 @@ test("el precio del motor manda salvo que el margen no dé", async () => {
   const { clientCentsWithMotorPrice } = await import("../../lib/lavori-directo-math.ts");
   // Motor 120 €, coste real 50 € → se respeta el motor (margen de sobra).
   assert.equal(clientCentsWithMotorPrice(12000, 5000), 12000);
-  // Motor 55 €, coste 50 € → margen insuficiente: sube a la regla única (65 €).
-  assert.equal(clientCentsWithMotorPrice(5500, 5000), 6500);
+  // Motor 55 €, coste 50 € → margen insuficiente: sube a la regla única (50 / 0,75 = 66,67 → 67 €; antes ×1,30 = 65).
+  assert.equal(clientCentsWithMotorPrice(5500, 5000), 6700);
   // Motor por debajo del suelo de 40 €/doc con coste pequeño → suelo.
   assert.equal(clientCentsWithMotorPrice(2500, 1000), 4000);
   // Sin precio del motor → regla pura.
-  assert.equal(clientCentsWithMotorPrice(0, 10000), 12500);
+  assert.equal(clientCentsWithMotorPrice(0, 10000), 13400); // 100 / 0,75 = 133,34 → 134 € (antes ×1,25 = 125)
 });
 
 test("tarifa por página publicada: el precio manda, no se sube por margen", async () => {

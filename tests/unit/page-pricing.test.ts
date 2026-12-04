@@ -13,7 +13,6 @@ import {
   pairApostilles,
   PAGE_TARIFF_MARK,
 } from "../../lib/pricing-engine/page-pricing.ts";
-import { clientPriceFromCost } from "../../lib/quote-math.ts";
 import { evaluateLinesMargin } from "../../lib/learned-rates-math.ts";
 import { isFrenchPair } from "../../lib/workflow.ts";
 import { buildSolicitudPayload, LAVORI_CANDIDATES } from "../../lib/lavori-bridge.ts";
@@ -217,7 +216,8 @@ test("otros idiomas (en) no cambian: por palabra con su suelo", () => {
 test("clientBaseFromQuote: DE sin pagePricing aplica el margen; FR por página = 30", () => {
   const q = calculatePrice(analysis({ source: "de", country: "DE", pages: 1 }));
   assert.equal(q.pagePricing ?? null, null);
-  assert.equal(clientBaseFromQuote(q, "de"), clientPriceFromCost(q.basePrice, "de"));
+  assert.equal(q.basePrice, 50);
+  assert.equal(clientBaseFromQuote(q, "de"), 66.67); // 50 / 0,75 = 66,67 (antes ×1,30 = 65 = clientPriceFromCost)
   const fr = calculatePrice(analysis({ pages: 1 }));
   assert.equal(clientBaseFromQuote(fr, "fr"), 30);
   assert.equal(clientUrgentFromQuote(fr, "fr"), 42);
