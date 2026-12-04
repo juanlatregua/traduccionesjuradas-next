@@ -76,6 +76,82 @@ export function priceDocWithRate(
   return { clientCents: client, costCents: rate.costCents };
 }
 
+export function normalizeDocType(raw: string | null | undefined) {
+  const t = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
+  return t || "other";
+}
+
+export function rateKeyLabel(k: { lang: string; direction: string; docType: string; apostille: boolean; unit?: string }) {
+  const par = k.direction === "to_es" ? `${k.lang.toUpperCase()}>ES` : `ES>${k.lang.toUpperCase()}`;
+  return `${par} · ${k.docType}${k.apostille ? " +apostilla" : ""}${k.unit ? ` · por ${k.unit === "doc" ? "documento" : "1000 palabras"}` : ""}`;
+}
+
+export type TarifaAprobada = {
+  status: string;
+  unit: string;
+  costCents: number;
+  clientCents: number | null;
+  wordsRef: number | null;
+  docType: string;
+  apostille: boolean;
+  miembroId: string | null;
+  miembroNombre: string | null;
+  plazoDias: number | null;
+};
+export type ClaveTarifa = { lang: string; direction: "to_es" | "from_es"; docType: string; apostille: boolean; words: number | null; pages: number | null };
+
+/** Tarifa APPROVED aplicable: clave exacta (con su tamaño), o comodín «any» por palabra para documentos largos. */
+export function elegirTarifa<R extends TarifaAprobada>(doc: { words: number | null; pages: number | null }, exact: R | null, any: R | null): R | null {
+  if (exact?.status === "APPROVED") {
+    if (exact.unit === "doc" && !fitsDocSize(doc.words, exact.wordsRef)) return null;
+    if (exact.unit === "kword" && !doc.words) return null;
+    return exact;
+  }
+  if (unitFor(doc.words, doc.pages) === "kword" && any?.status === "APPROVED" && any.unit === "kword") return any;
+  return null;
+}
+
+export type PrecioTarifa<R extends TarifaAprobada = TarifaAprobada> = { ok: true; rate: R; clientCents: number; costCents: number } | { ok: false; reason: string };
+
+/** Precio de UN documento con el tarifario: venta/coste de la tarifa o el motivo de ir a mano. «Nunca puedo perder»: bajo el suelo de margen, a mano. */
+export function precioDeTarifa<R extends TarifaAprobada>(key: ClaveTarifa, rate: R | null): PrecioTarifa<R> {
+  if (isBlindPriceLang(key.lang)) return { ok: false, reason: `idioma sin precio automático (${key.lang}): cotiza el jurado a ciegas` };
+  if (!rate) return { ok: false, reason: `sin tarifa aprobada para ${rateKeyLabel(key)}${key.words ? ` (${key.words} pal.)` : ""}` };
+  const p = priceDocWithRate(rate, key.words);
+  const margen = p.clientCents - p.costCents;
+  const margenPct = p.costCents > 0 ? (margen / p.costCents) * 100 : 0;
+  if (margen <= 0 || margenPct < MIN_AUTO_MARGIN_PCT) {
+    return {
+      ok: false,
+      reason: `margen insuficiente en ${rateKeyLabel(key)}: cliente ${(p.clientCents / 100).toFixed(2)} € − coste ${(p.costCents / 100).toFixed(2)} € = ${(margen / 100).toFixed(2)} € (${margenPct.toFixed(0)} %, mínimo ${MIN_AUTO_MARGIN_PCT} %)`,
+    };
+  }
+  return { ok: true, rate, ...p };
+}
+
+export type CierreTarifario =
+  | { ok: true; miembroId: string | null; miembroNombre: string | null; deliveryTerm: string; subtotalCents: number; costTotalCents: number; marginPct: number }
+  | { ok: false; reason: string };
+
+/** Un presupuesto del tarifario: un solo jurado, tope automático, plazo del jurado y margen real sobre coste. */
+export function cierreTarifario(priced: { rate: Pick<TarifaAprobada, "miembroId" | "miembroNombre" | "plazoDias">; clientCents: number; costCents: number }[]): CierreTarifario {
+  const miembros = Array.from(new Set(priced.map((p) => p.rate.miembroId).filter(Boolean))) as string[];
+  if (miembros.length > 1) return { ok: false, reason: "tarifas de jurados distintos en el mismo expediente" };
+  const subtotalCents = priced.reduce((a, p) => a + p.clientCents, 0);
+  if (subtotalCents > AUTO_QUOTE_MAX_CENTS) return { ok: false, reason: `importe ${(subtotalCents / 100).toFixed(2)} € por encima del tope automático` };
+  const costTotalCents = priced.reduce((a, p) => a + p.costCents, 0);
+  const plazo = Math.max(0, ...priced.map((p) => p.rate.plazoDias || 0));
+  return {
+    ok: true,
+    miembroId: miembros[0] ?? null,
+    miembroNombre: priced.find((p) => p.rate.miembroNombre)?.rate.miembroNombre ?? null,
+    deliveryTerm: plazo > 0 ? `${plazo}-${plazo + 1} días hábiles` : "3-4 días hábiles",
+    subtotalCents,
+    costTotalCents,
+    marginPct: costTotalCents > 0 ? Math.round(((subtotalCents - costTotalCents) / costTotalCents) * 100) : 0,
+  };
+}
+
 /** Margen en % sobre el coste. 0 si no hay coste (una tarifa sin coste real no tarifica sola). */
 export function marginPctOf(clientCents: number, costCents: number) {
   return costCents > 0 ? ((clientCents - costCents) / costCents) * 100 : 0;

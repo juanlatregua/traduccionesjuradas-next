@@ -3,11 +3,12 @@ import { startReading } from "@/lib/lectura-constructor/run.ts";
 import { lecturaStore, startDeps } from "@/lib/lectura-constructor/server.ts";
 import type { QuotePayload } from "@/lib/lectura-constructor/lines.ts";
 import type { SendDecisionLike } from "@/lib/agente-bandeja-math";
-import type { Borrador, Lectura, PresupuestarDeps } from "./presupuestar.ts";
+import type { Borrador, Lectura, PresupuestarDeps, Tarifario } from "./presupuestar.ts";
 
 export type BorradorDelPar = Borrador & { decision: SendDecisionLike };
 
-/** Único alta de borrador fr>es desde una lectura: candado del hilo (caso|par) + 1 vivo por caso y par, como app/api/quotes. */
+/** Único alta de borrador desde una lectura: candado del hilo (caso|par) + 1 vivo por caso y par, como app/api/quotes.
+ * fr>es con la tarifa de Juan; el resto solo con el tarifario aprendido (jurado, plazo y margen de autoQuoteFromPuertaSession). */
 export async function borradorDelPar(o: {
   casoId: string | null;
   payload: QuotePayload;
@@ -16,9 +17,16 @@ export async function borradorDelPar(o: {
   locale: "es" | "fr" | "en";
   autoPricedBy: string;
   adminCreatedBy: string;
+  tarifario?: Tarifario | null;
 }): Promise<BorradorDelPar | { error: string } | { skip: string }> {
-  if (o.payload.sourceLang !== "fr" || o.payload.targetLang !== "es") return { error: `${o.payload.sourceLang}>${o.payload.targetLang}: solo fr>es tiene tarifa en el código` };
-  const { createAutoQuote } = await import("@/lib/learned-rates");
+  const frEs = o.payload.sourceLang === "fr" && o.payload.targetLang === "es";
+  const t = frEs ? null : o.tarifario;
+  if (!frEs && !t) return { error: `${o.payload.sourceLang}>${o.payload.targetLang}: sin tarifa aprobada en todas las líneas` };
+  const { createAutoQuote, miembroDisponible } = await import("@/lib/learned-rates");
+  if (t) {
+    const disp = await miembroDisponible(o.payload.sourceLang === "es" ? o.payload.targetLang : o.payload.sourceLang, t);
+    if (!disp.ok) return { error: disp.reason };
+  }
   const { FR_DELIVERY_TERM, FR_TRANSLATOR } = await import("@/lib/agente-bandeja-math");
   const { evaluateCapped } = await import("@/lib/quote-fr");
   const { presupuestoVivoDelCaso } = await import("@/lib/caso/hilo-db");
@@ -36,15 +44,15 @@ export async function borradorDelPar(o: {
         description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0),
         sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, pageEnd: l.pageEnd, docKind: l.docKind,
       })),
-      deliveryTerm: FR_DELIVERY_TERM,
+      deliveryTerm: t ? t.deliveryTerm : FR_DELIVERY_TERM,
       sourceLang: o.payload.sourceLang,
       targetLang: o.payload.targetLang,
-      marginPct: 0,
+      marginPct: t ? t.marginPct : 0,
       autoPricedBy: o.autoPricedBy,
       adminCreatedBy: o.adminCreatedBy,
-      channelPriceSource: "fr-tarifa",
-      miembro: { id: null, nombre: null },
-      translator: FR_TRANSLATOR,
+      channelPriceSource: t ? "learned-rate" : "fr-tarifa",
+      miembro: t ? { id: t.miembroId, nombre: t.miembroNombre } : { id: null, nombre: null },
+      ...(t ? {} : { translator: FR_TRANSLATOR }),
       expedienteRef: o.expedienteRef,
       contacto: o.contacto,
       locale: o.locale,
@@ -52,7 +60,7 @@ export async function borradorDelPar(o: {
       casoId: o.casoId,
     });
     if (!q.ok) return { error: q.reason };
-    const ev = await evaluateCapped(q.quoteId, true);
+    const ev = await evaluateCapped(q.quoteId, !t);
     if (!ev.quote) return { error: "presupuesto no disponible tras crearlo" };
     return { quoteId: q.quoteId, quoteNumber: ev.quote.quoteNumber, netEur: ev.netEur, totalEur: ev.totalEur, decision: ev.decision };
   }, { timeout: 30_000, maxWait: 5_000 });
@@ -80,8 +88,12 @@ export const presupuestarDeps: PresupuestarDeps = {
     if (lectura.lote.quoteId) return { ok: false, motivo: "el lote ya tiene presupuesto" };
     return { ok: true, lectura };
   },
-  borrador: (input, payload) =>
-    borradorDelPar({ casoId: input.casoId, payload, expedienteRef: input.expedienteRef, contacto: input.contacto, locale: input.locale, autoPricedBy: input.origen, adminCreatedBy: ACTOR }),
+  borrador: (input, payload, tarifario) =>
+    borradorDelPar({ casoId: input.casoId, payload, expedienteRef: input.expedienteRef, contacto: input.contacto, locale: input.locale, autoPricedBy: input.origen, adminCreatedBy: ACTOR, tarifario }),
+  tarifa: async (clave) => {
+    const { findApprovedRate } = await import("@/lib/learned-rates");
+    return findApprovedRate(clave);
+  },
   enlazar: (lectura, b, payload) => enlazarLote(lectura, ACTOR, payload, b.quoteId),
   aviso: async (texto) => {
     const { sendStaffAlertSMS } = await import("@/lib/sms");

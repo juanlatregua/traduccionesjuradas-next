@@ -3,6 +3,7 @@ import { VAT_GENERAL_21, vatFields } from "../dinero/vat.ts";
 import { quoteTotals, type QuoteTotals } from "../dinero/totals.ts";
 import { OWN_WORK, UNKNOWN_COST, costFromStoredBase, type SupplierCost } from "../dinero/supplier.ts";
 import { canIssue } from "../dinero/margin.ts";
+import { minSaleCents } from "../dinero/suggest.ts";
 import { formatEuros } from "../dinero/format.ts";
 import { priceFrToEs, type FrPrice } from "../dinero/tariff-fr.ts";
 import { apostilleCount, labelOf, type WorkingDocument } from "./documents.ts";
@@ -13,7 +14,7 @@ export type DraftLine = {
   documentId: string;
   description: string;
   unitPriceCents: Cents;
-  priceSource: "fr_tariff" | "manual";
+  priceSource: "fr_tariff" | "learned_rate" | "manual";
   tariffCents: Cents | null;
   tariffWhy: string[];
   cost: SupplierCost;
@@ -69,10 +70,13 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
   }
 }
 
+/** Precio de un documento no fr>es fuera de lib/dinero (tarifario aprendido): venta y coste del jurado, o por qué va a mano. */
+export type LearnedPrice = { kind: "priced"; cents: Cents; costCents: Cents; why: string[] } | { kind: "noTariff"; reason: string };
+
 export const REGULARIZATION_LABEL = " (regularización 2026)";
 
 /** Included documents → quote lines. Amounts only from lib/dinero; a person confirms every line before it exists. */
-export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean; contractBand?: boolean } = {}): LinesResult {
+export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean; contractBand?: boolean; learned?: (doc: WorkingDocument) => LearnedPrice } = {}): LinesResult {
   const included = documents.filter((d) => d.included).sort((a, b) => a.position - b.position);
   const blockers: LineIssue[] = [];
   const warnings: LineIssue[] = [];
@@ -88,19 +92,28 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
 
   for (const d of included) {
     const label = labelOf(d);
-    const tariff = tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true);
+    const learned = d.manualPriceCents === null && opts.learned && !isFrEs(d.sourceLang, target) ? opts.learned(d) : null;
+    const tariff = learned ?? tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true);
     const tariffCents = tariff?.kind === "priced" ? tariff.cents : null;
     const tariffWhy = tariff?.kind === "priced" ? tariff.why : tariff ? [tariff.reason] : [];
     const unit = d.manualPriceCents ?? tariffCents;
     if (unit === null) {
-      blockers.push({ documentId: d.id, label, detail: tariff ? `sin tarifa francesa (${tariffWhy[0]}): pon el precio a mano` : "sin tarifa automática: pon el precio a mano" });
+      blockers.push({ documentId: d.id, label, detail: learned ? `sin tarifa aprendida (${tariffWhy[0]}): a mano` : tariff ? `sin tarifa francesa (${tariffWhy[0]}): pon el precio a mano` : "sin tarifa automática: pon el precio a mano" });
       continue;
     }
     if (unit <= 0) {
       blockers.push({ documentId: d.id, label, detail: "precio 0: no se presupuesta gratis" });
       continue;
     }
-    const cost = isFrEs(d.sourceLang, target) && d.manualCostCents === null ? OWN_WORK : d.manualCostCents === null ? UNKNOWN_COST : costFromStoredBase(d.manualCostCents);
+    const cost =
+      learned?.kind === "priced" ? costFromStoredBase(learned.costCents)
+      : isFrEs(d.sourceLang, target) && d.manualCostCents === null ? OWN_WORK
+      : d.manualCostCents === null ? UNKNOWN_COST
+      : costFromStoredBase(d.manualCostCents);
+    if (learned?.kind === "priced" && unit < minSaleCents(learned.costCents)) {
+      blockers.push({ documentId: d.id, label, detail: `venta ${formatEuros(unit)} por debajo del 25 % sobre la venta (coste ${formatEuros(learned.costCents)}, mínimo ${formatEuros(minSaleCents(learned.costCents))}): a mano` });
+      continue;
+    }
     const check = canIssue(unit, cost);
     if (!check.ok) {
       if (check.margin.class === "unknown") warnings.push({ documentId: d.id, label, detail: `${check.reason}: el freno de margen lo parará al enviar` });
@@ -108,9 +121,9 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
     }
     lines.push({
       documentId: d.id,
-      description: tariff?.kind === "priced" && tariff.rule === "regularization" && d.manualPriceCents === null ? `${label}${REGULARIZATION_LABEL}` : label,
+      description: tariff?.kind === "priced" && "rule" in tariff && tariff.rule === "regularization" && d.manualPriceCents === null ? `${label}${REGULARIZATION_LABEL}` : label,
       unitPriceCents: unit,
-      priceSource: d.manualPriceCents !== null ? "manual" : "fr_tariff",
+      priceSource: d.manualPriceCents !== null ? "manual" : learned ? "learned_rate" : "fr_tariff",
       tariffCents,
       tariffWhy,
       cost,

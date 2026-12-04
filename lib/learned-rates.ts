@@ -33,8 +33,12 @@ import {
   priceDocWithRate,
   marginPctOf,
   isAutoManaged,
-  fitsDocSize,
   autoSendCapCentsWithVat,
+  normalizeDocType,
+  rateKeyLabel,
+  elegirTarifa,
+  precioDeTarifa,
+  cierreTarifario,
 } from "@/lib/learned-rates-math";
 
 // Re-export para no romper a quien ya los importaba de aquí.
@@ -47,6 +51,8 @@ export {
   MIN_AUTO_MARGIN_PCT,
   unitFor,
   priceDocWithRate,
+  normalizeDocType,
+  rateKeyLabel,
 };
 
 
@@ -104,11 +110,6 @@ export function isLearnedRatesLive() {
   return String(process.env.LEARNED_RATES_LIVE || "").toLowerCase() !== "off";
 }
 
-export function normalizeDocType(raw: string | null | undefined) {
-  const t = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
-  return t || "other";
-}
-
 /** Clave de tarifa de un análisis de la puerta. null = no aprendible (fr, sin par, sin español). */
 export function docInfoFromAnalysis(row: AnalysisRow): DocInfo | null {
   const known = (l: string | null | undefined) => {
@@ -151,11 +152,6 @@ function perUnit(totalCents: number | null | undefined, unit: "doc" | "kword", d
   if (unit === "doc") return totalCents / Math.max(1, docs);
   if (!totalWords || totalWords <= 0) return null;
   return (totalCents / totalWords) * 1000;
-}
-
-export function rateKeyLabel(k: { lang: string; direction: string; docType: string; apostille: boolean; unit?: string }) {
-  const par = k.direction === "to_es" ? `${k.lang.toUpperCase()}>ES` : `ES>${k.lang.toUpperCase()}`;
-  return `${par} · ${k.docType}${k.apostille ? " +apostilla" : ""}${k.unit ? ` · por ${k.unit === "doc" ? "documento" : "1000 palabras"}` : ""}`;
 }
 
 function sameKey(docs: DocInfo[]): RateKey | null {
@@ -438,23 +434,16 @@ export async function learnFromPaidQuote(quoteId: string) {
 
 /** Tarifa APPROVED aplicable a un documento: clave exacta, o comodín "any" por
  * palabra para documentos largos. Con unit=doc: precio por tipo (fitsDocSize). */
-export async function findApprovedRate(info: DocInfo) {
+export async function findApprovedRate(info: Pick<DocInfo, "lang" | "direction" | "docType" | "apostille" | "words" | "pages">) {
   if (!isLearnedRatesLive()) return null;
   const exact = await prisma.learnedRate.findUnique({
     where: { lang_direction_docType_apostille: { lang: info.lang, direction: info.direction, docType: info.docType, apostille: info.apostille } },
   });
-  if (exact?.status === "APPROVED") {
-    if (exact.unit === "doc" && !fitsDocSize(info.words, exact.wordsRef)) return null;
-    if (exact.unit === "kword" && !info.words) return null;
-    return exact;
-  }
-  if (unitFor(info.words, info.pages) === "kword") {
-    const any = await prisma.learnedRate.findUnique({
-      where: { lang_direction_docType_apostille: { lang: info.lang, direction: info.direction, docType: "any", apostille: false } },
-    });
-    if (any?.status === "APPROVED" && any.unit === "kword") return any;
-  }
-  return null;
+  const any =
+    exact?.status !== "APPROVED" && unitFor(info.words, info.pages) === "kword"
+      ? await prisma.learnedRate.findUnique({ where: { lang_direction_docType_apostille: { lang: info.lang, direction: info.direction, docType: "any", apostille: false } } })
+      : null;
+  return elegirTarifa(info, exact, any);
 }
 
 
@@ -637,6 +626,14 @@ export async function createAutoQuote(opts: CreateAutoQuoteOpts): Promise<Create
   return { ok: true, quoteId: created.id, quoteNumber, totalEur: decimalToNumber(created.total), payUrl: sent.payUrl, emailSent: sent.emailSent, smsSent, sent: true };
 }
 
+/** ¿Puede el jurado de la tarifa recibir el encargo ahora? Sin jurado en la tarifa, sí. */
+export async function miembroDisponible(lang: string, m: { miembroId: string | null; miembroNombre: string | null }): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!m.miembroId) return { ok: true };
+  const { isLavoriMemberAvailable } = await import("@/lib/lavori-bridge");
+  const disp = await isLavoriMemberAvailable(lang, m.miembroId);
+  return disp.ok ? { ok: true } : { ok: false, reason: `el jurado de la tarifa (${m.miembroNombre || m.miembroId}) no puede recibir el encargo ahora: ${disp.reason}` };
+}
+
 /** SALIDA del bucle: la puerta pide presupuesto → si todos los documentos tienen
  * tarifa aprobada, se emite y envía el presupuesto sin pasar por lavori. */
 export async function autoQuoteFromPuertaSession(opts: {
@@ -692,47 +689,21 @@ export async function autoQuoteFromPuertaSession(opts: {
   }
   const priced: { info: DocInfo; rate: NonNullable<Awaited<ReturnType<typeof findApprovedRate>>>; clientCents: number; costCents: number }[] = [];
   for (const info of infos) {
-    const rate = await findApprovedRate(info);
-    if (!rate) return { ok: false, reason: `sin tarifa aprobada para ${rateKeyLabel(info)}${info.words ? ` (${info.words} pal.)` : ""}` };
-    const p = priceDocWithRate(rate, info.words);
-    // REGLA DE JUAN, 28-ago-2026: "nunca puedo perder". No es una intención, es
-    // un freno: por debajo del suelo el presupuesto NO sale solo, va a mano. Sin
-    // esto, una tarifa con el coste mal puesto emite y envía al cliente un
-    // precio que deja a la casa a cero o en negativo, y cuando se detecta el
-    // cliente ya tiene su cifra por escrito.
-    const margen = p.clientCents - p.costCents;
-    const margenPct = p.costCents > 0 ? (margen / p.costCents) * 100 : 0;
-    if (margen <= 0 || margenPct < MIN_AUTO_MARGIN_PCT) {
-      return {
-        ok: false,
-        reason: `margen insuficiente en ${rateKeyLabel(info)}: cliente ${(p.clientCents / 100).toFixed(2)} € − coste ${(p.costCents / 100).toFixed(2)} € = ${(margen / 100).toFixed(2)} € (${margenPct.toFixed(0)} %, mínimo ${MIN_AUTO_MARGIN_PCT} %)`,
-      };
-    }
-    priced.push({ info, rate, ...p });
+    // REGLA DE JUAN, 28-ago-2026: "nunca puedo perder" — precioDeTarifa frena bajo el suelo de margen.
+    const p = precioDeTarifa(info, await findApprovedRate(info));
+    if (!p.ok) return p;
+    priced.push({ info, ...p });
   }
-  const miembros = Array.from(new Set(priced.map((p) => p.rate.miembroId).filter(Boolean))) as string[];
-  if (miembros.length > 1) return { ok: false, reason: "tarifas de jurados distintos en el mismo expediente" };
+  const cierre = cierreTarifario(priced);
+  if (!cierre.ok) return cierre;
   // El jurado de la tarifa tiene que poder recibir el encargo HOY (de alta, con
-  // canal, libre). Se comprueba al COTIZAR, no al pagar: este carril envía un
-  // precio al cliente en nombre de un jurado concreto, y prometer una cifra de
+  // canal, libre). Se comprueba al COTIZAR, no al pagar: prometer una cifra de
   // alguien que no está es exactamente el pedido pagado sin traductor.
-  if (miembros[0]) {
-    const { isLavoriMemberAvailable } = await import("@/lib/lavori-bridge");
-    const disp = await isLavoriMemberAvailable(infos[0].lang, miembros[0]);
-    if (!disp.ok) {
-      return { ok: false, reason: `el jurado de la tarifa (${priced.find((p) => p.rate.miembroNombre)?.rate.miembroNombre || miembros[0]}) no puede recibir el encargo ahora: ${disp.reason}` };
-    }
-  }
-  const subtotalCents = priced.reduce((a, p) => a + p.clientCents, 0);
-  if (subtotalCents > AUTO_QUOTE_MAX_CENTS) return { ok: false, reason: `importe ${(subtotalCents / 100).toFixed(2)} € por encima del tope automático` };
-
-  const costTotalCents = priced.reduce((a, p) => a + p.costCents, 0);
-  const realMarginPct = costTotalCents > 0 ? Math.round(((subtotalCents - costTotalCents) / costTotalCents) * 100) : 0;
+  const disp = await miembroDisponible(infos[0].lang, cierre);
+  if (!disp.ok) return disp;
+  const { deliveryTerm, miembroNombre, marginPct: realMarginPct } = cierre;
   const sourceLang = infos[0].direction === "to_es" ? infos[0].lang : "es";
   const targetLang = infos[0].direction === "to_es" ? "es" : infos[0].lang;
-  const plazo = Math.max(0, ...priced.map((p) => p.rate.plazoDias || 0));
-  const deliveryTerm = plazo > 0 ? `${plazo}-${plazo + 1} días hábiles` : "3-4 días hábiles";
-  const miembroNombre = priced.find((p) => p.rate.miembroNombre)?.rate.miembroNombre ?? null;
 
   const { getLanguageName } = await import("@/lib/pricing-engine/languages");
   const { docTypeLabelEs } = await import("@/lib/lavori-lead");
@@ -752,7 +723,7 @@ export async function autoQuoteFromPuertaSession(opts: {
     autoPricedBy: "tarifario",
     adminCreatedBy: "system:tarifario",
     channelPriceSource: "learned-rate",
-    miembro: { id: miembros[0] ?? null, nombre: miembroNombre },
+    miembro: { id: cierre.miembroId, nombre: miembroNombre },
     expedienteRef: `puerta:${opts.sessionToken}`,
     contacto: {
       email: opts.contactEmail || rows.find((r) => r.clientEmail)?.clientEmail || "",

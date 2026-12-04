@@ -6,10 +6,14 @@ import { buildLines, quotePayload, type LinesResult, type QuotePayload } from ".
 import type { SourceRef } from "../lectura-constructor/run.ts";
 import type { FileRow, LoteRow } from "../lectura-constructor/store.ts";
 import type { WorkingDocument } from "../lectura-constructor/documents.ts";
+import { precioDeTarifa, type ClaveTarifa, type TarifaAprobada } from "../learned-rates-math.ts";
+import { cierreDelPar, claveDeDocumento, learnedDe, type PreciosTarifario } from "./tarifario.ts";
 
 export type Lectura = { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] };
 export type Borrador = { quoteId: string; quoteNumber: string; netEur: number; totalEur: number };
 export type Origen = "bandeja-email" | "bandeja-whatsapp";
+/** Par no-FR valorado con el tarifario: jurado, plazo y margen real como autoQuoteFromPuertaSession. */
+export type Tarifario = { miembroId: string | null; miembroNombre: string | null; deliveryTerm: string; marginPct: number };
 
 export type PresupuestarInput = {
   casoId: string;
@@ -28,12 +32,14 @@ export type PresupuestarInput = {
 export type PresupuestarDeps = {
   leer(input: PresupuestarInput): Promise<{ ok: true; lectura: Lectura } | { ok: false; motivo: string }>;
   /** Bajo el candado del hilo (caso|par): con presupuesto vivo, `{skip}`; si no, crea el borrador (send:false). */
-  borrador(input: PresupuestarInput, payload: QuotePayload): Promise<Borrador | { skip: string } | { error: string }>;
+  borrador(input: PresupuestarInput, payload: QuotePayload, tarifario: Tarifario | null): Promise<Borrador | { skip: string } | { error: string }>;
+  /** Tarifa APPROVED de una clave (findApprovedRate). Sin ella, los pares no-FR van a mano. */
+  tarifa?(clave: ClaveTarifa): Promise<TarifaAprobada | null>;
   enlazar(lectura: Lectura, borrador: Borrador, payload: QuotePayload): Promise<void>;
   aviso(texto: string): Promise<void>;
 };
 
-export type ParPlan = { par: string; sourceLang: string; targetLang: string; lines: LinesResult; payload: QuotePayload | null };
+export type ParPlan = { par: string; sourceLang: string; targetLang: string; lines: LinesResult; payload: QuotePayload | null; tarifario: Tarifario | null };
 
 export type ParResultado =
   | { par: string; estado: "borrador"; borrador: Borrador; lineas: number }
@@ -53,23 +59,50 @@ export const SIEMPRE_BORRADOR = "presupuesto del caso: siempre borrador, revisar
 
 const code = (s: string | null | undefined) => String(s || "").trim().toLowerCase();
 
-/** Un plan por idioma de origen de los documentos incluidos, hacia el destino leído. Precio solo de lib/dinero. */
-export function planPorPar(l: Lectura): ParPlan[] {
+const esFrEs = (s: string, t: string) => s === "fr" && t === "es";
+
+/** Precio del tarifario de cada documento incluido fuera de fr>es (clave → tarifa → precioDeTarifa). */
+export async function preciosDelLote(tarifa: NonNullable<PresupuestarDeps["tarifa"]>, l: Lectura): Promise<PreciosTarifario> {
+  const target = code(l.lote.targetLang);
+  const precios: PreciosTarifario = new Map();
+  for (const d of l.documents) {
+    if (!d.included || esFrEs(code(d.sourceLang), target)) continue;
+    const c = claveDeDocumento(d, target);
+    precios.set(d.id, c.ok ? precioDeTarifa(c.clave, await tarifa(c.clave)) : { ok: false, reason: c.reason });
+  }
+  return precios;
+}
+
+/** Un plan por idioma de origen de los documentos incluidos, hacia el destino leído. fr>es de lib/dinero; el resto, del tarifario. */
+export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map()): ParPlan[] {
   const target = code(l.lote.targetLang);
   const sources = [...new Set(l.documents.filter((d) => d.included).map((d) => code(d.sourceLang)))];
   return sources.map((s) => {
-    const lines = buildLines(l.documents.filter((d) => d.included && code(d.sourceLang) === s), l.files, target, { contractBand: true });
-    return { par: `${s}>${target}`.toUpperCase(), sourceLang: s, targetLang: target, lines, payload: quotePayload(lines) };
+    const docs = l.documents.filter((d) => d.included && code(d.sourceLang) === s);
+    const frEs = esFrEs(s, target);
+    let lines = buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? {} : { learned: learnedDe(precios) }) });
+    let payload = quotePayload(lines);
+    let tarifario: Tarifario | null = null;
+    if (payload && !frEs) {
+      const cierre = lines.lines.every((x) => x.priceSource === "learned_rate") ? cierreDelPar(docs.map((d) => d.id), precios) : { ok: false as const, reason: "líneas sin tarifa aprendida" };
+      if (cierre.ok) tarifario = { miembroId: cierre.miembroId, miembroNombre: cierre.miembroNombre, deliveryTerm: cierre.deliveryTerm, marginPct: cierre.marginPct };
+      else {
+        lines = { ...lines, blockers: [...lines.blockers, { documentId: null, label: "Tarifario", detail: cierre.reason }] };
+        payload = null;
+      }
+    }
+    return { par: `${s}>${target}`.toUpperCase(), sourceLang: s, targetLang: target, lines, payload, tarifario };
   });
 }
 
-export async function leerCaso(deps: Pick<PresupuestarDeps, "leer">, input: PresupuestarInput): Promise<{ ok: true; lectura: Lectura; planes: ParPlan[] } | { ok: false; motivo: string }> {
+export async function leerCaso(deps: Pick<PresupuestarDeps, "leer" | "tarifa">, input: PresupuestarInput): Promise<{ ok: true; lectura: Lectura; planes: ParPlan[] } | { ok: false; motivo: string }> {
   if (input.archivos.length === 0) return { ok: false, motivo: "sin archivos" };
   const r = await deps.leer(input);
   if (!r.ok) return r;
   if (r.lectura.lote.status !== "ok") return { ok: false, motivo: `lectura «${r.lectura.lote.status}»${r.lectura.lote.detailEs ? `: ${r.lectura.lote.detailEs}` : ""}` };
   if (!/^[a-z]{2,3}$/.test(code(r.lectura.lote.targetLang))) return { ok: false, motivo: "la lectura no sabe a qué idioma se traduce" };
-  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura) };
+  const precios = deps.tarifa ? await preciosDelLote(deps.tarifa.bind(deps), r.lectura) : undefined;
+  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura, precios) };
 }
 
 export async function presupuestarCaso(deps: PresupuestarDeps, input: PresupuestarInput): Promise<PresupuestarResultado> {
@@ -81,7 +114,7 @@ export async function presupuestarCaso(deps: PresupuestarDeps, input: Presupuest
       pares.push({ par: plan.par, estado: "a_mano", detalle: plan.lines.blockers.map((b) => b.detail).join("; ").slice(0, 200) || "sin líneas" });
       continue;
     }
-    const b = await deps.borrador(input, plan.payload);
+    const b = await deps.borrador(input, plan.payload, plan.tarifario);
     if ("skip" in b) pares.push({ par: plan.par, estado: "vivo", detalle: b.skip });
     else if ("error" in b) pares.push({ par: plan.par, estado: "a_mano", detalle: b.error });
     else {
@@ -112,7 +145,8 @@ export function resumenNuevo(r: Awaited<ReturnType<typeof leerCaso>>): Record<st
     pares: r.planes.map((p) => ({
       par: p.par,
       totalEur: p.lines.totals ? p.lines.totals.subtotal / 100 : null,
-      lineas: p.lines.lines.map((l) => ({ descripcion: l.description, eur: l.unitPriceCents / 100 })),
+      lineas: p.lines.lines.map((l) => ({ descripcion: l.description, eur: l.unitPriceCents / 100, ...(l.priceSource === "learned_rate" && l.cost.known ? { costeEur: l.cost.baseCents / 100 } : {}) })),
+      ...(p.tarifario ? { jurado: p.tarifario.miembroNombre, plazo: p.tarifario.deliveryTerm, margenPct: p.tarifario.marginPct } : {}),
       bloqueos: p.lines.blockers.map((b) => b.detail),
     })),
   };

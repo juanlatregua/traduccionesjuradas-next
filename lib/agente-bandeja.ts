@@ -433,10 +433,9 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     });
   }
 
-  // on: la función única del caso decide; sin ningún par fr>es (tarifario) sigue el camino viejo.
+  // on: la función única del caso decide todos los pares (fr>es con la tarifa de Juan, el resto con el tarifario).
   const r = await presupuestarCaso(presupuestarDeps, input);
   if (r.kind === "sin_lectura") return manual(`lectura del lote: ${r.motivo}`);
-  if (!r.pares.some((p) => p.par.startsWith("FR>"))) return viejo();
   const hecho = r.pares.find((p): p is Extract<ParResultado, { estado: "borrador" }> => p.estado === "borrador");
   if (!hecho) return manual(r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; "));
   const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { publicToken: true, quoteNumber: true, deliveryTerm: true, lines: { select: { description: true } } } });
@@ -452,7 +451,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
           netEur: hecho.borrador.netEur,
           totalEur: hecho.borrador.totalEur,
           deliveryTerm: q.deliveryTerm || FR_DELIVERY_TERM,
-          isFr: true,
+          isFr: hecho.par === "FR>ES",
           payUrl: `${SITE}/q/${q.publicToken}`,
           askDeadline,
           askHowKnown: true,

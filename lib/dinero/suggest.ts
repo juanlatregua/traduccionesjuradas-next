@@ -15,6 +15,11 @@ export function marginPctForCostCents(costCents: Cents): number {
   return 20;
 }
 
+/** Lowest sale that keeps 25 % over the sale: ⌈cost / 0.75⌉ to the cent. */
+export function minSaleCents(costCents: Cents): Cents {
+  return Math.ceil((assertNonNegativeCents(costCents, "coste") * 100) / (100 - SUGGEST_MIN_SALE_MARGIN_PCT));
+}
+
 export type PriceSuggestion = {
   readonly kind: "suggestion";
   suggestedCents: Cents;
@@ -33,7 +38,7 @@ export function suggestClientPrice(cost: SupplierCost, opts: { floorCents: Cents
   // Hundredths of a cent, so every candidate is exact before the single rounding.
   const band = c * (100 + marginPctForCostCents(c));
   const minMargin = (c + SUGGEST_MIN_MARGIN_CENTS) * 100;
-  const minSale = Math.ceil((c * 100) / (100 - SUGGEST_MIN_SALE_MARGIN_PCT)) * 100;
+  const minSale = minSaleCents(c) * 100;
   const cap = c * SUGGEST_MAX_MARKUP_PCT;
   const withMargin = Math.max(band, minSale, minMargin);
   const capped = Math.min(cap, withMargin);
