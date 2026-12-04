@@ -68,14 +68,11 @@ export const LAVORI_CANDIDATES: Record<string, string[]> = {
   // reapertura a 6 h NO la usa: va a pickLavoriAuto sobre la cartera viva
   // menos las directas (hoy, en la práctica, solo Juan Amor si tiene canal).
   pt: [
-    // Cristina Aguilera Viladés (nhucqnd3q4znddxhe8qs5c51) FUERA del carril desde el
-    // 1-dic-2026 (Juan: precios desorbitados); a mano sí.
-    "0wd9lw0tiqgirkwfdd2rym30", // Joaquina Adelaide Sittima Tapiço (Valtima, T-IJ 2710)
-    "9qsj4zctvn19gd3165d09po1", // Emilio Valiño del Río (T-IJ 2849)
-    // Juan Amor FUERA del carril PT (1-dic-2026): a él solo le escribe Juan; lavori
-    // le avisaría por email. Se le mete a mano y sin aviso desde lavori.
-    // María Carmen Lencastre (1h8tul4zycnayru8bsi1tmu4) FUERA del carril desde el
-    // 8-oct-2026: ver LAVORI_NO_AVISAR.
+    // 4-dic-2026 (orden de Juan): primero Cristina; Silvia Capón segunda, para cuando
+    // Cristina tenga mucho trabajo. Nielson ha fallecido. Joaquina y Emilio fuera del carril
+    // (a mano sí); Juan Amor y María Carmen Lencastre siguen fuera.
+    "nhucqnd3q4znddxhe8qs5c51", // Cristina Aguilera Viladés
+    "imk4gzmqp0uhyfqku9fqs0mb", // Silvia Capón Sánchez (T-IJ 9161)
   ],
   // Carril 14-ago-2026 (demanda GSC: mayor familia sin marca del site).
   // MULTI-CANDIDATO por orden de Juan (14-ago tarde: las 2 altas de la ola NL
@@ -215,7 +212,7 @@ export const LAVORI_MEMBERS: LavoriMember[] = [
   { id: "nhucqnd3q4znddxhe8qs5c51", nombre: "Cristina Aguilera Viladés", langs: ["pt"] },
   { id: "1h8tul4zycnayru8bsi1tmu4", nombre: "María Carmen Lencastre De Albuquerque Charrua", langs: ["pt"] },
   { id: "f4pyspe0hsa1ss99siaokqti", nombre: "María García Garmendia", tij: "4176", langs: ["it", "pt"], canal: false, nota: "sin email ni push" },
-  { id: "imk4gzmqp0uhyfqku9fqs0mb", nombre: "Silvia Capón Sánchez", tij: "9161", langs: ["pt"], disponible: false },
+  { id: "imk4gzmqp0uhyfqku9fqs0mb", nombre: "Silvia Capón Sánchez", tij: "9161", langs: ["pt"] },
   { id: "rk1x2kq63rm6ba6mco7c6u2k", nombre: "Juan Amor Fernández", tij: "132", langs: ["de", "en", "it", "pt", "ca"], nota: "nunca ha entrado; email sí" },
   { id: "0wd9lw0tiqgirkwfdd2rym30", nombre: "Joaquina Adelaide Sittima Tapiço", tij: "2710", langs: ["pt"] },
   { id: "9qsj4zctvn19gd3165d09po1", nombre: "Emilio Valiño del Río", tij: "2849", langs: ["pt"] },

@@ -43,11 +43,10 @@ export const LAVORI_DIRECT: Record<string, { miembros: DirectMember[]; enabled: 
   de: { miembros: [{ miembroId: "ngus1uku6x5uw2pqbmflpbbt", nombre: "Morton Sebastian Peter Münster", priceBasis: "base" }], enabled: true },
   en: { miembros: [{ miembroId: "exwzhhwv5fyegllvblt76uvb", nombre: "María Lourdes Yagüe", priceBasis: "base" }], enabled: true },
   ro: { miembros: [{ miembroId: "8npqw6hd5vavn4maio2173lq", nombre: "Maria Murariu", priceBasis: "base" }], enabled: true },
-  // Cristina (orden Juan 26-nov-2026). EN PAUSA 1-dic-2026 (Juan: «sus precios son
-  // desorbitados»): el PT va al carril normal y Juan elige precio.
+  // Cristina (orden Juan 26-nov-2026; pausa 1-dic; vuelve como primera 4-dic-2026).
   pt: {
     miembros: [{ miembroId: "nhucqnd3q4znddxhe8qs5c51", nombre: "Cristina Aguilera Viladés", priceBasis: "base" }],
-    enabled: false,
+    enabled: true,
   },
   // Ya tiene Collaborator (alta 15-sep) pero apagado a propósito: hasta que
   // Miguel confirme si su cifra es base o líquido (orden Juan 15-sep-2026).
