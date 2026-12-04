@@ -9,6 +9,10 @@
       "memory": 2048,
       "maxDuration": 300
     },
+    "app/api/puerta/request-quote/route.ts": {
+      "memory": 2048,
+      "maxDuration": 300
+    },
     "app/api/entrada/[token]/confirmar/route.ts": {
       "maxDuration": 60
     },

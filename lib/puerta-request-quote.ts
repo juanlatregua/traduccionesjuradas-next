@@ -14,7 +14,11 @@ import { sendStaffAlertSMS } from "@/lib/sms";
 import { getLanguageName } from "@/lib/pricing-engine/languages";
 import { findLiveSiblingLeadRequest, leadFromPuertaSession, resolveLeadRoute, sendLeadPriceRequest } from "@/lib/lavori-lead";
 import { lavoriOneTapUrl } from "@/lib/lavori-onetap";
-import { autoQuoteFromPuertaSession } from "@/lib/learned-rates";
+import { autoEnvioTarifario, autoQuoteFromPuertaSession, type AutoQuoteResult } from "@/lib/learned-rates";
+import { conSombra, leerCaso, presupuestarCaso, puertaLecturaModo, type ParResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
+import { presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
+import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
+import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
 import { encargoCerradoFromPuertaSession } from "@/lib/encargo-cerrado";
 import { encargoCerradoLangs } from "@/lib/encargo-cerrado-math";
 import { cierreReviewUrl } from "@/lib/cierre-token";
@@ -103,6 +107,44 @@ async function reclamarAvisoHumano(
 }
 
 export type PuertaQuoteResult = { status: number; body: Record<string, unknown> };
+
+type AutoPuerta = AutoQuoteResult & { fr?: boolean };
+
+/** La sombra lee como mucho 90 s: el cliente espera la respuesta de la puerta. */
+const SOMBRA_MS = 90_000;
+
+/** PUERTA_LECTURA=on: la función única del caso presupuesta (sin pedir precio: el carril de lavori de la puerta sigue abajo).
+ * `ya` = el caso ya tiene presupuesto de ese par o el lote ya está presupuestado: nada más que hacer. */
+async function presupuestoDelCaso(input: PresupuestarInput): Promise<AutoPuerta | { ok: false; ya: true; reason: string }> {
+  const r = await presupuestarCaso({ ...presupuestarDeps, pedirPrecio: undefined, alarma: undefined, aviso: async () => {} }, input);
+  if (r.kind === "sin_lectura") {
+    if (r.motivo === "el lote ya tiene presupuesto" || r.motivo === "otra lectura del mismo lote está en marcha") return { ok: false, ya: true, reason: r.motivo };
+    return { ok: false, reason: `lectura del lote: ${r.motivo}` };
+  }
+  const hecho = r.pares.find((p): p is Extract<ParResultado, { estado: "borrador" }> => p.estado === "borrador");
+  if (!hecho) {
+    const vivo = r.pares.find((p) => p.estado === "vivo");
+    const motivo = r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; ");
+    return vivo ? { ok: false, ya: true, reason: motivo } : { ok: false, reason: motivo };
+  }
+  const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { lavoriMiembroNombre: true } });
+  const fr = hecho.par === "FR>ES";
+  const envio = fr ? { sent: false, reasons: [], payUrl: null } : await autoEnvioTarifario(hecho.borrador);
+  return {
+    ok: true,
+    quoteId: hecho.borrador.quoteId,
+    quoteNumber: hecho.borrador.quoteNumber,
+    totalEur: hecho.borrador.totalEur,
+    payUrl: envio.payUrl,
+    miembroNombre: q.lavoriMiembroNombre,
+    lines: hecho.lineas,
+    emailSent: envio.sent,
+    smsSent: false,
+    sent: envio.sent,
+    autoSendReasons: envio.reasons,
+    fr,
+  };
+}
 
 async function casoTienePlazo(casoId: string | null | undefined): Promise<boolean> {
   if (!casoId) return false;
@@ -359,16 +401,54 @@ export async function routePuertaQuoteRequest(input: {
     // borrador listo para que Juan lo revise y envíe (21-sep-2026), sin molestar
     // al jurado; al pagar, el encargo le llega con su cifra cerrada. Si falta
     // tarifa, sigue el carril de lavori.
-    const auto = input.skipTariff
-      ? ({ ok: false as const, reason: "archivos sin análisis (puerta nueva)" })
-      : await autoQuoteFromPuertaSession({
-      sessionToken: token,
-      contactEmail,
-      contactPhone,
-      contactName: docs[0]?.clientName,
-      locale,
-      casoId: caso ? caso.casoId : null,
-    }).catch((err) => ({ ok: false as const, reason: String(err?.message || err) }));
+    const autoViejo = (): Promise<AutoPuerta> =>
+      input.skipTariff
+        ? Promise.resolve({ ok: false as const, reason: "archivos sin análisis (puerta nueva)" })
+        : autoQuoteFromPuertaSession({
+            sessionToken: token,
+            contactEmail,
+            contactPhone,
+            contactName: docs[0]?.clientName,
+            locale,
+            casoId: caso ? caso.casoId : null,
+          }).catch((err) => ({ ok: false as const, reason: String(err?.message || err) }));
+    const modoLectura = input.skipTariff || !caso?.casoId ? "off" : puertaLecturaModo(process.env.PUERTA_LECTURA);
+    const casoInput = async (receivedAt: number): Promise<PresupuestarInput> => ({
+      casoId: caso!.casoId as string,
+      sessionKey: token,
+      archivos: await filesOfSource({ casoId: null, sessionKey: token, quoteId: null }),
+      origen: "puerta",
+      quien: docs[0]?.clientName ? `${docs[0].clientName} (${contactEmail || contactPhone})` : contactEmail || contactPhone,
+      expedienteRef: `puerta:${token}`,
+      contacto: { email: contactEmail || null, phone: contactPhone || null, name: docs[0]?.clientName ?? null },
+      locale: locale === "fr" || locale === "en" ? locale : "es",
+      notas: null,
+      receivedAt,
+    });
+    let auto: AutoPuerta;
+    if (modoLectura === "on") {
+      const r = await presupuestoDelCaso(await casoInput(Date.now())).catch((err) => ({ ok: false as const, reason: String(err?.message || err) }));
+      if (!r.ok && "ya" in r) {
+        console.log("[puerta:request-quote] caso ya presupuestado:", r.reason);
+        return out({ ok: true, lavori: { sent: false } });
+      }
+      auto = r;
+    } else if (modoLectura === "shadow") {
+      const casoId = caso!.casoId as string;
+      auto = await conSombra(autoViejo, {
+        hayTiempo: () => true,
+        leer: async () => leerCaso(presupuestarDeps, await casoInput(Date.now() - READ_DEADLINE_MS + SOMBRA_MS)),
+        resumenViejo: async (o) => {
+          const q = o.ok ? await prisma.quote.findUnique({ where: { id: o.quoteId }, select: { total: true, lines: { select: { description: true, quantity: true, unitPrice: true } } } }) : null;
+          return {
+            totalEur: q ? Number(q.total) : null,
+            lineas: (q?.lines ?? []).map((l) => ({ descripcion: l.description, eur: Number(l.unitPrice) * Number(l.quantity) })),
+            detalle: o.ok ? `tarifario: ${o.quoteNumber}` : o.reason,
+          };
+        },
+        evento: (payload) => rastroSombra(casoId, token, payload, "puerta"),
+      });
+    } else auto = await autoViejo();
     if (auto.ok) {
       const n = docs.length;
       await sendMail({
@@ -376,12 +456,14 @@ export async function routePuertaQuoteRequest(input: {
         subject: `${plazoAsunto}🤖 ${auto.sent ? "Presupuesto del tarifario ENVIADO" : "Borrador del tarifario"} ${auto.quoteNumber} — ${auto.totalEur.toFixed(2)} € (${getLanguageName(docs[0]?.sourceLanguage || "?")})`,
         html: renderSimpleEmailHtml(
           [
-            `El agente de precios ha preparado el BORRADOR ${auto.quoteNumber} (${auto.totalEur.toFixed(2)} € IVA incl., ${auto.lines} línea${auto.lines === 1 ? "" : "s"}) con el tarifario aprendido. ${auto.sent ? "Ha salido SOLO al cliente (LEARNED_RATES_AUTOSEND=on: guardas, margen y procedencia OK)." : `NO se ha enviado: revísalo y envíalo tú.${auto.autoSendReasons.length ? ` Motivo del auto-envío frenado: ${auto.autoSendReasons.join("; ")}.` : ""}`}`,
+            `El agente de precios ha preparado el BORRADOR ${auto.quoteNumber} (${auto.totalEur.toFixed(2)} € IVA incl., ${auto.lines} línea${auto.lines === 1 ? "" : "s"}) con ${auto.fr ? "la tarifa de Juan (francés)" : "el tarifario aprendido"}. ${auto.sent ? "Ha salido SOLO al cliente (LEARNED_RATES_AUTOSEND=on: guardas, margen y procedencia OK)." : `NO se ha enviado: revísalo y envíalo tú.${auto.autoSendReasons.length ? ` Motivo del auto-envío frenado: ${auto.autoSendReasons.join("; ")}.` : ""}`}`,
             ...(plazoTxt ? [plazoTxt] : []),
             `Contacto: ${contactEmail || "(sin email)"} · ${contactPhone || "(sin teléfono)"}`,
             ...(recurrenteTxt ? [`★ ${recurrenteTxt}`] : []),
             ...(hermanosTxt ? [hermanosTxt] : []),
-            auto.miembroNombre
+            auto.fr
+              ? "Francés: lo traduce Juan."
+              : auto.miembroNombre
               ? `Al pagar, el encargo irá a ${auto.miembroNombre} con su precio ya cerrado (sin solicitud previa).`
               : "Sin jurado asociado a la tarifa: al pagar irá por el carril normal de lavori.",
             ...lineas,

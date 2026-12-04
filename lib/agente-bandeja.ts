@@ -22,6 +22,8 @@ import {
   bandejaAction,
   buildHoldingDraft,
   buildNoDocDraft,
+  buildPriceAskedDraft,
+  buildSinAcuseNote,
   buildWhatsAppAsk,
   isKnownPhone,
   phoneKey,
@@ -53,8 +55,9 @@ import {
 import { abs, hrefBandeja, hrefConstructor, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
 import { quoteFileLink } from "@/lib/file-links";
-import { bandejaLecturaModo, conSombra, leerCaso, presupuestarCaso, SIEMPRE_BORRADOR, type ParResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
-import { presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
+import { acuseSinPrecio, bandejaLecturaModo, carrilSinTarifa, conSombra, leerCaso, presupuestarCaso, SIEMPRE_BORRADOR, type ParResultado, type PedidoResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
+import { alarmaStaff, pedirPrecioSinTarifa, presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
+import { leadFromPuertaSession } from "@/lib/lavori-lead";
 import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
 import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
 
@@ -243,22 +246,65 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   }
   const ref = exp.ref;
   const builderUrl = abs(hrefConstructor({ inbox: row.id, exp: ref }), SITE);
-  const manual = async (reason: string): Promise<BandejaOutcome> => {
+  const casoDelExpediente = async () =>
+    (await prisma.documentAnalysis.findFirst({ where: { sessionToken: `exp:${ref}`, casoId: { not: null } }, select: { casoId: true } }))?.casoId ?? null;
+  // «Lo estamos revisando» solo cuando el precio lo pone Juan (francés) o el idioma está sin leer.
+  const holding = async (reason: string, nota: string): Promise<BandejaOutcome> => {
     await saveDraft(row, subject, isWa ? waText : buildHoldingDraft({ lang, name, askDeadline }));
-    await sms(`Agente bandeja: ${via} de ${who} sin precio automático (${short(reason, 120)}). Sin solicitud a lavori (fuera de alcance). Presupuesto: ${builderUrl}${waTail}`, `agente_bandeja_manual ${row.id}`, smsMax);
+    await sms(`Agente bandeja: ${via} de ${who} sin precio automático (${short(reason, 120)}). ${nota} Presupuesto: ${builderUrl}${waTail}`, `agente_bandeja_manual ${row.id}`, smsMax);
     return out("drafted", reason);
+  };
+  const precioPedido = async (reason: string, s: Extract<PedidoResultado, { ok: true }>, avisar: boolean): Promise<BandejaOutcome> => {
+    await saveDraft(row, subject, isWa ? waText : buildPriceAskedDraft({ lang, name, askDeadline }));
+    if (avisar) {
+      await sms(
+        `Agente bandeja: ${via} de ${who} sin tarifa (${short(reason, 100)}). Precio pedido a lavori ${s.ref}${s.repetido ? " (la misma de antes)" : ""} → ${s.nombres.join(", ") || "jurado"}. Acuse en ${abs(hrefBandeja(), SITE)}${waTail}`,
+        `agente_bandeja_lavori ${row.id}`,
+        smsMax
+      );
+    }
+    return out("drafted", `${reason} · precio pedido a lavori ${s.ref}`);
+  };
+  // Fuera de la casa, sin solicitud no hay acuse: nota interna + alarma por dos canales.
+  const sinAcuse = async (motivo: string, alarmado: boolean): Promise<BandejaOutcome> => {
+    await saveDraft(row, subject, buildSinAcuseNote(motivo));
+    if (!alarmado) await alarmaStaff(`${via} de ${who}: ${short(motivo, 160)}. Sin solicitud a lavori ni acuse al cliente. Presupuesto: ${builderUrl}`, `agente_bandeja_sin_solicitud ${row.id}`);
+    return out("drafted", `sin solicitud ni acuse: ${motivo}`);
+  };
+  /** Sin precio automático. `pedir` = los documentos están completos y se puede pedir precio a lavori. */
+  const manual = async (reason: string, pedir = true): Promise<BandejaOutcome> => {
+    const lead = await leadFromPuertaSession(`exp:${ref}`);
+    const carril = carrilSinTarifa(lead?.sourceLang, lead?.targetLang);
+    if (carril.kind === "casa") return holding(reason, "Sin solicitud a lavori (precio de Juan).");
+    if (carril.kind === "desconocido") return holding(reason, "Idioma sin leer: sin solicitud a lavori.");
+    if (carril.kind === "sin_jurado") return holding(reason, "Idioma sin jurado en lavori: sin solicitud.");
+    const s =
+      pedir && lead?.sourceLang
+        ? await pedirPrecioSinTarifa({
+            casoId: await casoDelExpediente(),
+            docs: lead.docs.map((d) => ({ url: d.url, name: d.name || "documento", hash: d.hash ?? null })),
+            sourceLang: lead.sourceLang,
+            targetLang: lead.targetLang,
+            words: lead.words,
+            expedienteRef: ref,
+            contacto: { email: isWa ? "" : row.fromEmail, phone: row.fromPhone, name: row.fromName },
+            createdBy: isWa ? "bandeja-whatsapp" : "bandeja-email",
+          })
+        : null;
+    if (acuseSinPrecio(carril, s) === "precio_pedido" && s?.ok) return precioPedido(reason, s, true);
+    return sinAcuse(`${carril.par}: ${reason}${s && !s.ok ? ` · solicitud a lavori fallida: ${s.error}` : pedir ? "" : " · documentos incompletos, no se pide precio"}`, false);
   };
 
   // Caso Paulette 2026-00406: un ZIP descartado en silencio dio un presupuesto de 1 de 14 documentos.
   const unread = unreadAttachmentsReason(exp.skipped);
-  if (unread) return manual(unread);
+  if (unread) return manual(unread, false);
 
   // 2. Presupuesto ya existente para este expediente (builder o pasada anterior): no se crea otro.
   const previo = await prisma.quote.findFirst({
     where: { deletedAt: null, expedienteRef: { in: [ref, `puerta:exp:${ref}`] } },
     select: { quoteNumber: true },
   });
-  if (previo) return manual(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`);
+  if (previo) return holding(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`, "Sin solicitud a lavori (ya hay presupuesto).");
 
   const viejo = async (): Promise<BandejaOutcome> => {
     // 3. Leer los documentos (sin repetidos: el mismo archivo adjunto dos veces cuenta una).
@@ -401,7 +447,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
 
   const modoLectura = bandejaLecturaModo(process.env.BANDEJA_LECTURA);
   if (modoLectura === "off") return viejo();
-  const casoId = (await prisma.documentAnalysis.findFirst({ where: { sessionToken: `exp:${ref}`, casoId: { not: null } }, select: { casoId: true } }))?.casoId ?? null;
+  const casoId = await casoDelExpediente();
   if (!casoId) return viejo();
   const input: PresupuestarInput = {
     casoId,
@@ -437,7 +483,13 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   const r = await presupuestarCaso(presupuestarDeps, input);
   if (r.kind === "sin_lectura") return manual(`lectura del lote: ${r.motivo}`);
   const hecho = r.pares.find((p): p is Extract<ParResultado, { estado: "borrador" }> => p.estado === "borrador");
-  if (!hecho) return manual(r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; "));
+  if (!hecho) {
+    const fallida = r.pares.find((p) => p.estado === "sin_solicitud");
+    if (fallida && "detalle" in fallida) return sinAcuse(`${fallida.par}: ${fallida.detalle}`, true);
+    const pedida = r.pares.find((p): p is Extract<ParResultado, { estado: "solicitud" }> => p.estado === "solicitud");
+    if (pedida) return precioPedido(pedida.detalle, { ok: true, ref: pedida.ref, nombres: pedida.nombres, repetido: pedida.repetido }, false);
+    return holding(r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; "), "Sin solicitud a lavori (precio de Juan).");
+  }
   const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { publicToken: true, quoteNumber: true, deliveryTerm: true, lines: { select: { description: true } } } });
   await saveDraft(
     row,

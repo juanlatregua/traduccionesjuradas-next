@@ -461,6 +461,40 @@ ${HOW_KNOWN.es}
 Un saludo,`;
 }
 
+/** Acuse con la solicitud de precio YA creada en lavori: el jurado tiene los documentos. Sin plazo prometido. */
+export function buildPriceAskedDraft(o: { lang: ReplyLang; name: string | null; askDeadline: boolean }): string {
+  if (o.lang === "fr") {
+    return `Bonjour${o.name ? ` ${o.name}` : ""},
+
+Merci pour votre message et pour les documents. Nous les avons déjà transmis à notre traducteur assermenté, qui prépare son prix : nous vous envoyons le devis dès que nous l'avons.${o.askDeadline ? "\n\nPour quelle date en avez-vous besoin ?" : ""}
+
+${HOW_KNOWN.fr}
+
+Bien cordialement,`;
+  }
+  if (o.lang === "en") {
+    return `Hello${o.name ? ` ${o.name}` : ""},
+
+Thank you for your message and the documents. We have already passed them to our sworn translator, who is preparing the price: we will send you the quote as soon as we have it.${o.askDeadline ? "\n\nBy what date do you need it?" : ""}
+
+${HOW_KNOWN.en}
+
+Kind regards,`;
+  }
+  return `Hola${o.name ? ` ${o.name}` : ""}:
+
+Gracias por escribirnos y por los documentos. Ya los tiene nuestro traductor jurado, que está preparando el precio: le enviamos el presupuesto en cuanto lo tengamos.${o.askDeadline ? "\n\n¿Para qué fecha lo necesita?" : ""}
+
+${HOW_KNOWN.es}
+
+Un saludo,`;
+}
+
+/** Sin presupuesto ni solicitud a lavori: nada que acusar al cliente. Nota interna para Juan, no una respuesta. */
+export function buildSinAcuseNote(motivo: string): string {
+  return `[NOTA INTERNA — NO ENVIAR] Sin presupuesto y SIN solicitud de precio a lavori (${motivo}). El cliente no tiene acuse: pon precio o pide precio a mano y respóndele tú.`;
+}
+
 export type QuoteReplyInput = {
   lang: ReplyLang;
   name: string | null;

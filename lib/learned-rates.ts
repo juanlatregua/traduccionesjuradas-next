@@ -19,7 +19,7 @@ import { prisma } from "@/lib/prisma";
 import { hasAnalysisType, isBlindPriceLang } from "@/lib/learned-rates-math";
 import { casoIdEnSombra, tomarVigente } from "@/lib/caso/sombra";
 import { anclasDeExpediente, paresDe } from "@/lib/caso/sombra-plan";
-import { assessAutoPriceRisk } from "@/lib/ai/price-risk";
+import { motivosDeRiesgo } from "@/lib/ai/price-risk";
 import { computeQuoteTotals, calculateValidUntil, generateQuoteNumber, generateQuoteToken, decimalToNumber } from "@/lib/quotes";
 import { QUOTE_PDF_LANGS } from "@/lib/quote-pdf-langs";
 import {
@@ -634,6 +634,43 @@ export async function miembroDisponible(lang: string, m: { miembroId: string | n
   return disp.ok ? { ok: true } : { ok: false, reason: `el jurado de la tarifa (${m.miembroNombre || m.miembroId}) no puede recibir el encargo ahora: ${disp.reason}` };
 }
 
+/** Envío solo del borrador del tarifario: solo con LEARNED_RATES_AUTOSEND=on, bajo el tope y con las guardas de autoSendTarifarioDraft.
+ * Si se frena por algo, queda retenido en el carril (recordCarrilHold). */
+export async function autoEnvioTarifario(q: { quoteId: string; quoteNumber: string; totalEur: number; payUrl?: string | null }): Promise<{ sent: boolean; reasons: string[]; payUrl: string | null }> {
+  let sent = false;
+  let reasons: string[] = [];
+  let payUrl = q.payUrl ?? null;
+  if (isLearnedAutosendOn()) {
+    const cap = autoSendCapCentsWithVat();
+    if (Math.round(q.totalEur * 100) > cap) {
+      reasons = [`${q.totalEur.toFixed(2)} € con IVA superan el tope de envío solo (${cap / 100} €; hasta el 9-nov, revisión de Juan por encima de 100 €)`];
+    } else {
+      const { autoSendTarifarioDraft } = await import("@/lib/cierre");
+      const out = await autoSendTarifarioDraft(q.quoteId);
+      sent = out.sent;
+      reasons = out.reasons;
+      payUrl = out.payUrl ?? payUrl;
+    }
+  }
+  if (!sent && reasons.length) {
+    const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
+    await recordCarrilHold(q.quoteId, q.quoteNumber, reasons, "tarifario");
+  }
+  return { sent, reasons, payUrl };
+}
+
+export type MuestraAutoQuote = { lang: string; direction: RateDirection; words: number | null; pages: number | null; rate: { docType: string; apostille: boolean; unit: string }; clientCents: number; costCents: number };
+
+/** Muestra `auto_quote` por documento valorado (no cuenta como muestra de coste: solo deja el rastro del precio presupuestado). */
+export async function muestrasAutoQuote(items: MuestraAutoQuote[], q: { quoteId: string; quoteNumber: string }) {
+  for (const p of items) {
+    await recordSample(
+      { lang: p.lang, direction: p.direction, docType: p.rate.docType, apostille: p.rate.apostille },
+      { unit: p.rate.unit as "doc" | "kword", kind: "auto_quote", perUnit: true, clientCents: p.clientCents, costCents: p.costCents, words: p.words, pages: p.pages, quoteId: q.quoteId, note: `auto ${q.quoteNumber}` }
+    ).catch(() => null);
+  }
+}
+
 /** SALIDA del bucle: la puerta pide presupuesto → si todos los documentos tienen
  * tarifa aprobada, se emite y envía el presupuesto sin pasar por lavori. */
 export async function autoQuoteFromPuertaSession(opts: {
@@ -676,12 +713,8 @@ export async function autoQuoteFromPuertaSession(opts: {
     // precio y coste a la vez y el porcentaje sale sano (incidente 1099-MISC:
     // 898 palabras contadas contra 2.738 reales). Se re-evalúa por si el
     // análisis persistido es viejo.
-    const risk = (r.analysisJson as any)?.price_risk;
-    const reevaluated = assessAutoPriceRisk({ analysis: r.analysisJson as any, fileName: r.fileName });
-    if (risk?.risky || (Array.isArray(risk?.reasons) && risk.reasons.length > 0) || reevaluated.risky) {
-      const motivos = [...new Set([...(Array.isArray(risk?.reasons) ? risk.reasons : []), ...(reevaluated.reasons || [])])];
-      return { ok: false, reason: `riesgo de conteo/precio (${motivos.join(", ") || "detectado al re-evaluar"}) (${r.fileName})` };
-    }
+    const motivos = motivosDeRiesgo(r.analysisJson, r.fileName);
+    if (motivos.length) return { ok: false, reason: `riesgo de conteo/precio (${motivos.join(", ")}) (${r.fileName})` };
     const info = docInfoFromAnalysis(r);
     if (!info) return { ok: false, reason: `documento no aprendible (${r.fileName})` };
     if (isBlindPriceLang(info.lang)) return { ok: false, reason: `idioma sin precio automático (${info.lang}): cotiza el jurado a ciegas (${r.fileName})` };
@@ -738,34 +771,11 @@ export async function autoQuoteFromPuertaSession(opts: {
   });
   if (!result.ok) return result;
 
-  let autoSent = false;
-  let autoSendReasons: string[] = [];
-  let payUrl = result.payUrl;
-  if (opts.autoSend !== false && isLearnedAutosendOn()) {
-    const totalCents = Math.round(result.totalEur * 100);
-    const cap = autoSendCapCentsWithVat();
-    if (totalCents > cap) {
-      autoSendReasons = [`${result.totalEur.toFixed(2)} € con IVA superan el tope de envío solo (${cap / 100} €; hasta el 9-nov, revisión de Juan por encima de 100 €)`];
-    } else {
-      const { autoSendTarifarioDraft } = await import("@/lib/cierre");
-      const out = await autoSendTarifarioDraft(result.quoteId);
-      autoSent = out.sent;
-      autoSendReasons = out.reasons;
-      payUrl = out.payUrl ?? payUrl;
-    }
-  }
-
-  if (!autoSent && autoSendReasons.length) {
-    const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
-    await recordCarrilHold(result.quoteId, result.quoteNumber, autoSendReasons, "tarifario");
-  }
-
-  for (const p of priced) {
-    await recordSample(
-      { lang: p.info.lang, direction: p.info.direction, docType: p.rate.docType, apostille: p.rate.apostille },
-      { unit: p.rate.unit as "doc" | "kword", kind: "auto_quote", perUnit: true, clientCents: p.clientCents, costCents: p.costCents, words: p.info.words, pages: p.info.pages, quoteId: result.quoteId, note: `auto ${result.quoteNumber}` }
-    ).catch(() => null);
-  }
+  const envio = opts.autoSend !== false ? await autoEnvioTarifario(result) : { sent: false, reasons: [], payUrl: result.payUrl };
+  await muestrasAutoQuote(priced.map((p) => ({ lang: p.info.lang, direction: p.info.direction, words: p.info.words, pages: p.info.pages, rate: p.rate, clientCents: p.clientCents, costCents: p.costCents })), result);
+  const autoSent = envio.sent;
+  const autoSendReasons = envio.reasons;
+  const payUrl = envio.payUrl;
 
   return {
     ok: true,

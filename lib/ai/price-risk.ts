@@ -173,3 +173,13 @@ export function assessAutoPriceRisk(input: {
 
   return { risky: reasons.length > 0, reasons };
 }
+
+/** Motivos de riesgo de un análisis guardado: los que trae price_risk y los que salen al re-evaluarlo (análisis viejo). Vacío = sin riesgo. */
+export function motivosDeRiesgo(analysisJson: unknown, fileName?: string | null): string[] {
+  if (!analysisJson || typeof analysisJson !== "object") return [];
+  const risk = (analysisJson as { price_risk?: { risky?: boolean; reasons?: unknown } }).price_risk;
+  const guardados = Array.isArray(risk?.reasons) ? risk.reasons.map(String) : [];
+  const re = assessAutoPriceRisk({ analysis: analysisJson as DocumentAnalysisResult, fileName: fileName ?? undefined });
+  const motivos = [...new Set([...guardados, ...re.reasons])];
+  return motivos.length ? motivos : risk?.risky ? ["detectado al re-evaluar"] : [];
+}
