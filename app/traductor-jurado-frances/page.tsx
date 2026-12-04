@@ -90,9 +90,9 @@ function SeccionesFrances() {
 }
 
 export const metadata: Metadata = {
-  title: { absolute: "Traductor jurado de francés · MAEC nº 3850 · desde 30 €" },
+  title: { absolute: "Traductor jurado de francés (MAEC nº 3850) · desde 30 € + IVA" },
   description:
-    "30 € + IVA por página, 1 día hábil hasta 5 páginas. Traductor jurado de francés MAEC nº 3850: francés-español y español-francés. Actas, antecedentes, títulos.",
+    "Traducción jurada de francés a español y de español a francés: desde 30 € + IVA por documento y entrega en 1 día hábil hasta 5 páginas. Traductor jurado MAEC nº 3850. Actas, antecedentes, títulos.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/traductor-jurado-frances",
   },
@@ -117,7 +117,8 @@ export default function TraductorJuradoFrancesPage() {
       idiomaSlug="frances"
       combinaciones={["fr-es", "es-fr"]}
       extra={<SeccionesFrances />}
-      tituloH1="Traductor jurado de francés: traducción oficial para España y países francófonos"
+      tituloH1="Traductor jurado de francés: traducción jurada francés-español con validez oficial"
+      respuestaPrecio={`Cuesta ${eur(PAGE_PRICE_EUR)} + IVA por documento de 1 página (${eur(FR_DOC_2P_EUR)} + IVA el de 2 páginas) y se entrega en 1 día hábil hasta 5 páginas, en PDF con firma electrónica cualificada. El precio es cerrado y lo ves antes de pagar.`}
       descripcion="Traductor jurado de francés nº 3850, nombrado por el MAEC: traducción jurada francés↔español con validez oficial en toda España y reconocida en países francófonos. Es el formato que te piden cuando un documento en francés debe presentarse ante una administración, notaría, universidad o juzgado en España, o cuando un documento español se utiliza en Francia. Precio cerrado, plazo estimado y entrega en PDF firmado digitalmente por un traductor jurado acreditado por el MAEC."
       faqItems={[
         {

@@ -43,6 +43,7 @@ type Props = {
   combinaciones?: string[];
   tituloH1: string;
   descripcion: string;
+  respuestaPrecio?: string;
   documentosHabituales: DocHabitual[];
   faqItems: FAQItem[];
   /** Fecha ISO de última revisión editorial (AEO/YMYL). Solo se pasa si es real. */
@@ -57,6 +58,7 @@ export default async function PaginaIdioma({
   langCode,
   tituloH1,
   descripcion,
+  respuestaPrecio,
   documentosHabituales,
   faqItems,
   updated: updatedProp,
@@ -223,6 +225,9 @@ export default async function PaginaIdioma({
       )}
       {/* Respuesta-arriba citable (AEO) — primera frase atribuible para IA. */}
       <p className="mt-3 text-base font-medium text-encre">{respuestaAeo}</p>
+      {respuestaPrecio && (
+        <p className="mt-2 text-base font-medium text-encre">{respuestaPrecio}</p>
+      )}
       {!esFrances && (
         <p className="mt-2 text-sm text-sepia">
           Cada traducción la firma un traductor-intérprete jurado de {idioma} nombrado por el
