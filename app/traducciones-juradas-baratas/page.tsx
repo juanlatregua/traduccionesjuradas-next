@@ -15,7 +15,7 @@ const FAQ_ITEMS = [
   {
     question: "¿Cuál es el precio de una traducción jurada?",
     answer:
-      "El precio mínimo orientativo es desde 30 € por página en francés (a español); en alemán, desde 40 € por documento, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
+      "El precio mínimo orientativo es desde 30 € por página en francés (a español); en alemán, desde 35 € por documento, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
   },
   {
     question: "¿Una traducción jurada “barata” puede ser válida?",
@@ -110,7 +110,7 @@ export default function TraduccionesJuradasBaratas() {
                 <td className="px-4 py-3">+5 € por documento (la apostilla no cuenta como página)</td>
               </tr>
               <tr className="border-t border-cream">
-                <td className="px-4 py-3">Inglés, portugués, neerlandés y rumano</td>
+                <td className="px-4 py-3">Italiano, inglés, portugués, neerlandés y rumano</td>
                 <td className="px-4 py-3">desde 40 €</td>
               </tr>
               <tr className="border-t border-cream">

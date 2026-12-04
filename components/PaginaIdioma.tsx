@@ -127,8 +127,10 @@ export default async function PaginaIdioma({
           lang === "fr"
             ? "Traducción jurada de francés: 30 € + IVA por página del original (certificados, actas, títulos, expedientes, antecedentes) · 35 € si está apostillado. Sube el documento y recibes el precio cerrado al instante."
             : lang === "de"
-              ? "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
-              : "Depende del documento. Súbelo y tu traductor jurado nombrado por el MAEC te confirma el precio hoy mismo, sin compromiso.",
+              ? "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 35 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
+              : lang === "it"
+                ? "Traducción jurada de italiano a español y de español a italiano: precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
+                : "Depende del documento. Súbelo y tu traductor jurado nombrado por el MAEC te confirma el precio hoy mismo, sin compromiso.",
       });
     }
   }
@@ -181,7 +183,7 @@ export default async function PaginaIdioma({
           // fr/de→es: tarifa por página, IVA no incluido (8-oct-2026). ES→FR/ES→DE
           // no tienen oferta por página y siguen con su precio.
           BLIND_PRICE_LANGS.has(lang)
-            ? [{ name: "Desde (por documento)", price: "40", priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false }]
+            ? [{ name: "Desde (por documento)", price: lang === "de" ? "35" : "40", priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false }]
             : porPagina
             ? [
                 { name: "1 página", price: priceDoc, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },

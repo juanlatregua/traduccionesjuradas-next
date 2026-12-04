@@ -46,7 +46,7 @@ export async function generateMetadata({
 
   return {
     title: `Traductor Jurado en ${ciudad.nombre}${provinciaNote}${consuladoNote} · MAEC`,
-    description: `Traductor jurado en ${ciudad.nombre}: traducción jurada online válida ante ${validez}. Francés: hasta 5 páginas en 1 día hábil. Francés: 30 € + IVA por página; alemán: desde 40 € + IVA por documento.`,
+    description: `Traductor jurado en ${ciudad.nombre}: traducción jurada online válida ante ${validez}. Francés: hasta 5 páginas en 1 día hábil. Francés: 30 € + IVA por página; alemán: desde 35 € + IVA por documento.`,
     alternates: {
       canonical: `https://www.traduccionesjuradas.net/traductor-jurado/${ciudad.slug}`,
     },

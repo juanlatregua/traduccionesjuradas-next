@@ -60,7 +60,7 @@ export const CHAT_TOOLS: Anthropic.Tool[] = [
           type: "string",
           enum: ["to_spanish", "from_spanish"],
           description:
-            "OBLIGATORIO. 'to_spanish' si el documento está en el otro idioma y se traduce AL español; 'from_spanish' si el documento está en español y se traduce al otro idioma. Si no lo sabes, pregúntalo antes de llamar: la tarifa por página (30 €) solo existe en francés→español; el alemán no tiene precio por página (se presupuesta en el día, desde 40 € + IVA por documento).",
+            "OBLIGATORIO. 'to_spanish' si el documento está en el otro idioma y se traduce AL español; 'from_spanish' si el documento está en español y se traduce al otro idioma. Si no lo sabes, pregúntalo antes de llamar: la tarifa por página (30 €) solo existe en francés→español; el alemán no tiene precio por página (se presupuesta en el día, desde 35 € + IVA por documento; el italiano, igual, desde 40 € + IVA por documento).",
         },
         apostille_separate_page: {
           type: "boolean",

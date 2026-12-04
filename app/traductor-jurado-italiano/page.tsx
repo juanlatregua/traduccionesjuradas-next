@@ -4,7 +4,7 @@ import PaginaIdioma from "@/components/PaginaIdioma";
 export const metadata: Metadata = {
   title: "Traductor jurado de italiano",
   description:
-    "Traductor jurado de italiano acreditado MAEC. Traducción jurada italiano-español y español-italiano: certificati di nascita, casellario giudiziale, diplomi, contratti. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto, entrega en PDF firmado. Precio cerrado en el presupuesto.",
+    "Traductor jurado de italiano acreditado MAEC. Traducción jurada italiano-español y español-italiano: certificati di nascita, casellario giudiziale, diplomi, contratti. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto, entrega en PDF firmado. Precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/traductor-jurado-italiano",
   },
@@ -37,7 +37,7 @@ export default function TraductorJuradoItalianoPage() {
         {
           question: "¿Cuánto cuesta una traducción jurada de italiano?",
           answer:
-            "El precio depende del tipo de documento, su extensión y la urgencia. Confirmamos presupuesto cerrado tras revisar el archivo.",
+            "El precio depende del tipo de documento, su extensión y la urgencia. Precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento (certificados, actas, títulos y antecedentes). Los contratos y textos largos se presupuestan a medida.",
         },
         {
           question: "¿En cuánto tiempo se entrega una traducción jurada de italiano?",

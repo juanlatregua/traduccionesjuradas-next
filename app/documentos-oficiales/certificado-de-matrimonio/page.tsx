@@ -10,7 +10,7 @@ import { SchemaService } from "@/components/SchemaService";
 export const metadata: Metadata = {
   title: "Traducción jurada certificado de matrimonio | Desde 30 € + IVA",
   description:
-    "Traducción jurada de certificados de matrimonio: francés a español, 30 € + IVA por página; alemán, inglés y portugués desde 40 € + IVA por documento (alemán con precio cerrado en el día, confirmado por el traductor jurado). Entrega en PDF firmado y precio cerrado antes de pagar.",
+    "Traducción jurada de certificados de matrimonio: francés a español, 30 € + IVA por página; alemán desde 35 € + IVA por documento (precio cerrado en el día, confirmado por el traductor jurado); italiano, inglés y portugués desde 40 € + IVA por documento. Entrega en PDF firmado y precio cerrado antes de pagar.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/documentos-oficiales/certificado-de-matrimonio" },
   openGraph: {
     images: [
@@ -148,8 +148,8 @@ export default function CertificadoMatrimonioPage() {
             { pair: "Español → Francés", price: "35 € + IVA", plazo: "1 día hábil (hasta 5 páginas)" },
             { pair: "Portugués (apostillado) → Español", price: "Desde 40 € + IVA", plazo: "plazo en el presupuesto" },
             { pair: "Francés → Español", price: "30 € + IVA por página · 35 € si está apostillado", plazo: "1 día hábil (hasta 5 páginas)" },
-            { pair: "Alemán → Español", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "en el presupuesto" },
-            { pair: "Español → Alemán", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "en el presupuesto" },
+            { pair: "Alemán → Español", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 35 € + IVA por documento", plazo: "en el presupuesto" },
+            { pair: "Español → Alemán", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 35 € + IVA por documento", plazo: "en el presupuesto" },
           ].map((item) => (
             <div key={item.pair} className="rounded-xl border border-cream bg-parchment px-3 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-bleu">
