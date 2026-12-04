@@ -9,16 +9,17 @@ Lo lanza `scripts/seo-semanal.sh` cada lunes en el Mac de Juan. Trabaja en una c
 3. **Una acción por semana como máximo.** Y solo si hay datos que la justifiquen. «Esta semana no toca nada» es una respuesta válida y frecuente.
 4. **60 días sin tocar una página** desde su último cambio en la bitácora (o en `git log`), salvo errores de datos (precio, plazo, norma o schema que contradicen lo visible o el código): esos se arreglan siempre.
 5. **No hacer:** canonical de ciudades a idiomas, landings nuevas que compitan con una existente, tocar `robots`, borrar páginas indexadas, cambiar precios de cálculo, culpar a la ficha de Google (está verificada).
-6. **Nunca publica.** Deja la propuesta en una rama `seo/semana-AAAA-MM-DD` y un PR; Juan decide. Sin `git push` a `main`, sin `vercel`, sin tocar la BD ni el env.
+6. **Decide y publica.** Si la acción cumple las reglas 1-5 y los tests pasan, el script la publica en `main` (despliegue automático). Sin `vercel`, sin tocar la BD, el env ni los precios de cálculo.
+7. **Lo que no puede hacer él** (enlaces y menciones externas, crear o borrar páginas, cambiar precios, nada que dependa de Juan) va en el resumen como «TAREA PARA JUAN» con el porqué y el dato, nunca como cambio de código.
 
 ## Cada semana
 
 1. Leer `docs/seo/bitacora.md`, `.claude/skills/seo-patterns.md` y la memoria del objetivo (francés).
-2. Medir últimos 28 días frente a los 28 anteriores: sitio (clics, impresiones, CTR, posición), consultas objetivo («traductor jurado francés», «traducción jurada francés»), páginas con hipótesis abiertas, y URLs del sitemap no indexadas (`scripts/gsc-indexacion.ts`).
+2. Medir últimos 28 días frente a los 28 anteriores: sitio (clics, impresiones, CTR, posición), consultas objetivo («traductor jurado francés», «traducción jurada francés»), páginas con hipótesis abiertas, y URLs del sitemap no indexadas (`scripts/gsc-indexacion.ts`). Para cifras y oportunidades de CTR sirven `buildSeoDigest` y `buildIndexingReport` de `lib/seo-digest.ts` (el antiguo informe de los lunes, ya apagado).
 3. Juzgar las hipótesis vencidas (regla 2).
 4. Elegir como mucho UNA acción (regla 3), priorizando: error de datos > página informativa ya en top 10 con CTR bajo > indexación > lo demás. Escribir antes de tocar: hipótesis, cambio exacto, métrica, fecha de medición (≥ 14 días).
 5. Si hay cambio: aplicarlo, `npx tsc --noEmit --skipLibCheck` y `npm run test:unit` en verde.
-6. Añadir la entrada de la semana al final de `docs/seo/bitacora.md` (formato de abajo) y dejar en `qa/seo/semana-AAAA-MM-DD.md` el resumen para Juan (≤ 25 líneas, en español, con las 10 URLs para «Solicitar indexación» si las hay).
+6. Añadir la entrada de la semana al final de `docs/seo/bitacora.md` (formato de abajo) y dejar en `qa/seo/semana-AAAA-MM-DD.md` el resumen para Juan (≤ 25 líneas, en español): cifras clave de la semana, qué se ha DECIDIDO y aplicado (o por qué nada), hipótesis juzgadas, TAREAS PARA JUAN y las URLs para «Solicitar indexación» si las hay.
 
 ## Formato de la entrada en la bitácora
 

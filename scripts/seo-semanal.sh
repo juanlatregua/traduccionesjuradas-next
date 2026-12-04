@@ -1,7 +1,7 @@
 #!/bin/bash
 # Agente SEO/AEO semanal (protocolo: docs/seo/protocolo-semanal.md).
 # Lo lanza launchd los lunes (tools/launchd/net.traduccionesjuradas.seo-semanal.plist).
-# Trabaja en una copia limpia de origin/main; si propone un cambio lo deja en una rama + PR y avisa por email. Nunca publica.
+# Trabaja en una copia limpia de origin/main; aplica su acción de la semana (máx. 1) a main si los tests pasan y avisa de lo decidido.
 set -uo pipefail
 
 REPO=/Users/juan/Code/HBTJ/traduccionesjuradas-net
@@ -24,7 +24,7 @@ ln -s "$REPO/.env.local" "$WT/.env.local"
 cd "$WT" || exit 1
 mkdir -p qa/seo
 
-PROMPT="Eres el agente SEO/AEO semanal de traduccionesjuradas.net. Hoy es $DATE. Sigue AL PIE DE LA LETRA docs/seo/protocolo-semanal.md (léelo primero) y la bitácora docs/seo/bitacora.md. Trabajas en $WT, una copia limpia de main: no salgas de esta carpeta. Nada inventado: cada cifra de Search Console con su ventana, cada norma con su URL oficial abierta y comprobada. Como mucho UNA acción. Al terminar deja el resumen para Juan en $RESUMEN (≤25 líneas, español) y la entrada nueva al final de docs/seo/bitacora.md. No hagas git commit ni push: lo hace el script."
+PROMPT="Eres el agente SEO/AEO semanal de traduccionesjuradas.net. Hoy es $DATE. Sigue AL PIE DE LA LETRA docs/seo/protocolo-semanal.md (léelo primero) y la bitácora docs/seo/bitacora.md. Trabajas en $WT, una copia limpia de main: no salgas de esta carpeta. Nada inventado: cada cifra de Search Console con su ventana, cada norma con su URL oficial abierta y comprobada. Como mucho UNA acción. Al terminar deja el resumen para Juan en $RESUMEN (≤25 líneas, español) y la entrada nueva al final de docs/seo/bitacora.md. Decides tú: si la acción cumple el protocolo, aplícala (la publica el script). No hagas git commit ni push."
 
 env -u ANTHROPIC_API_KEY "$CLAUDE" -p "$PROMPT" \
   --model fable \
@@ -40,13 +40,20 @@ echo "claude terminó con código $?"
 PR=""
 git add docs app components content lib public 2>/dev/null
 if ! git diff --cached --quiet; then
-  git commit -q -m "seo(semana $DATE): propuesta del agente semanal
+  if npx tsc --noEmit --skipLibCheck >/dev/null 2>&1 && npm run -s test:unit >/dev/null 2>&1; then
+    git commit -q -m "seo(semana $DATE): decisión del agente semanal
 
 $(head -c 1500 "$RESUMEN")
 
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" \
-  && git push -q -u origin "$BR" \
-  && PR=$(gh pr create --base main --head "$BR" --title "SEO semana $DATE (agente semanal)" --body-file "$RESUMEN" 2>/dev/null | tail -1)
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
+    if git push -q origin "HEAD:main"; then
+      if git diff --quiet HEAD~1 HEAD -- app components content lib public; then PR=""; else PR="publicado en main: $(git rev-parse --short HEAD)"; fi
+    else
+      git push -q -u origin "$BR" && PR=$(gh pr create --base main --head "$BR" --title "SEO semana $DATE (no se pudo publicar solo)" --body-file "$RESUMEN" 2>/dev/null | tail -1)
+    fi
+  else
+    printf '\n\nNO PUBLICADO: tsc o tests en rojo; el cambio se descarta.\n' >> "$RESUMEN"
+  fi
 fi
 
 cp "$RESUMEN" "$REPO/qa/seo/" 2>/dev/null

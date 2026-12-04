@@ -28,10 +28,6 @@
       "schedule": "0 7 * * *"
     },
     {
-      "path": "/api/cron/seo-digest",
-      "schedule": "0 6 * * 1"
-    },
-    {
       "path": "/api/quotes/reminders",
       "schedule": "0 7,10,13,16 * * *"
     },
