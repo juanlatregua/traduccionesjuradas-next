@@ -11,3 +11,9 @@ Medición (GSC 3-nov → 1-dic): sitio 138 clics, 24.204 impr, CTR 0,57 %, pos 3
 
 Diagnóstico de fondo: lo comercial se queda en pos 37-50 por autoridad del dominio, no por la página. La palanca es externa (enlaces y menciones con nombre y nº 3850): tarea de Juan, no del agente.
 Siguiente candidata: citas textuales con enlace a BOE/EUR-Lex en los posts FR que ya están en página 1 (boda, casier, documentos-franceses-espana).
+
+## Semana 2026-12-04 (primera pasada del agente, prueba)
+Medición (GSC 4-nov → 1-dic frente a 7-oct → 3-nov): sitio 136 clics (82), 23.336 impr (14.806), CTR 0,58 % (0,55 %), pos 34,8 (29,1). «traductor jurado francés» 68 impr pos 43,1 (22, 57,7); «traductor jurado frances» 60 impr pos 34,7 (41, 47,0); «traducción jurada francés» 42 impr pos 39,8 (19, 54,5); «traduccion jurada frances» 89 impr pos 43,5 (31, 58,1); 0 clics en las cuatro. Landing FR 1 clic, 535 impr, pos 49,6. Indexación: 129/130 del sitemap; falta /blog/traduccion-jurada-online-es-legal (nunca rastreada).
+Hipótesis juzgadas: ninguna vencida. Lectura intermedia H1: desde el 19-nov las ciudades llevan el 18 % de las impresiones FR (79/434), antes el 76 %.
+Acción: ninguna (la landing y el schema cambiaron hoy; otro cambio no se mediría por separado). Pendiente de Juan: Rich Results Test de /traductor-jurado-frances.
+

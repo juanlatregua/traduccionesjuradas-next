@@ -23,6 +23,8 @@ ln -s "$REPO/node_modules" "$WT/node_modules"
 ln -s "$REPO/.env.local" "$WT/.env.local"
 cd "$WT" || exit 1
 mkdir -p qa/seo
+[ -f "$REPO/qa/seo/indexacion-pedidas.txt" ] && ln -sf "$REPO/qa/seo/indexacion-pedidas.txt" qa/seo/indexacion-pedidas.txt
+npx velite build >/dev/null 2>&1 || echo "velite falló"
 
 PROMPT="Eres el agente SEO/AEO semanal de traduccionesjuradas.net. Hoy es $DATE. Sigue AL PIE DE LA LETRA docs/seo/protocolo-semanal.md (léelo primero) y la bitácora docs/seo/bitacora.md. Trabajas en $WT, una copia limpia de main: no salgas de esta carpeta. Nada inventado: cada cifra de Search Console con su ventana, cada norma con su URL oficial abierta y comprobada. Como mucho UNA acción. Al terminar deja el resumen para Juan en $RESUMEN (≤25 líneas, español) y la entrada nueva al final de docs/seo/bitacora.md. Decides tú: si la acción cumple el protocolo, aplícala (la publica el script). No hagas git commit ni push."
 
@@ -46,6 +48,7 @@ if ! git diff --cached --quiet; then
 $(head -c 1500 "$RESUMEN")
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
+    git pull -q --rebase origin main
     if git push -q origin "HEAD:main"; then
       if git diff --quiet HEAD~1 HEAD -- app components content lib public; then PR=""; else PR="publicado en main: $(git rev-parse --short HEAD)"; fi
     else
