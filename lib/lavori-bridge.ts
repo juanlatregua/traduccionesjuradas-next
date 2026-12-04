@@ -212,7 +212,6 @@ export const LAVORI_MEMBERS: LavoriMember[] = [
   { id: "qetmckaaselyjwn072805xue", nombre: "Ángeles Garrido", tij: "1087", langs: ["en"] },
   // pt / it
   { id: "whvx8ft5w6wi50hchczh48hp", nombre: "Francisco Carballo Cruz", tij: "3783", langs: ["pt"], papelUnico: true },
-  { id: "zyuep34us3e33h3fd98w3yyz", nombre: "Nielson Maycon de Souza Vilela", langs: ["pt"] },
   { id: "nhucqnd3q4znddxhe8qs5c51", nombre: "Cristina Aguilera Viladés", langs: ["pt"] },
   { id: "1h8tul4zycnayru8bsi1tmu4", nombre: "María Carmen Lencastre De Albuquerque Charrua", langs: ["pt"] },
   { id: "f4pyspe0hsa1ss99siaokqti", nombre: "María García Garmendia", tij: "4176", langs: ["it", "pt"], canal: false, nota: "sin email ni push" },
@@ -403,7 +402,7 @@ export const LAVORI_NO_AUTO: Record<string, string> = {
 export const LAVORI_NO_AVISAR: Record<string, string> = {
   "1h8tul4zycnayru8bsi1tmu4": "María Carmen Lencastre De Albuquerque Charrua: no volver a avisarla (orden Juan 8-oct-2026)",
   "0saaznz1jnylzn7ufmhd152c": "Margarita Aguiló Pastrana: «No me interesa» el 8-oct-2026, se le insistió 3 veces",
-  zyuep34us3e33h3fd98w3yyz: "Nielson Maycon de Souza Vilela: fuera del reparto PT (orden Juan 16-nov-2026)",
+  zyuep34us3e33h3fd98w3yyz: "Nielson Maycon de Souza Vilela: fallecido (dic-2026); fuera de la cartera, nunca avisar",
 };
 
 export function isLavoriNoAvisar(id: string | null | undefined): boolean {
