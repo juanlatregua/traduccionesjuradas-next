@@ -11,6 +11,7 @@ export type LavoriEntrega = {
   mimeType: string | null;
   recogida: string | null; // dirección + día/horario para la mensajería (papel)
   enviada: boolean;
+  revision?: { estado: "ok" | "avisos" | "no_leida"; avisos: string[]; notas: string[] } | null;
 };
 
 export default function LavoriEntregasPanel({ entregas, paper }: { entregas: LavoriEntrega[]; paper: boolean }) {
@@ -21,6 +22,22 @@ export default function LavoriEntregasPanel({ entregas, paper }: { entregas: Lav
         {entregas.length} entrega{entregas.length === 1 ? "" : "s"} de lavori recibida{entregas.length === 1 ? "" : "s"}: revísala
         {entregas.length === 1 ? "" : "s"} abajo{paper ? " · pedido en PAPEL (no sale email al cliente)" : ""}
       </p>
+      {entregas.map((e, i) =>
+        e.revision ? (
+          <div
+            key={i}
+            className={`mt-2 rounded-lg border p-2 ${e.revision.estado === "ok" ? "border-[#CFE3D2] bg-[#F1F8F2]" : "border-[#E9D8A6] bg-[#FFF8E6]"}`}
+          >
+            <p className="text-xs font-semibold text-[#1A2E4A]">
+              Revisión automática de {e.nombre}
+              {e.revision.estado === "ok" ? ": sin avisos" : e.revision.estado === "no_leida" ? ": no he podido leerla, revísala a mano" : ""}
+            </p>
+            {[...e.revision.avisos, ...e.revision.notas].map((a, j) => (
+              <p key={j} className="text-xs text-[#7A5A10]">{a}</p>
+            ))}
+          </div>
+        ) : null
+      )}
       {recogidas.length > 0 && (
         <div className="mt-2 rounded-lg border border-[#E9D8A6] bg-[#FFF8E6] p-2">
           <p className="text-xs font-semibold text-[#7A5A10]">Recogida por mensajería</p>

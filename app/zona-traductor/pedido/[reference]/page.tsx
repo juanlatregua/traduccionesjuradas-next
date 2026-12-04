@@ -93,6 +93,17 @@ function getLavoriEntregas(order: any): LavoriEntrega[] {
       String(f?.url || "")
     )
   );
+  const revisiones = new Map<string, LavoriEntrega["revision"]>();
+  for (const e of [...order.events].reverse()) {
+    if (e.type !== "delivery.auto_review") continue;
+    const p = (e.payload as any) || {};
+    if (!p.attachmentUrl) continue;
+    revisiones.set(String(p.attachmentUrl), {
+      estado: p.estado,
+      avisos: Array.isArray(p.avisos) ? p.avisos.map(String) : [],
+      notas: Array.isArray(p.notas) ? p.notas.map(String) : [],
+    });
+  }
   return order.events
     .filter((e: any) => e.type === "lavori.entrega_subida")
     .map((e: any) => {
@@ -106,6 +117,7 @@ function getLavoriEntregas(order: any): LavoriEntrega[] {
         mimeType: p.contentType ? String(p.contentType) : null,
         recogida: p.recogida ? String(p.recogida) : null,
         enviada: delivered.has(url),
+        revision: revisiones.get(url) || null,
       };
     })
     .filter((e: LavoriEntrega) => e.url);

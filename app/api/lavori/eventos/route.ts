@@ -12,6 +12,8 @@ import { hasMotorAuth, isMotorTestRef } from "@/lib/lavori-motor-auth";
 import { ingestLavoriSignedUrl, isLavoriSignedUrl, verifyLavoriBlob } from "@/lib/lavori-upload";
 import { abs, hrefConstructor, hrefPedido, hrefPresupuesto, hrefTarifario } from "@/lib/staff-links";
 import { staffFileLink } from "@/lib/file-links";
+import { revisarEntregaRecibida } from "@/lib/revisor-entregas";
+import { dictamenEnLineas } from "@/lib/revisor-entregas-math";
 
 export const runtime = "nodejs";
 // Copia en streaming de ficheros grandes de lavori (hasta 500 MB; lavori espera 120 s).
@@ -87,7 +89,7 @@ export async function POST(req: Request) {
   if (evento === "encargo_lo_llevo_yo") {
     return handleLoLlevoYo({ reference, datos });
   }
-  const orderSelect = { id: true, reference: true, langPair: true, paymentStatus: true, amountCents: true, quoteId: true, assignedTo: true } as const;
+  const orderSelect = { id: true, reference: true, casoId: true, langPair: true, paymentStatus: true, amountCents: true, quoteId: true, assignedTo: true } as const;
   let order = await prisma.order.findUnique({ where: { reference }, select: orderSelect });
   // Solicitud de un LEAD cuyo presupuesto ya es pedido: el evento cae en el pedido,
   // pero la solicitud tiene que seguir el mismo camino (Gabriel 26_17203A, 25-sep:
@@ -525,8 +527,13 @@ export async function POST(req: Request) {
           },
         },
       });
+      const dictamen = await Promise.race([
+        revisarEntregaRecibida({ orderId: order.id, casoId: order.casoId, langPair: order.langPair, url: blob.url, nombre, contentType }),
+        new Promise<null>((r) => setTimeout(() => r(null), 25_000)),
+      ]);
       await staffMail(`📦 Entrega de ${miembro} (${order.reference}) — revisar en la ficha`, [
         `${miembro} ha subido la traducción del encargo ${encargoId} (pedido ${order.reference}): ${nombre}.`,
+        ...(dictamen ? dictamenEnLineas(dictamen) : []),
         `NO se ha enviado nada al cliente. Revísala en la ficha (envío por email o carril papel según el pedido).`,
         recogida ? `Recogida por mensajería: ${recogida}` : "",
         `Archivo: ${staffFileLink(blob.url)}`,
