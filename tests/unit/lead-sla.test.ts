@@ -38,6 +38,11 @@ test("atendido: presupuesto enviado, pedido pagado o email contestado lo excluye
   assert.equal(run({ docs: [doc("a@x.com", 90)], inbound: [replied] }).length, 0);
 });
 
+test("email contestado que ya cumplió 24 h sigue atendiendo a sus documentos (Julen, 4-dic)", () => {
+  const replied: SlaInbound = { fromEmail: "a@x.com", fromName: null, fromPhone: null, subject: "s", receivedAt: ago(24 * 60 + 2), status: "REPLIED", quoteId: null, repliedAt: ago(21 * 60), channel: "EMAIL" };
+  assert.equal(run({ docs: [doc("a@x.com", 23 * 60 + 55)], inbound: [replied], v2: true }).length, 0);
+});
+
 test("emails de prueba y de staff no avisan", () => {
   const docs = ["x@yopmail.com", "y@mailinator.com", "prueba@gmail.com", "test@gmail.com", "hola@traduccionesjuradas.net"].map((e) => doc(e, 120));
   assert.equal(run({ docs, staffEmails: ["hola@traduccionesjuradas.net"] }).length, 0);

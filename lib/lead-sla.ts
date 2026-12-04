@@ -34,7 +34,9 @@ export async function loadLeadSla(now: Date, v2 = avisoNoPresupuestablesOn()): P
       select: { clientEmail: true, clientName: true, clientPhone: true, sessionToken: true, fileHash: true, fileName: true, sourceLanguage: true, targetLanguage: true, estimatedWords: true, quoteAmount: true, createdAt: true, urgency: true, neededBy: true, status: true },
     }),
     prisma.inboundEmail.findMany({
-      where: { receivedAt: { gte: since } },
+      // Contestados de hasta 7 días: los documentos de un email se guardan minutos después de él,
+      // y al cumplir 24 h el email salía de la ventana antes que ellos (aviso falso a Julen, 4-dic).
+      where: { OR: [{ receivedAt: { gte: since } }, { receivedAt: { gte: new Date(since.getTime() - 7 * 864e5) }, OR: [{ repliedAt: { not: null } }, { status: { in: ["REPLIED", "ARCHIVED"] } }] }] },
       select: { fromEmail: true, fromName: true, fromPhone: true, subject: true, receivedAt: true, status: true, quoteId: true, repliedAt: true, channel: true },
     }),
     prisma.lavoriPriceRequest.findMany({ where: { createdAt: { gte: quotesSince } }, select: { ref: true, customerHint: true, expedienteRef: true, quoteId: true, status: true, priceCents: true, par: true, createdAt: true } }),
