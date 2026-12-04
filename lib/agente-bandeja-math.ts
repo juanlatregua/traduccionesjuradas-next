@@ -4,7 +4,8 @@
 
 import type { DocumentAnalysisResult } from "./ai/analyze-document.ts";
 import { suggestClientLang } from "./client-lang.ts";
-import { billablePages, computePagePricing, FR_DOC_MAX_PAGES } from "./pricing-engine/page-pricing.ts";
+import { APOSTILLE_EXTRA_EUR, billablePages, computePagePricing, FR_DOC_MAX_PAGES } from "./pricing-engine/page-pricing.ts";
+import { computeBase } from "./pricing-engine/calculator.ts";
 
 export type AgenteBandejaMode = "off" | "draft" | "fr" | "on";
 export type ReplyLang = "es" | "fr" | "en";
@@ -194,6 +195,14 @@ export function splitOrRepeatedReason(files: { fileName: string; mimeType: strin
 
 export const BANDEJA_LOTE_BORRADOR = "borrador: lote agrupado, revisar y enviar";
 export const BANDEJA_LOTE_FOTOS = "borrador: lote con fotos, revisar";
+export const BANDEJA_CONTRATO = "borrador: contrato, revisar";
+
+/** Contrato FR→ES como documento suelto (Juan, 4-dic-2026): 1 pág. 30 €, 2 pág. 40 €; desde 3, motor por palabra. */
+export const FR_CONTRACT_TYPE = "contract";
+export const FR_CONTRACT_1P_EUR = 30;
+export const FR_CONTRACT_2P_EUR = 40;
+
+const hasContract = (segs: Segment[]) => segs.some((s) => s.specificType === FR_CONTRACT_TYPE);
 
 export type BandejaLotePlan =
   | { kind: "manual"; reason: string }
@@ -214,8 +223,9 @@ export function planBandejaLote(o: { attachments: number; files: { fileName: str
     return { kind: "quote", lane: check.lane, groupRepeated: false, forceDraft: overOld ? BANDEJA_LOTE_BORRADOR : null };
   }
   const photos = splitOrRepeated(o.files, []) !== null;
+  if (photos && hasContract(o.segs)) return { kind: "manual", reason: "contrato en fotos sueltas: pueden ser páginas del mismo contrato, precio a mano" };
   const repeated = splitOrRepeated([], o.segs) !== null;
-  const forceDraft = photos ? BANDEJA_LOTE_FOTOS : repeated || overOld ? BANDEJA_LOTE_BORRADOR : null;
+  const forceDraft = hasContract(o.segs) ? BANDEJA_CONTRATO : photos ? BANDEJA_LOTE_FOTOS : repeated || overOld ? BANDEJA_LOTE_BORRADOR : null;
   return { kind: "quote", lane: check.lane, groupRepeated: photos || repeated, forceDraft };
 }
 
@@ -228,7 +238,7 @@ export function withForcedDraft(
 }
 
 export type FrLine = { description: string; unitPrice: number; label: string; pages: number };
-export type FrPricing = { ok: true; lines: FrLine[]; netEur: number } | { ok: false; reason: string };
+export type FrPricing = { ok: true; lines: FrLine[]; netEur: number; forceDraft: string | null } | { ok: false; reason: string };
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -239,6 +249,19 @@ export function priceFrSegments(segs: Segment[]): FrPricing {
   for (const s of segs) {
     if (s.sourceLang !== "fr") return { ok: false, reason: `ES→FR (${s.fileName}): precio a mano` };
     const pages = billablePages(s.pages);
+    if (s.specificType === FR_CONTRACT_TYPE) {
+      if (segs.some((o) => o !== s && o.fileName === s.fileName)) return { ok: false, reason: `${s.fileName}: contrato mezclado con otros documentos en el mismo archivo, precio a mano` };
+      let unitPrice: number;
+      if (pages <= FR_DOC_MAX_PAGES) {
+        unitPrice = (pages === 1 ? FR_CONTRACT_1P_EUR : FR_CONTRACT_2P_EUR) + (s.hasApostille ? APOSTILLE_EXTRA_EUR : 0);
+      } else {
+        if (!(s.words > 0)) return { ok: false, reason: `${s.fileName}: contrato de ${pages} páginas sin conteo de palabras, precio a mano` };
+        unitPrice = Math.round(computeBase({ specificType: FR_CONTRACT_TYPE, foreignLang: "fr", words: s.words, pages, inbound: true, hasApostille: s.hasApostille, category: s.category }).basePrice * 100) / 100;
+      }
+      const label = cap(s.labelEs || "contrato");
+      lines.push({ label, pages, unitPrice, description: `${label} (francés→español, ${pages} pág${pages === 1 ? "" : "s"}.${s.hasApostille ? ", con apostilla" : ""})` });
+      continue;
+    }
     if (pages > FR_DOC_MAX_PAGES) return { ok: false, reason: `${s.fileName}: ${pages} páginas, desde ${FR_DOC_MAX_PAGES + 1} el precio es a mano` };
     const p = computePagePricing({
       specificType: s.specificType,
@@ -262,7 +285,7 @@ export function priceFrSegments(segs: Segment[]): FrPricing {
     });
   }
   const netEur = Math.round(lines.reduce((a, l) => a + l.unitPrice * 100, 0)) / 100;
-  return { ok: true, lines, netEur };
+  return { ok: true, lines, netEur, forceDraft: hasContract(segs) ? BANDEJA_CONTRATO : null };
 }
 
 export type FrQuoteLine = { description: string; quantity: number; unitPrice: number; first: number; label: string; labelFr: string | null; pages: number };
@@ -272,7 +295,7 @@ export function groupFrLines(lines: FrLine[], segs: Segment[]): FrQuoteLine[] {
   const groups = new Map<string, number[]>();
   lines.forEach((l, i) => {
     const cents = Math.round(l.unitPrice * 100);
-    const exact = cents % l.pages === 0;
+    const exact = cents % l.pages === 0 && segs[i].specificType !== FR_CONTRACT_TYPE;
     const key = exact ? `${segs[i].specificType}|${segs[i].hasApostille}|${cents / l.pages}` : `solo:${i}`;
     groups.set(key, [...(groups.get(key) || []), i]);
   });

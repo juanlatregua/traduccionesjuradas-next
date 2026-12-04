@@ -82,14 +82,13 @@ test("lote no FR con imágenes: sigue a mano (pueden ser páginas del mismo docu
   assert.equal(plan.kind, "manual");
 });
 
-test("caso Julen: 2 PDF + 3 JPG, 4 «contract» y 1 «other» → plan en borrador con fotos; «contract» sin tarifa por documento", () => {
+test("caso Julen: 2 PDF + 3 JPG, 4 «contract» y 1 «other» → contrato en fotos sueltas a mano; como certificados, borrador con fotos", () => {
   const files = [pdf("a.pdf"), pdf("b.pdf"), { fileName: "foto.jpg", mimeType: "image/jpeg" }, { fileName: "foto (2).jpg", mimeType: "image/jpeg" }, { fileName: "foto 3.jpg", mimeType: "image/jpeg" }];
   const segs = files.map((f, i) => seg({ fileName: f.fileName, specificType: i < 4 ? "contract" : "other", category: "laboral", pages: f.mimeType.startsWith("image/") ? 0 : 1, names: ["julen"] }));
   const plan = planBandejaLote({ attachments: 5, files, segs });
-  assert.deepEqual(plan, { kind: "quote", lane: "fr", groupRepeated: true, forceDraft: BANDEJA_LOTE_FOTOS });
-  const fr = priceFrSegments(segs);
-  assert.match(fr.ok ? "" : fr.reason, /sin tarifa por documento/);
+  assert.equal(plan.kind, "manual");
   const asCert = segs.map((s, i) => (i < 4 ? { ...s, specificType: "employment_certificate" } : s));
+  assert.deepEqual(planBandejaLote({ attachments: 5, files, segs: asCert }), { kind: "quote", lane: "fr", groupRepeated: true, forceDraft: BANDEJA_LOTE_FOTOS });
   const priced = priceFrSegments(asCert);
   assert.equal(priced.ok, true);
   if (!priced.ok) return;

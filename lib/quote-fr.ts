@@ -31,6 +31,7 @@ export type QuoteFrResult =
       netEur: number;
       totalEur: number;
       decision: SendDecisionLike;
+      forceDraft: string | null;
     }
   | { ok: false; reason: string; quoteId?: string };
 
@@ -83,6 +84,10 @@ export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
       : fr.lines.map((l, i) => ({ label: l.label, labelFr: input.segments[i].labelFr, pages: l.pages })),
     netEur: ev.netEur,
     totalEur: ev.totalEur,
-    decision: ev.decision,
+    // Contrato (Juan, 4-dic-2026): siempre borrador, también por la puerta FR.
+    decision: fr.forceDraft
+      ? { action: "alert", reasons: [fr.forceDraft, ...(ev.decision.action === "alert" ? ev.decision.reasons : ev.decision.action === "skip" ? [ev.decision.reason] : [])] }
+      : ev.decision,
+    forceDraft: fr.forceDraft,
   };
 }

@@ -129,10 +129,11 @@ test("precio FR: 2 páginas 35 €, apostilla +5 €, varios documentos suman", 
   if (r.ok) assert.equal(r.netEur, 70);
 });
 
-test("precio FR: a mano desde 3 páginas, ES→FR, contratos y apostilla suelta", () => {
+test("precio FR: a mano desde 3 páginas, ES→FR y apostilla suelta; contrato suelto 1 pág. 30 € (4-dic)", () => {
   assert.equal(priceFrSegments([seg({ pages: 3 })]).ok, false);
   assert.equal(priceFrSegments([seg({ sourceLang: "es", targetLang: "fr" })]).ok, false);
-  assert.equal(priceFrSegments([seg({ specificType: "contract" })]).ok, false);
+  const contract = priceFrSegments([seg({ specificType: "contract" })]);
+  assert.equal(contract.ok && contract.netEur, 30);
   assert.equal(priceFrSegments([seg({ specificType: "apostille" })]).ok, false);
 });
 
