@@ -10,7 +10,7 @@ import UploadHeroPlaceholder from "@/components/UploadHeroPlaceholder";
 import { getWordRateForLangOrPair } from "@/lib/pricing";
 import { getMinimum } from "@/lib/pricing-engine/rules";
 import { DOC_FLOOR_CENTS } from "@/lib/learned-rates-math";
-import { PAGE_PRICED_LANGS, PAGE_PRICE_EUR, APOSTILLE_EXTRA_EUR } from "@/lib/pricing-engine/page-pricing";
+import { PAGE_PRICED_LANGS, PAGE_PRICE_EUR, APOSTILLE_EXTRA_EUR, FR_DOC_2P_EUR } from "@/lib/pricing-engine/page-pricing";
 import { LANGUAGE_CONFIGS, type LanguageConfig } from "@/lib/language-config";
 import { MAEC_TRADUCTORES_URL } from "@/lib/i18n/respuesta-directa";
 import { CENSO_STIJ, CENSO_STIJ_FECHA } from "@/lib/censo-jurados";
@@ -140,7 +140,7 @@ export default async function PaginaIdioma({
   // fr/de: tarifa por página del original (8-oct-2026): 1, 2 y 3 páginas.
   const porPagina = PAGE_PRICED_LANGS.has(lang);
   const priceDoc = porPagina ? PAGE_PRICE_EUR.toFixed(2) : Math.max(300 * rate * 1.1, minPrice).toFixed(2);  // certificado breve ~300 palabras
-  const priceStd = porPagina ? (PAGE_PRICE_EUR * 2).toFixed(2) : Math.max(800 * rate * 1.1, minPrice).toFixed(2);  // documento estándar ~800 palabras
+  const priceStd = porPagina ? FR_DOC_2P_EUR.toFixed(2) : Math.max(800 * rate * 1.1, minPrice).toFixed(2);  // documento estándar ~800 palabras
   const priceExp = porPagina ? (PAGE_PRICE_EUR * 3).toFixed(2) : Math.max(2000 * rate * 1.1, minPrice).toFixed(2); // expediente ~2000 palabras
 
   return (
@@ -188,10 +188,9 @@ export default async function PaginaIdioma({
             ? [{ name: "Desde (por documento)", price: lang === "de" ? "35" : "40", priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false }]
             : porPagina
             ? [
-                { name: "1 página", price: priceDoc, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
-                { name: "2 páginas", price: priceStd, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
-                { name: "3 páginas", price: priceExp, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
-                { name: "1 página apostillada", price: (PAGE_PRICE_EUR + APOSTILLE_EXTRA_EUR).toFixed(2), priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
+                { name: "Documento de 1 página", price: priceDoc, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
+                { name: "Documento de 2 páginas", price: priceStd, priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
+                { name: "Documento de 1 página apostillado", price: (PAGE_PRICE_EUR + APOSTILLE_EXTRA_EUR).toFixed(2), priceCurrency: "EUR", url: canonicalUrl, vatIncluded: false },
               ]
             : [
                 { price: priceDoc, priceCurrency: "EUR", url: canonicalUrl },
