@@ -47,7 +47,7 @@ function fileRange(doc: WorkingDocument, files: readonly LectureFile[]) {
   return { sourceFileUrl: first.url, pageStart: Math.min(...pages), pageEnd: Math.max(...pages) };
 }
 
-export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatementsInQuote: number, regularization = false): FrPrice | null {
+export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatementsInQuote: number, regularization = false, contractBand = false): FrPrice | null {
   if (!isFrEs(doc.sourceLang, targetLang)) return null;
   try {
     return priceFrToEs({
@@ -61,6 +61,7 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
       bankStatementsInQuote,
       // Campaña después del tipo: una apostilla suelta no es un documento de 25 € (como apostille_only en la puerta vieja).
       regularization: regularization && String(doc.type).trim().toLowerCase() !== "apostille",
+      contractBand,
     });
   } catch (err) {
     if (err instanceof RangeError) return { kind: "noTariff", reason: err.message };
@@ -71,7 +72,7 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
 export const REGULARIZATION_LABEL = " (regularización 2026)";
 
 /** Included documents → quote lines. Amounts only from lib/dinero; a person confirms every line before it exists. */
-export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean } = {}): LinesResult {
+export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean; contractBand?: boolean } = {}): LinesResult {
   const included = documents.filter((d) => d.included).sort((a, b) => a.position - b.position);
   const blockers: LineIssue[] = [];
   const warnings: LineIssue[] = [];
@@ -87,7 +88,7 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
 
   for (const d of included) {
     const label = labelOf(d);
-    const tariff = tariffFor(d, target, bank, opts.regularization === true);
+    const tariff = tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true);
     const tariffCents = tariff?.kind === "priced" ? tariff.cents : null;
     const tariffWhy = tariff?.kind === "priced" ? tariff.why : tariff ? [tariff.reason] : [];
     const unit = d.manualPriceCents ?? tariffCents;

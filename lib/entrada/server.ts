@@ -25,6 +25,7 @@ import { sessionKeyOf, type EntradaRow } from "./store.ts";
 import { includesFrench } from "../price-request-ack.ts";
 import { runFrAuto, type FrAutoData, type FrAutoIO } from "./fr-auto.ts";
 import { puertaFrMode } from "../puerta-fr-math.ts";
+import { borradorDelPar, enlazarLote } from "@/lib/caso/presupuestar-server.ts";
 
 const own = (url: string) => isOwnBlobUrl(url, process.env.BLOB_READ_WRITE_TOKEN);
 const download = (url: string) => lecturaDownload({ name: decodeURIComponent(url.split("?")[0].split("/").pop() || "archivo"), url, mimeType: null });
@@ -117,49 +118,17 @@ const frAutoIO: FrAutoIO = {
     const { findLiveBlock } = await import("@/lib/respuesta-guard-db");
     return (await findLiveBlock({ email: e.email, phone: e.phone9 }, { leadAt: e.createdAt })) ? "ya lo lleva alguien (bloqueo vivo)" : null;
   },
-  createDraft: async (e, payload) => {
-    const { createAutoQuote } = await import("@/lib/learned-rates");
-    const { FR_DELIVERY_TERM, FR_TRANSLATOR } = await import("@/lib/agente-bandeja-math");
-    const { evaluateCapped } = await import("@/lib/quote-fr");
-    const { presupuestoVivoDelCaso } = await import("@/lib/caso/hilo-db");
-    // Mismo candado que app/api/quotes/route.ts: un presupuesto vivo por caso y par. La transacción solo sostiene el candado.
-    return prisma.$transaction(async (tx) => {
-      if (e.casoId) {
-        const [candado] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext('hilo'), hashtext(${`${e.casoId}|FR>ES`})) AS ok`;
-        if (!candado?.ok) return { skip: "otro presupuesto se está creando en este caso" };
-        const vivo = await presupuestoVivoDelCaso(e.casoId, "FR>ES", tx);
-        if (vivo) return { skip: `el caso ya tiene el presupuesto ${vivo.quoteNumber}` };
-      }
-      const q = await createAutoQuote({
-        lines: payload.lines.map((l) => ({
-          description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0),
-          sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, pageEnd: l.pageEnd, docKind: l.docKind,
-        })),
-        deliveryTerm: FR_DELIVERY_TERM,
-        sourceLang: payload.sourceLang,
-        targetLang: payload.targetLang,
-        marginPct: 0,
-        autoPricedBy: "puerta-fr-entrada",
-        adminCreatedBy: "system:puerta-fr",
-        channelPriceSource: "fr-tarifa",
-        miembro: { id: null, nombre: null },
-        translator: FR_TRANSLATOR,
-        expedienteRef: `entrada:${e.id}`,
-        contacto: { email: e.email, phone: e.phone9, name: e.nombre },
-        locale: e.lang === "fr" || e.lang === "en" ? e.lang : "es",
-        send: false,
-        casoId: e.casoId,
-      });
-      if (!q.ok) return { error: q.reason };
-      const ev = await evaluateCapped(q.quoteId, true);
-      if (!ev.quote) return { error: "presupuesto no disponible tras crearlo" };
-      return { quoteId: q.quoteId, quoteNumber: ev.quote.quoteNumber, netEur: ev.netEur, totalEur: ev.totalEur, decision: ev.decision };
-    }, { timeout: 30_000, maxWait: 5_000 });
-  },
-  link: async (e, data, draft, payload) => {
-    const ok = await lecturaStore.confirm(data.lote.id, "system:puerta-fr", { payload, quoteId: draft.quoteId }, data.lote.updatedAt);
-    if (ok) await lecturaStore.linkQuote(data.lote.id, draft.quoteId);
-  },
+  createDraft: (e, payload) =>
+    borradorDelPar({
+      casoId: e.casoId,
+      payload,
+      expedienteRef: `entrada:${e.id}`,
+      contacto: { email: e.email, phone: e.phone9, name: e.nombre },
+      locale: e.lang === "fr" || e.lang === "en" ? e.lang : "es",
+      autoPricedBy: "puerta-fr-entrada",
+      adminCreatedBy: "system:puerta-fr",
+    }),
+  link: (e, data, draft, payload) => enlazarLote(data, "system:puerta-fr", payload, draft.quoteId),
   send: async (e, draft, payload) => {
     const { buildQuoteReply, greetingName, FR_DELIVERY_TERM } = await import("@/lib/agente-bandeja-math");
     const { finalizeAndSendQuote } = await import("@/lib/quote-send");

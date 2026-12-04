@@ -53,6 +53,10 @@ import {
 import { abs, hrefBandeja, hrefConstructor, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
 import { quoteFileLink } from "@/lib/file-links";
+import { bandejaLecturaModo, conSombra, leerCaso, presupuestarCaso, SIEMPRE_BORRADOR, type ParResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
+import { presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
+import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
+import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
 
 const SITE = "https://www.traduccionesjuradas.net";
 const ACTOR = "system:agente-bandeja";
@@ -256,140 +260,205 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   });
   if (previo) return manual(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`);
 
-  // 3. Leer los documentos (sin repetidos: el mismo archivo adjunto dos veces cuenta una).
-  const allDocs = await prisma.documentAnalysis.findMany({
-    where: { sessionToken: `exp:${ref}` },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, fileName: true, fileUrl: true, mimeType: true, fileHash: true },
-  });
-  const docs = await dedupeByHash(allDocs);
-  if (docs.length > MAX_DOCS) return manual(`${docs.length} archivos (más de ${MAX_DOCS})`);
-  const segments: (Segment & { fileUrl: string })[] = [];
-  let split = false;
-  for (const d of docs) {
-    const r = await analyzeExpedienteDocument(d.id, { deadlineAt });
-    if (!r.ok) return manual(`no se pudo leer ${d.fileName}: ${r.error}`);
-    if (r.run.degraded) return manual(`segmentación dudosa en ${d.fileName}`);
-    if (r.split) split = true;
-    for (const s of r.run.documents) segments.push({ ...segmentFromAnalysis(s.analysis, d.fileName), fileUrl: d.fileUrl });
-  }
-  const check = planBandejaLote({ attachments: allDocs.length, files: docs, segs: segments });
-  if (check.kind === "manual") return manual(check.reason);
-
-  // 4. Precio.
-  let quoteId: string;
-  let items: { label: string; labelFr?: string | null; pages: number | null }[] = [];
-  let evaluated: Awaited<ReturnType<typeof evaluateCapped>>;
-  if (check.lane === "fr") {
-    const fr = await quoteFr({
-      segments,
-      contacto: { email: isWa ? "" : row.fromEmail, phone: row.fromPhone, name: row.fromName },
-      expedienteRef: ref,
-      locale: lang,
-      autoPricedBy: "agente-bandeja",
-      actor: ACTOR,
-      groupRepeated: check.groupRepeated,
-      onQuoteCreated: async (id) => {
-        await prisma.inboundEmail.update({ where: { id: row.id }, data: { quoteId: id } });
-      },
+  const viejo = async (): Promise<BandejaOutcome> => {
+    // 3. Leer los documentos (sin repetidos: el mismo archivo adjunto dos veces cuenta una).
+    const allDocs = await prisma.documentAnalysis.findMany({
+      where: { sessionToken: `exp:${ref}` },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, fileName: true, fileUrl: true, mimeType: true, fileHash: true },
     });
-    if (!fr.ok) return manual(fr.reason);
-    quoteId = fr.quoteId;
-    items = fr.items;
-    evaluated = { quote: fr.quote, decision: fr.decision, totalEur: fr.totalEur, netEur: fr.netEur };
-  } else {
-    // El tarifario lee la fila del archivo, no los segmentos: un PDF con varios documentos va a mano.
-    if (isWa) return manual("WhatsApp fuera de francés: precio a mano");
-    if (split) return manual("un archivo trae varios documentos: el tarifario no los separa");
-    const auto = await autoQuoteFromPuertaSession({
-      sessionToken: `exp:${ref}`,
-      contactEmail: row.fromEmail,
-      contactPhone: "",
-      contactName: row.fromName,
-      locale: lang,
-      autoSend: false,
-    });
-    if (!auto.ok) return manual(auto.reason);
-    quoteId = auto.quoteId;
-    await prisma.inboundEmail.update({ where: { id: row.id }, data: { quoteId } });
-    evaluated = await evaluateCapped(quoteId, false);
-  }
+    const docs = await dedupeByHash(allDocs);
+    if (docs.length > MAX_DOCS) return manual(`${docs.length} archivos (más de ${MAX_DOCS})`);
+    const segments: (Segment & { fileUrl: string })[] = [];
+    let split = false;
+    for (const d of docs) {
+      const r = await analyzeExpedienteDocument(d.id, { deadlineAt });
+      if (!r.ok) return manual(`no se pudo leer ${d.fileName}: ${r.error}`);
+      if (r.run.degraded) return manual(`segmentación dudosa en ${d.fileName}`);
+      if (r.split) split = true;
+      for (const s of r.run.documents) segments.push({ ...segmentFromAnalysis(s.analysis, d.fileName), fileUrl: d.fileUrl });
+    }
+    const check = planBandejaLote({ attachments: allDocs.length, files: docs, segs: segments });
+    if (check.kind === "manual") return manual(check.reason);
 
-  // 5. ¿Sale solo? Mismas guardas que el tarifario; FR con opt-in explícito.
-  const quote = evaluated.quote;
-  if (!quote) return manual("presupuesto no disponible tras crearlo");
-  // Tarifario: lo que se traduce, tal cual las líneas del presupuesto.
-  if (check.lane === "tarifario") items = quote.lines.map((l) => ({ label: l.description, pages: null }));
-  const { totalEur, netEur, decision } = evaluated;
-  const isFr = check.lane === "fr";
-  let action = withForcedDraft(bandejaAction(mode, decision, { fr: isFr, learnedAutosend: isLearnedAutosendOn(), channel: row.channel }), check.forceDraft);
-  if (action.action === "send" && deadlineAt - Date.now() < SEND_MIN_REMAINING_MS) {
-    action = { action: "draft", reasons: ["sin tiempo para enviar en esta pasada"] };
-  }
-  const reviewUrl = abs(hrefPresupuesto(quote.id), SITE);
-  const replyInput = {
-    lang,
-    name,
-    items,
-    netEur,
-    totalEur,
-    deliveryTerm: quote.deliveryTerm || FR_DELIVERY_TERM,
-    isFr,
-    payUrl: `${SITE}/q/${quote.publicToken}`,
-    askDeadline,
-    askHowKnown: true,
+    // 4. Precio.
+    let quoteId: string;
+    let items: { label: string; labelFr?: string | null; pages: number | null }[] = [];
+    let evaluated: Awaited<ReturnType<typeof evaluateCapped>>;
+    if (check.lane === "fr") {
+      const fr = await quoteFr({
+        segments,
+        contacto: { email: isWa ? "" : row.fromEmail, phone: row.fromPhone, name: row.fromName },
+        expedienteRef: ref,
+        locale: lang,
+        autoPricedBy: "agente-bandeja",
+        actor: ACTOR,
+        groupRepeated: check.groupRepeated,
+        onQuoteCreated: async (id) => {
+          await prisma.inboundEmail.update({ where: { id: row.id }, data: { quoteId: id } });
+        },
+      });
+      if (!fr.ok) return manual(fr.reason);
+      quoteId = fr.quoteId;
+      items = fr.items;
+      evaluated = { quote: fr.quote, decision: fr.decision, totalEur: fr.totalEur, netEur: fr.netEur };
+    } else {
+      // El tarifario lee la fila del archivo, no los segmentos: un PDF con varios documentos va a mano.
+      if (isWa) return manual("WhatsApp fuera de francés: precio a mano");
+      if (split) return manual("un archivo trae varios documentos: el tarifario no los separa");
+      const auto = await autoQuoteFromPuertaSession({
+        sessionToken: `exp:${ref}`,
+        contactEmail: row.fromEmail,
+        contactPhone: "",
+        contactName: row.fromName,
+        locale: lang,
+        autoSend: false,
+      });
+      if (!auto.ok) return manual(auto.reason);
+      quoteId = auto.quoteId;
+      await prisma.inboundEmail.update({ where: { id: row.id }, data: { quoteId } });
+      evaluated = await evaluateCapped(quoteId, false);
+    }
+
+    // 5. ¿Sale solo? Mismas guardas que el tarifario; FR con opt-in explícito.
+    const quote = evaluated.quote;
+    if (!quote) return manual("presupuesto no disponible tras crearlo");
+    // Tarifario: lo que se traduce, tal cual las líneas del presupuesto.
+    if (check.lane === "tarifario") items = quote.lines.map((l) => ({ label: l.description, pages: null }));
+    const { totalEur, netEur, decision } = evaluated;
+    const isFr = check.lane === "fr";
+    let action = withForcedDraft(bandejaAction(mode, decision, { fr: isFr, learnedAutosend: isLearnedAutosendOn(), channel: row.channel }), check.forceDraft);
+    if (action.action === "send" && deadlineAt - Date.now() < SEND_MIN_REMAINING_MS) {
+      action = { action: "draft", reasons: ["sin tiempo para enviar en esta pasada"] };
+    }
+    const reviewUrl = abs(hrefPresupuesto(quote.id), SITE);
+    const replyInput = {
+      lang,
+      name,
+      items,
+      netEur,
+      totalEur,
+      deliveryTerm: quote.deliveryTerm || FR_DELIVERY_TERM,
+      isFr,
+      payUrl: `${SITE}/q/${quote.publicToken}`,
+      askDeadline,
+      askHowKnown: true,
+    };
+
+    if (action.action === "draft") {
+      const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
+      // «Sin tiempo en esta pasada» no es un freno del carril: no retiene.
+      const frenos = action.reasons.filter((r) => r !== "sin tiempo para enviar en esta pasada");
+      if (frenos.length) await recordCarrilHold(quote.id, quote.quoteNumber, frenos, "agente-bandeja");
+      await saveDraft(row, subject, isWa ? waText : buildQuoteReply({ ...replyInput, draftOf: { quoteNumber: quote.quoteNumber } }), quote.id);
+      const head = isWa ? "Agente bandeja (WhatsApp, borrador)" : mode === "draft" ? "Agente bandeja (borrador)" : "Agente bandeja: NO sale solo";
+      await sms(
+        `${head}: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) para ${isWa ? who : row.fromEmail}${(mode !== "draft" && !isWa) || check.forceDraft ? ` — ${short(action.reasons[0] || "", 100)}` : ""}. Ficha: ${reviewUrl} · respuesta en ${abs(hrefBandeja(), SITE)}${waTail}`,
+        `agente_bandeja_borrador ${quote.quoteNumber}`,
+        smsMax
+      );
+      return out("drafted", `${quote.quoteNumber}: ${action.reasons.join("; ")}`);
+    }
+
+    if (isWa) throw new Error("WhatsApp nunca se envía solo");
+
+    // 6. Enviar: sella el presupuesto sin el email estándar y responde por el hilo.
+    const { finalizeAndSendQuote } = await import("@/lib/quote-send");
+    const sent = await finalizeAndSendQuote({
+      quoteId: quote.id,
+      actorEmail: ACTOR,
+      skipEmail: true,
+      requireDraft: true,
+      ...(!isFr ? { channelPriceSource: "learned-rate" as const } : {}),
+    });
+    const pdfName = `Presupuesto-${quote.quoteNumber}.pdf`;
+    const pdf = (await fetchFileAsAttachment(sent.pdfUrl, pdfName)) || (await fetchFileAsAttachment(sent.pdfUrl, pdfName));
+    const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : quoteFileLink(sent.pdfUrl, quote.publicToken) });
+    try {
+      await replyToInboxMessage(row.graphId, { html: renderClientMessageHtml(body, { houseSignature: !isFr }), subject, attachments: pdf ? [pdf] : [] });
+    } catch (err) {
+      await saveDraft(row, subject, body, quote.id);
+      await sms(
+        `URGENTE agente bandeja: ${quote.quoteNumber} quedó ENVIADO pero la respuesta a ${row.fromEmail} falló. Responde a mano desde ${abs(hrefBandeja(), SITE)} (borrador listo)`,
+        `agente_bandeja_reply_fallo ${quote.quoteNumber}`
+      );
+      return out("error", `${quote.quoteNumber} enviado sin respuesta en el hilo: ${short(String((err as Error)?.message || err), 150)}`);
+    }
+
+    const now = new Date();
+    await prisma.inboundEmail.update({
+      where: { id: row.id },
+      data: { status: "REPLIED", replySubject: subject, replyBody: body, repliedAt: now, repliedBy: ACTOR, quoteId: quote.id },
+    });
+    await prisma.messageLog
+      .create({
+        data: { quoteId: quote.id, channel: "EMAIL", type: "INBOX_REPLY", recipient: row.fromEmail, subject, body, sentAt: now, status: "SENT" },
+      })
+      .catch((e) => console.error("[agente-bandeja] messageLog falló", e));
+    await sms(`Agente bandeja: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) enviado a ${row.fromEmail}`, `agente_bandeja_enviado ${quote.quoteNumber}`);
+    return out("sent", quote.quoteNumber);
   };
 
-  if (action.action === "draft") {
-    const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
-    // «Sin tiempo en esta pasada» no es un freno del carril: no retiene.
-    const frenos = action.reasons.filter((r) => r !== "sin tiempo para enviar en esta pasada");
-    if (frenos.length) await recordCarrilHold(quote.id, quote.quoteNumber, frenos, "agente-bandeja");
-    await saveDraft(row, subject, isWa ? waText : buildQuoteReply({ ...replyInput, draftOf: { quoteNumber: quote.quoteNumber } }), quote.id);
-    const head = isWa ? "Agente bandeja (WhatsApp, borrador)" : mode === "draft" ? "Agente bandeja (borrador)" : "Agente bandeja: NO sale solo";
-    await sms(
-      `${head}: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) para ${isWa ? who : row.fromEmail}${(mode !== "draft" && !isWa) || check.forceDraft ? ` — ${short(action.reasons[0] || "", 100)}` : ""}. Ficha: ${reviewUrl} · respuesta en ${abs(hrefBandeja(), SITE)}${waTail}`,
-      `agente_bandeja_borrador ${quote.quoteNumber}`,
-      smsMax
-    );
-    return out("drafted", `${quote.quoteNumber}: ${action.reasons.join("; ")}`);
+  const modoLectura = bandejaLecturaModo(process.env.BANDEJA_LECTURA);
+  if (modoLectura === "off") return viejo();
+  const casoId = (await prisma.documentAnalysis.findFirst({ where: { sessionToken: `exp:${ref}`, casoId: { not: null } }, select: { casoId: true } }))?.casoId ?? null;
+  if (!casoId) return viejo();
+  const input: PresupuestarInput = {
+    casoId,
+    sessionKey: `exp:${ref}`,
+    archivos: await filesOfSource({ casoId: null, sessionKey: `exp:${ref}`, quoteId: null }),
+    origen: isWa ? "bandeja-whatsapp" : "bandeja-email",
+    quien: who,
+    expedienteRef: ref,
+    contacto: { email: isWa ? "" : row.fromEmail, phone: row.fromPhone, name: row.fromName },
+    locale: lang,
+    notas: short(text, 2000),
+    receivedAt: Math.min(Date.now(), deadlineAt - SEND_MIN_REMAINING_MS - READ_DEADLINE_MS),
+  };
+
+  if (modoLectura === "shadow") {
+    return conSombra(viejo, {
+      hayTiempo: () => deadlineAt - Date.now() >= START_MIN_REMAINING_MS,
+      leer: () => leerCaso(presupuestarDeps, input),
+      resumenViejo: async (o) => {
+        const quoteId = (await prisma.inboundEmail.findUnique({ where: { id: row.id }, select: { quoteId: true } }))?.quoteId;
+        const q = quoteId ? await prisma.quote.findUnique({ where: { id: quoteId }, select: { total: true, lines: { select: { description: true, quantity: true, unitPrice: true } } } }) : null;
+        return {
+          totalEur: q ? Number(q.total) : null,
+          lineas: (q?.lines ?? []).map((l) => ({ descripcion: l.description, eur: Number(l.unitPrice) * Number(l.quantity) })),
+          detalle: `${o.result}: ${o.detail}`,
+        };
+      },
+      evento: (payload) => rastroSombra(casoId, row.id, payload),
+    });
   }
 
-  if (isWa) throw new Error("WhatsApp nunca se envía solo");
-
-  // 6. Enviar: sella el presupuesto sin el email estándar y responde por el hilo.
-  const { finalizeAndSendQuote } = await import("@/lib/quote-send");
-  const sent = await finalizeAndSendQuote({
-    quoteId: quote.id,
-    actorEmail: ACTOR,
-    skipEmail: true,
-    requireDraft: true,
-    ...(!isFr ? { channelPriceSource: "learned-rate" as const } : {}),
-  });
-  const pdfName = `Presupuesto-${quote.quoteNumber}.pdf`;
-  const pdf = (await fetchFileAsAttachment(sent.pdfUrl, pdfName)) || (await fetchFileAsAttachment(sent.pdfUrl, pdfName));
-  const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : quoteFileLink(sent.pdfUrl, quote.publicToken) });
-  try {
-    await replyToInboxMessage(row.graphId, { html: renderClientMessageHtml(body, { houseSignature: !isFr }), subject, attachments: pdf ? [pdf] : [] });
-  } catch (err) {
-    await saveDraft(row, subject, body, quote.id);
-    await sms(
-      `URGENTE agente bandeja: ${quote.quoteNumber} quedó ENVIADO pero la respuesta a ${row.fromEmail} falló. Responde a mano desde ${abs(hrefBandeja(), SITE)} (borrador listo)`,
-      `agente_bandeja_reply_fallo ${quote.quoteNumber}`
-    );
-    return out("error", `${quote.quoteNumber} enviado sin respuesta en el hilo: ${short(String((err as Error)?.message || err), 150)}`);
-  }
-
-  const now = new Date();
-  await prisma.inboundEmail.update({
-    where: { id: row.id },
-    data: { status: "REPLIED", replySubject: subject, replyBody: body, repliedAt: now, repliedBy: ACTOR, quoteId: quote.id },
-  });
-  await prisma.messageLog
-    .create({
-      data: { quoteId: quote.id, channel: "EMAIL", type: "INBOX_REPLY", recipient: row.fromEmail, subject, body, sentAt: now, status: "SENT" },
-    })
-    .catch((e) => console.error("[agente-bandeja] messageLog falló", e));
-  await sms(`Agente bandeja: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) enviado a ${row.fromEmail}`, `agente_bandeja_enviado ${quote.quoteNumber}`);
-  return out("sent", quote.quoteNumber);
+  // on: la función única del caso decide; sin ningún par fr>es (tarifario) sigue el camino viejo.
+  const r = await presupuestarCaso(presupuestarDeps, input);
+  if (r.kind === "sin_lectura") return manual(`lectura del lote: ${r.motivo}`);
+  if (!r.pares.some((p) => p.par.startsWith("FR>"))) return viejo();
+  const hecho = r.pares.find((p): p is Extract<ParResultado, { estado: "borrador" }> => p.estado === "borrador");
+  if (!hecho) return manual(r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; "));
+  const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { publicToken: true, quoteNumber: true, deliveryTerm: true, lines: { select: { description: true } } } });
+  await saveDraft(
+    row,
+    subject,
+    isWa
+      ? waText
+      : buildQuoteReply({
+          lang,
+          name,
+          items: q.lines.map((l) => ({ label: l.description, pages: null })),
+          netEur: hecho.borrador.netEur,
+          totalEur: hecho.borrador.totalEur,
+          deliveryTerm: q.deliveryTerm || FR_DELIVERY_TERM,
+          isFr: true,
+          payUrl: `${SITE}/q/${q.publicToken}`,
+          askDeadline,
+          askHowKnown: true,
+          draftOf: { quoteNumber: q.quoteNumber },
+        }),
+    hecho.borrador.quoteId
+  );
+  return out("drafted", `${q.quoteNumber}: ${SIEMPRE_BORRADOR}`);
 }

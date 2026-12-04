@@ -11,6 +11,8 @@ export const FR_APOSTILLE_EXTRA_CENTS = 500;
 export const FR_CRIMINAL_RECORD_CENTS = 6198; // Bulletin n°3 with EU annex (≥3 pages): 75,00 € with VAT
 export const FR_CRIMINAL_RECORD_MIN_PAGES = 3;
 export const FR_REGULARIZATION_DOC_CENTS = 2500;
+export const FR_CONTRACT_1_PAGE_CENTS = 3000;
+export const FR_CONTRACT_2_PAGES_CENTS = 4000;
 export const FR_REGULARIZATION_MAX_PAGES = 2;
 export const FR_SAME_DAY_FACTOR_PCT = 140;
 export const FR_WORD_CENTS = 8;
@@ -63,11 +65,13 @@ export type FrDocInput = {
   bankStatementsInQuote?: number;
   /** Purpose «regularización 2026»: flat 25 € per document up to 2 pages. */
   regularization?: boolean;
+  /** Contract up to 2 pages by page (Juan, 4-dic-2026): 30 € / 40 €; only the inbox lane, never the builder. */
+  contractBand?: boolean;
   /** Only for the per-word rule (contracts, deeds, long documents). Default standard. */
   complexity?: Complexity;
 };
 
-export type FrRule = "regularization" | "criminalRecord" | "perDocument" | "companyRegister" | "bankStatement" | "perPage" | "perWord";
+export type FrRule = "contract" | "regularization" | "criminalRecord" | "perDocument" | "companyRegister" | "bankStatement" | "perPage" | "perWord";
 
 export type FrPrice =
   | { kind: "priced"; cents: Cents; rule: FrRule; pages: number; why: string[] }
@@ -115,6 +119,12 @@ export function priceFrToEs(doc: FrDocInput): FrPrice {
   if (doc.regularization && rawPages <= FR_REGULARIZATION_MAX_PAGES) {
     why.push(`Regularización: ${formatEuros(FR_REGULARIZATION_DOC_CENTS)} por documento de hasta ${FR_REGULARIZATION_MAX_PAGES} páginas`);
     return { kind: "priced", cents: FR_REGULARIZATION_DOC_CENTS, rule: "regularization", pages: rawPages, why };
+  }
+
+  if (doc.contractBand && type === "contract" && rawPages <= FR_DOC_MAX_PAGES) {
+    const cents = rawPages === 1 ? FR_CONTRACT_1_PAGE_CENTS : FR_CONTRACT_2_PAGES_CENTS;
+    why.push(`Contrato de ${rawPages} página${rawPages === 1 ? "" : "s"}: ${formatEuros(cents)}`);
+    return { kind: "priced", cents: withApostille(cents, apostilleCount(doc), why), rule: "contract", pages: rawPages, why };
   }
 
   // In doubt the apostille sheet is charged as a page; only an explicit «separate page» discounts it.

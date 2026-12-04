@@ -6,6 +6,7 @@ import type { DocumentAnalysisResult } from "./ai/analyze-document.ts";
 import { suggestClientLang } from "./client-lang.ts";
 import { APOSTILLE_EXTRA_EUR, billablePages, computePagePricing, FR_DOC_MAX_PAGES } from "./pricing-engine/page-pricing.ts";
 import { computeBase } from "./pricing-engine/calculator.ts";
+import { FR_CONTRACT_1_PAGE_CENTS, FR_CONTRACT_2_PAGES_CENTS } from "./dinero/tariff-fr.ts";
 
 export type AgenteBandejaMode = "off" | "draft" | "fr" | "on";
 export type ReplyLang = "es" | "fr" | "en";
@@ -199,8 +200,8 @@ export const BANDEJA_CONTRATO = "borrador: contrato, revisar";
 
 /** Contrato FR→ES como documento suelto (Juan, 4-dic-2026): 1 pág. 30 €, 2 pág. 40 €; desde 3, motor por palabra. */
 export const FR_CONTRACT_TYPE = "contract";
-export const FR_CONTRACT_1P_EUR = 30;
-export const FR_CONTRACT_2P_EUR = 40;
+export const FR_CONTRACT_1P_EUR = FR_CONTRACT_1_PAGE_CENTS / 100;
+export const FR_CONTRACT_2P_EUR = FR_CONTRACT_2_PAGES_CENTS / 100;
 
 const hasContract = (segs: Segment[]) => segs.some((s) => s.specificType === FR_CONTRACT_TYPE);
 
