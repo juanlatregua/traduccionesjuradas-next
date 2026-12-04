@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { posts } from "@/content";
+import { LANDING_UPDATED } from "@/lib/landings-updated";
 import { CIUDADES } from "@/src/data/ciudades";
 
 type ChangeFreq = "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
@@ -131,18 +132,8 @@ const LAST_MODIFIED: Record<string, string> = {
   "/traduccion-jurada-de-estatutos-sociales":        "2026-03-10",
   "/traduccion-jurada-de-certificado-de-seguridad-social": "2026-03-10",
   "/teletrabajo":                                   "2026-03-04",
-  "/traductor-jurado-frances":                      "2026-11-05",
-  "/traductor-jurado-aleman":                       "2026-07-18",
-  "/traductor-jurado-ingles":                       "2026-07-18",
-  "/traductor-jurado-neerlandes":                   "2026-09-29",
   "/beedigde-vertaling-spanje":                     "2026-09-29",
   "/traduccion-jurada-neerlandes-belgica":          "2026-08-31",
-  "/traductor-jurado-italiano":                     "2026-07-18",
-  "/traductor-jurado-portugues":                    "2026-07-18",
-  "/traductor-jurado-rumano":                       "2026-07-18",
-  "/traductor-jurado-catalan":                      "2026-07-18",
-  "/traductor-jurado-sueco":                        "2026-07-18",
-  "/traductor-jurado-noruego":                      "2026-07-18",
   "/aviso-legal":                                   "2026-01-28",
   "/privacidad":                                    "2026-01-28",
   "/politica-de-cookies":                           "2026-01-28",
@@ -165,11 +156,16 @@ const LAST_MODIFIED: Record<string, string> = {
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://www.traduccionesjuradas.net";
 
-  const routes = Object.keys(LAST_MODIFIED);
+  // Landings de idioma: fecha única en lib/landings-updated.ts (la misma que ve el lector).
+  const landings: Record<string, string> = Object.fromEntries(
+    Object.entries(LANDING_UPDATED).map(([slug, d]) => [`/traductor-jurado-${slug}`, d]),
+  );
+  const lastModified: Record<string, string> = { ...LAST_MODIFIED, ...landings };
+  const routes = Object.keys(lastModified);
 
   const staticEntries = routes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date(LAST_MODIFIED[route]),
+    lastModified: new Date(lastModified[route]),
     changeFrequency: getChangeFrequency(route),
     priority: getPriority(route),
   }));

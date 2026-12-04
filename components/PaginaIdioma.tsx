@@ -14,6 +14,9 @@ import { PAGE_PRICED_LANGS, PAGE_PRICE_EUR, APOSTILLE_EXTRA_EUR } from "@/lib/pr
 import { LANGUAGE_CONFIGS, type LanguageConfig } from "@/lib/language-config";
 import { MAEC_TRADUCTORES_URL } from "@/lib/i18n/respuesta-directa";
 import { CENSO_STIJ, CENSO_STIJ_FECHA } from "@/lib/censo-jurados";
+import { LANDING_UPDATED } from "@/lib/landings-updated";
+import { puertaV2On } from "@/lib/entrada/flag";
+import PuertaPortada from "@/components/entrada/PuertaPortada";
 
 const PuertaClient = dynamic(
   () => import("@/app/presupuesto-instantaneo/PuertaClient"),
@@ -56,9 +59,10 @@ export default async function PaginaIdioma({
   descripcion,
   documentosHabituales,
   faqItems,
-  updated,
+  updated: updatedProp,
   extra,
 }: Props) {
+  const updated = updatedProp ?? LANDING_UPDATED[idiomaSlug];
   const canonicalUrl = `https://www.traduccionesjuradas.net/traductor-jurado-${idiomaSlug}`;
   const breadcrumbName = `Traductor jurado de ${idioma}`;
 
@@ -230,7 +234,10 @@ export default async function PaginaIdioma({
       )}
       {datoCitable && (
         <p className="mt-2 rounded-lg border border-bleu/15 bg-cream px-4 py-2.5 text-sm font-medium text-encre">
-          {datoCitable}
+          {datoCitable}{" "}
+          <a href={MAEC_TRADUCTORES_URL} className="underline" rel="noopener">
+            Ver listado oficial
+          </a>
         </p>
       )}
       <p className="mt-3 text-base text-sepia">{descripcion}</p>
@@ -255,7 +262,11 @@ export default async function PaginaIdioma({
             sin renunciar a la validez legal.
           </p>
           <div className="mt-4">
-            <PuertaClient purpose={null} defaultSourceLang={lang} />
+            {puertaV2On() ? (
+              <PuertaPortada lang="es" defaultSourceLang={lang} />
+            ) : (
+              <PuertaClient purpose={null} defaultSourceLang={lang} />
+            )}
           </div>
         </div>
       </section>

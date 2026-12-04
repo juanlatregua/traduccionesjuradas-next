@@ -26,7 +26,6 @@ export default function TraductorJuradoPortuguesPage() {
       idioma="portugués"
       idiomaSlug="portugues"
       combinaciones={["pt-es", "es-pt"]}
-      updated="2026-09-21"
       tituloH1="Traductor jurado de portugués para España, Portugal y Brasil"
       descripcion="Realizamos traducciones juradas de portugués a español y de español a portugués para certidões, antecedentes penales, diplomas y contratos emitidos en Portugal, Brasil u otros países lusófonos que deban presentarse ante administraciones, notarías, universidades o juzgados en España. El mismo traductor jurado acreditado por el MAEC firma la traducción, sea cual sea el origen del documento."
       faqItems={[

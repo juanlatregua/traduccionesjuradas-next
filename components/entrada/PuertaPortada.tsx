@@ -99,7 +99,7 @@ function Burbuja({ children }: { children: ReactNode }) {
   );
 }
 
-export default function PuertaPortada({ lang = "es", source = null, asistente = null, idiomaNav = false }: { lang?: EntradaLang; source?: string | null; asistente?: ReactNode; idiomaNav?: boolean }) {
+export default function PuertaPortada({ lang = "es", source = null, asistente = null, idiomaNav = false, defaultSourceLang = "" }: { lang?: EntradaLang; source?: string | null; asistente?: ReactNode; idiomaNav?: boolean; defaultSourceLang?: string }) {
   const t = HILO_T[lang] ?? HILO_T.es;
   const p = PORTADA_T[lang] ?? PORTADA_T.es;
   const langName = useMemo(() => names(lang, "language"), [lang]);
@@ -114,7 +114,7 @@ export default function PuertaPortada({ lang = "es", source = null, asistente = 
   const [busy, setBusy] = useState<Busy>(null);
   const [tick, setTick] = useState(0);
 
-  const [origen, setOrigen] = useState<string>("");
+  const [origen, setOrigen] = useState<string>(LANG_CODES.includes(defaultSourceLang) ? defaultSourceLang : "");
   const [destinos, setDestinos] = useState<string[]>(["es"]);
   const [multi, setMulti] = useState(false);
   const [drag, setDrag] = useState(false);

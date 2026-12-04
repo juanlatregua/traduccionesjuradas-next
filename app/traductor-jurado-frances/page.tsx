@@ -116,7 +116,6 @@ export default function TraductorJuradoFrancesPage() {
       idioma="francés"
       idiomaSlug="frances"
       combinaciones={["fr-es", "es-fr"]}
-      updated="2026-11-05"
       extra={<SeccionesFrances />}
       tituloH1="Traductor jurado de francés: traducción oficial para España y países francófonos"
       descripcion="Traductor jurado de francés nº 3850, nombrado por el MAEC: traducción jurada francés↔español con validez oficial en toda España y reconocida en países francófonos. Es el formato que te piden cuando un documento en francés debe presentarse ante una administración, notaría, universidad o juzgado en España, o cuando un documento español se utiliza en Francia. Precio cerrado, plazo estimado y entrega en PDF firmado digitalmente por un traductor jurado acreditado por el MAEC."
