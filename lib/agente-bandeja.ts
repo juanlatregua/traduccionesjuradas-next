@@ -26,14 +26,13 @@ import {
   isKnownPhone,
   phoneKey,
   buildQuoteReply,
-  checkSegments,
   greetingName,
   isHouseAddress,
   looksAutomated,
   looksLikePaymentOrInvoice,
   looksLikeVendorPitch,
   mentionsDeadline,
-  splitOrRepeatedReason,
+  planBandejaLote,
   replyLang,
   segmentFromAnalysis,
   CANDIDATE_WINDOW_HOURS,
@@ -46,6 +45,7 @@ import {
   FR_DELIVERY_TERM,
   MAX_DOCS,
   MAX_EMAILS_PER_RUN,
+  withForcedDraft,
   type AgenteBandejaMode,
   type Segment,
   unreadAttachmentsReason,
@@ -262,8 +262,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     orderBy: { createdAt: "asc" },
     select: { id: true, fileName: true, fileUrl: true, mimeType: true, fileHash: true },
   });
-  if (allDocs.length > MAX_DOCS) return manual(`${allDocs.length} archivos (más de ${MAX_DOCS})`);
   const docs = await dedupeByHash(allDocs);
+  if (docs.length > MAX_DOCS) return manual(`${docs.length} archivos (más de ${MAX_DOCS})`);
   const segments: (Segment & { fileUrl: string })[] = [];
   let split = false;
   for (const d of docs) {
@@ -273,10 +273,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     if (r.split) split = true;
     for (const s of r.run.documents) segments.push({ ...segmentFromAnalysis(s.analysis, d.fileName), fileUrl: d.fileUrl });
   }
-  const check = checkSegments(segments);
-  if (!check.ok) return manual(check.reason);
-  const repeated = splitOrRepeatedReason(docs, segments);
-  if (repeated) return manual(repeated);
+  const check = planBandejaLote({ attachments: allDocs.length, files: docs, segs: segments });
+  if (check.kind === "manual") return manual(check.reason);
 
   // 4. Precio.
   let quoteId: string;
@@ -290,6 +288,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
       locale: lang,
       autoPricedBy: "agente-bandeja",
       actor: ACTOR,
+      groupRepeated: check.groupRepeated,
       onQuoteCreated: async (id) => {
         await prisma.inboundEmail.update({ where: { id: row.id }, data: { quoteId: id } });
       },
@@ -323,7 +322,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   if (check.lane === "tarifario") items = quote.lines.map((l) => ({ label: l.description, pages: null }));
   const { totalEur, netEur, decision } = evaluated;
   const isFr = check.lane === "fr";
-  let action = bandejaAction(mode, decision, { fr: isFr, learnedAutosend: isLearnedAutosendOn(), channel: row.channel });
+  let action = withForcedDraft(bandejaAction(mode, decision, { fr: isFr, learnedAutosend: isLearnedAutosendOn(), channel: row.channel }), check.forceDraft);
   if (action.action === "send" && deadlineAt - Date.now() < SEND_MIN_REMAINING_MS) {
     action = { action: "draft", reasons: ["sin tiempo para enviar en esta pasada"] };
   }
@@ -349,7 +348,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     await saveDraft(row, subject, isWa ? waText : buildQuoteReply({ ...replyInput, draftOf: { quoteNumber: quote.quoteNumber } }), quote.id);
     const head = isWa ? "Agente bandeja (WhatsApp, borrador)" : mode === "draft" ? "Agente bandeja (borrador)" : "Agente bandeja: NO sale solo";
     await sms(
-      `${head}: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) para ${isWa ? who : row.fromEmail}${mode !== "draft" && !isWa ? ` — ${short(action.reasons[0] || "", 100)}` : ""}. Ficha: ${reviewUrl} · respuesta en ${abs(hrefBandeja(), SITE)}${waTail}`,
+      `${head}: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) para ${isWa ? who : row.fromEmail}${(mode !== "draft" && !isWa) || check.forceDraft ? ` — ${short(action.reasons[0] || "", 100)}` : ""}. Ficha: ${reviewUrl} · respuesta en ${abs(hrefBandeja(), SITE)}${waTail}`,
       `agente_bandeja_borrador ${quote.quoteNumber}`,
       smsMax
     );

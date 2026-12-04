@@ -11,7 +11,9 @@ export type ReplyLang = "es" | "fr" | "en";
 
 export const CANDIDATE_WINDOW_HOURS = 48;
 export const MAX_EMAILS_PER_RUN = 5;
-export const MAX_DOCS = 4;
+export const MAX_DOCS = 10;
+/** Tope anterior: un lote por encima (o con repetidos agrupados) solo sale en borrador. */
+export const AUTOSEND_MAX_DOCS = 4;
 export const MIN_TYPE_CONFIDENCE = 0.6;
 export const FR_DELIVERY_TERM = "1 día hábil desde el pago";
 export const FR_TRANSLATOR = { name: "Juan Silva Moreno", maec: "3850" };
@@ -147,9 +149,9 @@ export function segmentPair(s: { sourceLang: string; targetLang: string }): stri
 
 export type SegmentCheck = { ok: true; pair: string; lane: "fr" | "tarifario" } | { ok: false; reason: string };
 
-export function checkSegments(segs: Segment[]): SegmentCheck {
+export function checkSegments(segs: Segment[], maxDocs = AUTOSEND_MAX_DOCS): SegmentCheck {
   if (segs.length === 0) return { ok: false, reason: "no se pudo leer ningún documento" };
-  if (segs.length > MAX_DOCS) return { ok: false, reason: `${segs.length} documentos (más de ${MAX_DOCS}): precio a mano` };
+  if (segs.length > maxDocs) return { ok: false, reason: `${segs.length} documentos (más de ${maxDocs}): precio a mano` };
   const pairs = new Set<string>();
   for (const s of segs) {
     const pair = segmentPair(s);
@@ -169,9 +171,9 @@ export function checkSegments(segs: Segment[]): SegmentCheck {
  * p2.jpg) se cobrarían como dos documentos, y dos segmentos del mismo tipo y titular (o
  * del mismo archivo con el mismo tipo) pueden ser uno solo. En la duda, a mano.
  */
-export function splitOrRepeatedReason(files: { fileName: string; mimeType: string }[], segs: Segment[]): string | null {
+export function splitOrRepeated(files: { fileName: string; mimeType: string }[], segs: Segment[]): { kind: "images" | "repeated"; reason: string } | null {
   if (files.length > 1 && files.some((f) => f.mimeType.toLowerCase().startsWith("image/"))) {
-    return `${files.length} archivos con alguna imagen: pueden ser páginas del mismo documento`;
+    return { kind: "images", reason: `${files.length} archivos con alguna imagen: pueden ser páginas del mismo documento` };
   }
   for (let i = 0; i < segs.length; i++) {
     for (let j = i + 1; j < segs.length; j++) {
@@ -180,10 +182,49 @@ export function splitOrRepeatedReason(files: { fileName: string; mimeType: strin
       if (a.specificType !== b.specificType) continue;
       const sameFile = a.fileName === b.fileName;
       const sameHolder = (a.names || []).some((n) => (b.names || []).includes(n));
-      if (sameFile || sameHolder) return `dos documentos «${a.labelEs || a.specificType}» del mismo ${sameHolder ? "titular" : "archivo"}: puede ser uno repetido`;
+      if (sameFile || sameHolder) return { kind: "repeated", reason: `dos documentos «${a.labelEs || a.specificType}» del mismo ${sameHolder ? "titular" : "archivo"}: puede ser uno repetido` };
     }
   }
   return null;
+}
+
+export function splitOrRepeatedReason(files: { fileName: string; mimeType: string }[], segs: Segment[]): string | null {
+  return splitOrRepeated(files, segs)?.reason ?? null;
+}
+
+export const BANDEJA_LOTE_BORRADOR = "borrador: lote agrupado, revisar y enviar";
+export const BANDEJA_LOTE_FOTOS = "borrador: lote con fotos, revisar";
+
+export type BandejaLotePlan =
+  | { kind: "manual"; reason: string }
+  | { kind: "quote"; lane: "fr" | "tarifario"; groupRepeated: boolean; forceDraft: string | null };
+
+/**
+ * Agente de bandeja tras leer: precio automático o a mano. FR→ES cobra cada página aunque
+ * solo cambie la fecha: los repetidos se agrupan. Lo que antes iba a mano (más de
+ * AUTOSEND_MAX_DOCS archivos o documentos, o repetidos) sale siempre en borrador.
+ */
+export function planBandejaLote(o: { attachments: number; files: { fileName: string; mimeType: string }[]; segs: Segment[] }): BandejaLotePlan {
+  const check = checkSegments(o.segs, MAX_DOCS);
+  if (!check.ok) return { kind: "manual", reason: check.reason };
+  const overOld = o.attachments > AUTOSEND_MAX_DOCS || o.segs.length > AUTOSEND_MAX_DOCS;
+  if (check.pair !== "fr>es") {
+    const r = splitOrRepeated(o.files, o.segs);
+    if (r) return { kind: "manual", reason: r.reason };
+    return { kind: "quote", lane: check.lane, groupRepeated: false, forceDraft: overOld ? BANDEJA_LOTE_BORRADOR : null };
+  }
+  const photos = splitOrRepeated(o.files, []) !== null;
+  const repeated = splitOrRepeated([], o.segs) !== null;
+  const forceDraft = photos ? BANDEJA_LOTE_FOTOS : repeated || overOld ? BANDEJA_LOTE_BORRADOR : null;
+  return { kind: "quote", lane: check.lane, groupRepeated: photos || repeated, forceDraft };
+}
+
+export function withForcedDraft(
+  action: { action: "send" } | { action: "draft"; reasons: string[] },
+  forceDraft: string | null
+): { action: "send" } | { action: "draft"; reasons: string[] } {
+  if (!forceDraft) return action;
+  return { action: "draft", reasons: [forceDraft, ...(action.action === "draft" ? action.reasons : [])] };
 }
 
 export type FrLine = { description: string; unitPrice: number; label: string; pages: number };
@@ -222,6 +263,35 @@ export function priceFrSegments(segs: Segment[]): FrPricing {
   }
   const netEur = Math.round(lines.reduce((a, l) => a + l.unitPrice * 100, 0)) / 100;
   return { ok: true, lines, netEur };
+}
+
+export type FrQuoteLine = { description: string; quantity: number; unitPrice: number; first: number; label: string; labelFr: string | null; pages: number };
+
+/** Mismo tipo y mismo precio por página → una línea con cantidad = páginas. El neto no cambia. */
+export function groupFrLines(lines: FrLine[], segs: Segment[]): FrQuoteLine[] {
+  const groups = new Map<string, number[]>();
+  lines.forEach((l, i) => {
+    const cents = Math.round(l.unitPrice * 100);
+    const exact = cents % l.pages === 0;
+    const key = exact ? `${segs[i].specificType}|${segs[i].hasApostille}|${cents / l.pages}` : `solo:${i}`;
+    groups.set(key, [...(groups.get(key) || []), i]);
+  });
+  return [...groups.values()].map((idx) => {
+    const i = idx[0];
+    const l = lines[i];
+    if (idx.length === 1) return { description: l.description, quantity: 1, unitPrice: l.unitPrice, first: i, label: l.label, labelFr: segs[i].labelFr, pages: l.pages };
+    const n = idx.length;
+    const pages = idx.reduce((a, x) => a + lines[x].pages, 0);
+    return {
+      description: `Traducción jurada francés→español: ${l.label} (${n} documentos${segs[i].hasApostille ? ", con apostilla" : ""}) — ${pages} págs.`,
+      quantity: pages,
+      unitPrice: Math.round(l.unitPrice * 100) / l.pages / 100,
+      first: i,
+      label: `${l.label} (×${n})`,
+      labelFr: segs[i].labelFr ? `${segs[i].labelFr} (×${n})` : null,
+      pages,
+    };
+  });
 }
 
 /* ───────────── Envío o borrador ───────────── */

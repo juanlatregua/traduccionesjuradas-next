@@ -35,7 +35,7 @@ export function noPresupuestable(d: {
   const foreign = src === "es" ? tgt : src;
   if (d.noJurado || (known(foreign) && NO_JURADO_LANGS.has(foreign))) return { code: "sin_jurado", falta: `idioma sin jurado (${langEs(foreign)})` };
   if (d.hasFiles === false) return { code: "sin_documentos", falta: "no ha subido ningún documento" };
-  if (!known(src) || !known(tgt) || (src !== "es" && tgt !== "es") || src === tgt) return { code: "par_desconocido", falta: `par sin determinar (${src || "?"}→${tgt || "?"})` };
+  if (!known(src) || !known(tgt) || (src !== "es" && tgt !== "es") || src === tgt) return { code: "par_desconocido", falta: d.analyzed === false ? "sin leer aún" : `par sin determinar (${src || "?"}→${tgt || "?"})` };
   if (d.analyzed && !(Number(d.estimatedWords) > 0)) return { code: "sin_palabras", falta: "el documento se leyó con 0 palabras (ilegible o vacío)" };
   return null;
 }

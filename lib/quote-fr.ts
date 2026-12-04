@@ -5,7 +5,7 @@
 import { createAutoQuote, autoSendCapCentsWithVat } from "@/lib/learned-rates";
 import { evaluateDraftAutoSend } from "@/lib/cierre";
 import { decimalToNumber } from "@/lib/quotes";
-import { FR_DELIVERY_TERM, FR_TRANSLATOR, priceFrSegments, type SendDecisionLike, type Segment } from "@/lib/agente-bandeja-math";
+import { FR_DELIVERY_TERM, FR_TRANSLATOR, groupFrLines, priceFrSegments, type SendDecisionLike, type Segment } from "@/lib/agente-bandeja-math";
 
 export type QuoteFrInput = {
   segments: (Segment & { fileUrl: string })[];
@@ -16,6 +16,8 @@ export type QuoteFrInput = {
   actor: string;
   /** Se ejecuta justo tras crear el Quote (p. ej. atar el quoteId al InboundEmail). */
   onQuoteCreated?: (quoteId: string) => Promise<void>;
+  /** Mismo tipo y precio por página en una línea con cantidad (lote FR con copias de otra fecha). */
+  groupRepeated?: boolean;
 };
 
 export type QuoteFrItem = { label: string; labelFr?: string | null; pages: number | null };
@@ -49,8 +51,11 @@ export async function evaluateCapped(quoteId: string, frAllowed: boolean) {
 export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
   const fr = priceFrSegments(input.segments);
   if (!fr.ok) return { ok: false, reason: fr.reason };
+  const grouped = input.groupRepeated ? groupFrLines(fr.lines, input.segments) : null;
   const created = await createAutoQuote({
-    lines: fr.lines.map((l, i) => ({ description: l.description, quantity: 1, unitPrice: l.unitPrice, supplierUnitCost: 0, sourceFileUrl: input.segments[i].fileUrl })),
+    lines: grouped
+      ? grouped.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, supplierUnitCost: 0, sourceFileUrl: input.segments[l.first].fileUrl }))
+      : fr.lines.map((l, i) => ({ description: l.description, quantity: 1, unitPrice: l.unitPrice, supplierUnitCost: 0, sourceFileUrl: input.segments[i].fileUrl })),
     deliveryTerm: FR_DELIVERY_TERM,
     sourceLang: "fr",
     targetLang: "es",
@@ -73,7 +78,9 @@ export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
     ok: true,
     quoteId: created.quoteId,
     quote: ev.quote,
-    items: fr.lines.map((l, i) => ({ label: l.label, labelFr: input.segments[i].labelFr, pages: l.pages })),
+    items: grouped
+      ? grouped.map((l) => ({ label: l.label, labelFr: l.labelFr, pages: l.pages }))
+      : fr.lines.map((l, i) => ({ label: l.label, labelFr: input.segments[i].labelFr, pages: l.pages })),
     netEur: ev.netEur,
     totalEur: ev.totalEur,
     decision: ev.decision,
