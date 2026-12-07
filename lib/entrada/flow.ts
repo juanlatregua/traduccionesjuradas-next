@@ -207,6 +207,13 @@ async function cerrarSinJurado(deps: FlowDeps, e: EntradaRow, casoId: string, la
   return closed;
 }
 
+/** «no» solo si la cartera viva no tiene a NADIE de esa lengua. Si hay jurados pero ninguno libre o
+ *  con papel (Morton no disponible, 30-nov y 5-dic), es «desconocido»: la entrada sigue y se presupuesta. */
+export function juradoDeCartera(live: boolean, miembrosDeLaLengua: number, candidatos: number): Jurado {
+  if (candidatos > 0) return "si";
+  return live && miembrosDeLaLengua === 0 ? "no" : "desconocido";
+}
+
 /** Every pair of the included documents lacks a sworn translator: the language that has none, else null. */
 async function langWithoutJurado(deps: FlowDeps, pairs: [string, string][]): Promise<string | null> {
   const known = pairs.filter(([s, t]) => s && t && s !== "unknown" && t !== "unknown" && s !== t);

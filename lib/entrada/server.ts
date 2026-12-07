@@ -13,7 +13,7 @@ import { apiDeps as lecturaApi, download as lecturaDownload, lecturaStore, start
 import { startReading } from "@/lib/lectura-constructor/run.ts";
 import type { EntradaApiDeps } from "./api.ts";
 import { puertaV2On } from "./flag.ts";
-import { joinedExisting, type Aviso, type FlowDeps, type Jurado } from "./flow.ts";
+import { joinedExisting, juradoDeCartera, type Aviso, type FlowDeps, type Jurado } from "./flow.ts";
 import { entradaResumen, idiomasTexto, plazoTexto, routingPair, staffLinks, staffTo } from "./aviso.ts";
 import { resolverEntrada, type GateDeps } from "./puerta.ts";
 import { filesWithoutHash, prismaEntradaStore, prismaGateTx, readingExtras, reusableLote } from "./prisma-store.ts";
@@ -48,8 +48,7 @@ async function hasJurado(sourceLang: string, targetLang: string): Promise<Jurado
   if (other === "fr") return "si";
   const cartera = await fetchLavoriCartera(other);
   const route = lavoriManualRoute(`${s}->${t}`, cartera.miembros);
-  if (route && route.candidatos.length > 0) return "si";
-  return cartera.live ? "no" : "desconocido";
+  return juradoDeCartera(cartera.live, cartera.miembros.length, route?.candidatos.length ?? 0);
 }
 
 const SITE = "https://www.traduccionesjuradas.net";
@@ -76,9 +75,12 @@ async function notify(a: Aviso): Promise<void> {
     : `<h2>Idioma sin jurado: ${escapeHtml(langName(a.idioma))}</h2><p>${who}</p><p>Al cliente se le ha dado el buscador del MAEC y el caso queda en «Sin jurado» (no cuenta como perdido) si no tenía nada más.</p><p><a href="${link}">Ver el caso</a></p>`;
   const mail = sendMail({ to, subject, html });
   // frAuto ya manda su SMS cuando monta un presupuesto; si no, el SMS es el segundo canal del aviso.
-  const sms = a.kind === "confirmada" && !a.presupuesto
+  const smsText = a.kind === "confirmada"
+    ? (a.presupuesto ? null : `${a.revisar ? `⚠ ${a.revisar} · ` : ""}Entrada web ${a.casoRef ?? ""} · ${idiomas} · ${a.documentos} doc · ${plazo} · ${e.email || e.phone9 || ""} · ${link}`)
+    : `Entrada web SIN JURADO (${langName(a.idioma)}) ${a.casoRef ?? ""} · ${e.email || e.phone9 || ""} · ${link}`;
+  const sms = smsText
     ? import("@/lib/sms")
-        .then(({ sendStaffAlertSMS }) => sendStaffAlertSMS(`${a.kind === "confirmada" && a.revisar ? `⚠ ${a.revisar} · ` : ""}Entrada web ${a.casoRef ?? ""} · ${idiomas} · ${a.documentos} doc · ${plazo} · ${e.email || e.phone9 || ""} · ${link}`.slice(0, 300), "entrada_confirmada"))
+        .then(({ sendStaffAlertSMS }) => sendStaffAlertSMS(smsText.slice(0, 300), a.kind === "confirmada" ? "entrada_confirmada" : "entrada_sin_jurado"))
         .catch((err) => console.error("[entrada] SMS staff falló", err))
     : Promise.resolve();
   await Promise.all([mail, sms]);
