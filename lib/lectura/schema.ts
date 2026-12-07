@@ -21,7 +21,7 @@ export const NOT_TO_TRANSLATE_KINDS = ["identity_doc", "payment_proof", "screens
 export const TARGET_LANG_BASES = ["stated_by_client", "inferred_from_documents", "inferred_from_instructions", "unknown"] as const;
 export const LEGIBILITY = ["good", "medium", "illegible"] as const;
 export const APOSTILLE_MATCH = ["on_document_page", "apostille_names_document", "physical_continuity", "weak"] as const;
-export const QUESTION_KINDS = ["target_lang", "missing_pages", "apostille_owner", "illegible", "grouping", "document_type", "purpose", "other"] as const;
+export const QUESTION_KINDS = ["target_lang", "missing_pages", "missing_documents", "apostille_owner", "illegible", "grouping", "document_type", "purpose", "other"] as const;
 
 export type Part = { fileIndex: number; page: number };
 

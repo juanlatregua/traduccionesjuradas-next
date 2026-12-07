@@ -15,7 +15,7 @@ import { getLanguageName } from "@/lib/pricing-engine/languages";
 import { findLiveSiblingLeadRequest, leadFromPuertaSession, resolveLeadRoute, sendLeadPriceRequest } from "@/lib/lavori-lead";
 import { lavoriOneTapUrl } from "@/lib/lavori-onetap";
 import { autoEnvioTarifario, autoQuoteFromPuertaSession, type AutoQuoteResult } from "@/lib/learned-rates";
-import { conSombra, leerCaso, presupuestarCaso, puertaLecturaModo, type ParResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
+import { conSombra, destinoDeclarado, leerCaso, presupuestarCaso, puertaLecturaModo, type ParResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
 import { presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
 import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
 import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
@@ -423,6 +423,7 @@ export async function routePuertaQuoteRequest(input: {
       contacto: { email: contactEmail || null, phone: contactPhone || null, name: docs[0]?.clientName ?? null },
       locale: locale === "fr" || locale === "en" ? locale : "es",
       notas: null,
+      destinoDeclarado: destinoDeclarado(docs),
       receivedAt,
     });
     let auto: AutoPuerta;

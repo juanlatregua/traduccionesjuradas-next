@@ -27,6 +27,8 @@ export type PresupuestarInput = {
   contacto: { email: string | null; phone: string | null; name: string | null };
   locale: "es" | "fr" | "en";
   notas: string | null;
+  /** Idioma de destino que el cliente ya eligió (formulario de la puerta, servicio): la lectura lo sigue en vez de deducirlo. */
+  destinoDeclarado?: string | null;
   receivedAt: number;
 };
 
@@ -63,6 +65,14 @@ export type ParResultado =
 export type PresupuestarResultado =
   | { kind: "sin_lectura"; motivo: string }
   | { kind: "leido"; lectura: Lectura; pares: ParResultado[] };
+
+/** Destino que eligió el cliente en la puerta: solo si todos sus documentos dicen el mismo y es un código real. */
+export function destinoDeclarado(docs: readonly { targetLanguage: string | null }[]): string | null {
+  const set = new Set(docs.map((d) => String(d.targetLanguage || "").trim().toLowerCase()));
+  if (set.size !== 1) return null;
+  const [l] = [...set];
+  return /^[a-z]{2,3}$/.test(l) ? l : null;
+}
 
 export type BandejaLecturaModo = "off" | "shadow" | "on";
 /** BANDEJA_LECTURA y PUERTA_LECTURA: off (por defecto) | shadow | on. */

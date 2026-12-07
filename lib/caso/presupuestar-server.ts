@@ -119,7 +119,7 @@ export const presupuestarDeps: PresupuestarDeps = {
   leer: async (input) => {
     const r = await startReading(
       { ...startDeps, listFiles: async () => input.archivos },
-      { source: { casoId: input.casoId, sessionKey: input.sessionKey, quoteId: null }, targetLang: null, sourceLang: null, notes: input.notas, clientLang: input.locale, reread: false, by: ACTOR, receivedAt: input.receivedAt }
+      { source: { casoId: input.casoId, sessionKey: input.sessionKey, quoteId: null }, targetLang: input.destinoDeclarado ?? null, sourceLang: null, notes: input.notas, clientLang: input.locale, reread: false, by: ACTOR, receivedAt: input.receivedAt }
     );
     if (r.kind === "no_files") return { ok: false, motivo: "sin archivos que leer" };
     if (r.kind === "busy") return { ok: false, motivo: `lectura ocupada: ${r.reasonEs}` };
