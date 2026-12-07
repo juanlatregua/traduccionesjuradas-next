@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decidirCasado, nombresCasan, preguntaCasado, tokensNombre, type Contacto } from "../../lib/caso/casar.ts";
+import { REPOSO_MIN, decidirCasado, nombresCasan, preguntaCasado, reposado, tokensNombre, type Contacto } from "../../lib/caso/casar.ts";
 import { selectLeadSla, type SlaDoc, type SlaInbound, type SlaLead, type SlaQuote } from "../../lib/lead-sla-core.ts";
 import { tarjetasDeLeads } from "../../lib/mesa/montones.ts";
 
@@ -84,4 +84,10 @@ test("lead-sla: el WhatsApp casado (mismo caso que un presupuesto enviado o paga
 test("Mesa: el lead dudoso lleva la pregunta en la tarjeta", () => {
   const lead = { root: "p:600111222", keyBase: "p:600111222", altBases: [], name: "María", email: null, phone: "+34600111222", pairs: [], motor: null, firstAt: at("10:00"), minutes: 90, stage: 1, hasDraft: false, noPresupuestable: null, via: ["whatsapp"], links: ["https://www.traduccionesjuradas.net/admin/inbox"], deadline: null, urgent: false, quizas: { texto: "¿Es el mismo que 2026-00470 · María López?", enlaces: [] } } as SlaLead;
   assert.equal(tarjetasDeLeads([lead], [], at("11:30"))[0].detalle, "¿Es el mismo que 2026-00470 · María López?");
+});
+
+test("casado: un caso con actividad reciente no se absorbe todavía (lectura o presupuesto en marcha)", () => {
+  const ahora = new Date("2026-12-07T18:00:00Z");
+  assert.equal(reposado(new Date(ahora.getTime() - 60e3), ahora), false);
+  assert.equal(reposado(new Date(ahora.getTime() - REPOSO_MIN * 6e4), ahora), true);
 });

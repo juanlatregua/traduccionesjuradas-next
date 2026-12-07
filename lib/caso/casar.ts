@@ -69,6 +69,10 @@ const distintos = (a: string[], b: string[]) => a.length > 0 && b.length > 0 && 
 const hueco = (a: Contacto, b: Contacto) => Math.max(0, Math.max(a.desde.getTime(), b.desde.getTime()) - Math.min(a.hasta.getTime(), b.hasta.getTime())) / H;
 const entreLlegadas = (a: Contacto, b: Contacto) => Math.abs(a.desde.getTime() - b.desde.getTime()) / H;
 
+/** Un caso que se movió hace menos de esto puede tener una lectura o un presupuesto en marcha: no se borra aún. */
+export const REPOSO_MIN = 15;
+export const reposado = (lastActivityAt: Date, ahora: Date) => ahora.getTime() - lastActivityAt.getTime() >= REPOSO_MIN * 6e4;
+
 export const absorbible = (c: Contacto) => c.tipo !== "caso" || (!c.negocio && c.abierto);
 
 /**

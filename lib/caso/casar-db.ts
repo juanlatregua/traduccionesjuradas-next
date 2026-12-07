@@ -11,7 +11,7 @@ import { bloquearClaves } from "@/lib/caso/resolver-db";
 import { cleanSha256 } from "@/lib/vigia-dup-hash";
 import { getStaffEmails } from "@/lib/staff-access";
 import { abs, hrefBandeja, hrefCaso } from "@/lib/staff-links";
-import { VENTANA_CASADO_HORAS, absorbible, canalDeOrigen, decidirCasado, preguntaCasado, type Canal, type Contacto, type Senal } from "@/lib/caso/casar";
+import { VENTANA_CASADO_HORAS, absorbible, reposado, canalDeOrigen, decidirCasado, preguntaCasado, type Canal, type Contacto, type Senal } from "@/lib/caso/casar";
 import type { SlaLead } from "@/lib/lead-sla-core";
 
 const ACTOR = "system:casar";
@@ -146,6 +146,8 @@ async function unirCasos(origenId: string, destinoId: string, senales: Senal[]):
       tx.caso.findUnique({ where: { id: destinoId }, include: { quotes: { where: { deletedAt: null, OR: [{ sentAt: { not: null } }, { paidAt: { not: null } }] }, orderBy: { createdAt: "desc" }, take: 1, select: { id: true } }, customer: { select: { id: true, phone: true } } } }),
     ]);
     if (!o || !d || o._count.quotes + o._count.orders + o._count.priceRequests > 0) return false;
+    // Quien resolvió este caso hace un momento aún puede escribir con su id (lectura, presupuesto): el siguiente barrido.
+    if (!reposado(o.lastActivityAt, new Date())) return false;
     const quoteId = d.quotes[0]?.id ?? null;
     const sinPresupuesto = o.inbound.filter((m) => !m.quoteId).map((m) => m.id);
     await tx.inboundEmail.updateMany({ where: { casoId: origenId }, data: { casoId: destinoId } });
