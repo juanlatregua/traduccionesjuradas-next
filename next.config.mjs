@@ -7,7 +7,14 @@ if (!process.env.VELITE_STARTED && (isDev || isBuild)) {
   await build({ watch: isDev, clean: !isDev })
 }
 
-export const LECTURA_ROUTES = ["/api/zona-traductor/lectura", "/api/entrada/**"]
+export const LECTURA_ROUTES = [
+  "/api/zona-traductor/lectura",
+  "/api/zona-traductor/expediente/agrupar",
+  "/api/entrada/**",
+  "/api/cron/justificantes",
+  "/api/puerta/request-quote",
+  "/revisar-presupuesto",
+]
 export const LECTURA_MODULES = [
   "./node_modules/pdf-lib/**",
   "./node_modules/@pdf-lib/**",

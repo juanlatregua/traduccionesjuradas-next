@@ -31,7 +31,15 @@ test("4: every route that launches a reading gets the worker's modules traced (N
   const { LECTURA_ROUTES, LECTURA_MODULES } = (await import(configPath)) as { LECTURA_ROUTES: string[]; LECTURA_MODULES: string[] };
   const picomatch = createRequire(import.meta.url)("next/dist/compiled/picomatch");
   const covered = (route: string) => LECTURA_ROUTES.some((g) => picomatch(g, { dot: true, contains: true })(route));
-  for (const route of ["/api/entrada/[token]/leer/route", "/api/entrada/[token]/archivos/route", "/api/zona-traductor/lectura/route"]) assert.ok(covered(route), route);
+  for (const route of [
+    "/api/entrada/[token]/leer/route",
+    "/api/entrada/[token]/archivos/route",
+    "/api/zona-traductor/lectura/route",
+    "/api/zona-traductor/expediente/agrupar/route",
+    "/api/cron/justificantes/route",
+    "/api/puerta/request-quote/route",
+    "/revisar-presupuesto/page",
+  ]) assert.ok(covered(route), route);
   for (const m of ["pdf-lib", "pdf-parse", "sharp", "heic-convert"]) assert.ok(LECTURA_MODULES.some((x) => x.includes(`/${m}/`)), m);
 });
 
