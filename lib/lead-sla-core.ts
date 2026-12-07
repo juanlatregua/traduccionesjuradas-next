@@ -104,6 +104,7 @@ export function selectLeadSla(input: SlaInput): SlaLead[] {
       np: input.v2 ? noPresupuestable(d) : null,
     });
   }
+  const sentQuoteIds = new Set(quotes.filter((q) => q.sentAt).map((q) => q.id));
   for (const m of inbound) {
     if (excluded(m.fromEmail)) continue;
     const lead: GraphLead = { clientEmail: m.fromEmail, clientName: m.fromName, clientPhone: m.fromPhone, sessionToken: null, fileHash: null };
@@ -111,6 +112,8 @@ export function selectLeadSla(input: SlaInput): SlaLead[] {
     // El email del buzón no trae clasificación fiable (briefJson solo se genera a mano): solo WhatsApp.
     // Un WhatsApp con borrador del agente (DRAFTED) sin respuesta sigue pendiente: el borrador no contesta al cliente.
     if (m.channel !== "WHATSAPP") continue;
+    // Borrador atado a un presupuesto ya enviado (o pagado): atendido. Sin enviar, sigue pendiente.
+    if (m.quoteId && sentQuoteIds.has(m.quoteId)) { attendedKeys.push(lead); continue; }
     if (m.status === "NEW" ? !!m.quoteId : m.status !== "DRAFTED") continue;
     const wa = WA_LOCAL.exec(normEmail(m.fromEmail));
     arrivals.push({

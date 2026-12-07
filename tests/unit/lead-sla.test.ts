@@ -114,6 +114,13 @@ test("WhatsApp con borrador del agente (DRAFTED, sin respuesta) sigue pendiente 
   assert.equal(run({ inbound: [{ ...wa, status: "REPLIED" }] }).length, 0);
 });
 
+test("WhatsApp atado a un presupuesto ya enviado (cliente que luego pidió por la web con otro email) no avisa", () => {
+  const wa: SlaInbound = { fromEmail: "4915510863370@whatsapp.local", fromName: "~Catalin", fromPhone: "+4915510863370", subject: "WhatsApp", receivedAt: ago(150), status: "DRAFTED", quoteId: "Q9", repliedAt: null, channel: "WHATSAPP" };
+  const q = { id: "Q9", email: "catalin@clwork.space", phone: null, expRef: null, holder: null, sentAt: ago(140), createdAt: ago(145) };
+  assert.equal(run({ inbound: [wa], quotes: [q] }).length, 0);
+  assert.equal(run({ inbound: [wa], quotes: [{ ...q, sentAt: null }] }).length, 1, "sin enviar: sigue pendiente");
+});
+
 const DAY = 24 * 60;
 const paidAgo = (min: number, extra: object = {}) => ({ clientEmail: "c@x.com", clientPhone: "+34 600 111 222", clientName: "C", paidAt: ago(min), ...extra });
 
