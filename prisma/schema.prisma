@@ -1466,3 +1466,28 @@ model ReferralCode {
   @@index([usedByEmail])
   @@index([usedByPhone])
 }
+
+// Motor de presupuestos para lavori (sin persistencia de documentos): fila de uso sin nombres ni contenido;
+// el resultado va cifrado (AES-256-GCM) y se borra a la hora.
+model AsistenteLectura {
+  id               String   @id @default(cuid())
+  miembroId        String
+  idempotencyKey   String
+  bodyHash         String
+  estado           String
+  archivos         Int
+  paginas          Int?
+  documentos       Int?
+  costCents        Int?
+  ms               Int?
+  error            String?
+  resultadoCifrado Bytes?
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([miembroId, idempotencyKey])
+  @@index([miembroId, createdAt])
+  @@index([createdAt])
+  @@index([expiresAt])
+}

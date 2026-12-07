@@ -14,6 +14,7 @@ export const LECTURA_ROUTES = [
   "/api/cron/justificantes",
   "/api/puerta/request-quote",
   "/revisar-presupuesto",
+  "/api/motor/asistente/lecturas",
 ]
 export const LECTURA_MODULES = [
   "./node_modules/pdf-lib/**",

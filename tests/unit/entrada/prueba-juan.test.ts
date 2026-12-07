@@ -39,6 +39,7 @@ test("4: every route that launches a reading gets the worker's modules traced (N
     "/api/cron/justificantes/route",
     "/api/puerta/request-quote/route",
     "/revisar-presupuesto/page",
+    "/api/motor/asistente/lecturas/route",
   ]) assert.ok(covered(route), route);
   for (const m of ["pdf-lib", "pdf-parse", "sharp", "heic-convert"]) assert.ok(LECTURA_MODULES.some((x) => x.includes(`/${m}/`)), m);
 });
