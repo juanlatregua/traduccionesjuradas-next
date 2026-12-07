@@ -7,7 +7,7 @@ import { SchemaFAQ } from "@/components/SchemaFAQ";
 export const metadata: Metadata = {
   title: "Traducciones Juradas Baratas: desde 30 € · Sin Agencia (MAEC)",
   description:
-    "Traducciones juradas baratas y válidas desde 30 € por página en francés. Traductor jurado nombrado por el MAEC, sin agencia intermediaria: pagas el trabajo del traductor, no comisiones. Presupuesto cerrado al instante.",
+    "Traducciones juradas baratas y válidas desde 30 € por documento en francés. Traductor jurado nombrado por el MAEC, trato directo: pagas el trabajo del traductor jurado. Presupuesto cerrado al instante.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/traducciones-juradas-baratas" },
 };
 
@@ -15,7 +15,7 @@ const FAQ_ITEMS = [
   {
     question: "¿Cuál es el precio de una traducción jurada?",
     answer:
-      "El precio mínimo orientativo es desde 30 € por página en francés (a español); en alemán, desde 35 € por documento, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
+      "El precio mínimo orientativo es desde 30 € por documento de 1 página en francés (a español); en alemán, desde 35 € por documento, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
   },
   {
     question: "¿Una traducción jurada “barata” puede ser válida?",
@@ -45,7 +45,7 @@ export default function TraduccionesJuradasBaratas() {
 
       <p className="mt-4 text-lg text-sepia">
         Una traducción jurada barata y válida cuesta{" "}
-        <strong>desde 30 € por página</strong> cuando la hace directamente
+        <strong>desde 30 € por documento</strong> cuando la hace directamente
         un <strong>traductor jurado nombrado por el MAEC</strong>, sin agencia
         intermediaria. Si buscas <strong>traducciones juradas baratas</strong>,
         ese es nuestro enfoque: un{" "}
@@ -79,8 +79,8 @@ export default function TraduccionesJuradasBaratas() {
         </h2>
         <p className="mt-3 font-medium text-encre">
           Una traducción jurada de francés a español cuesta 30 € + IVA
-          por página del original (35 € + IVA si lleva apostilla); en alemán y
-          otros idiomas parte de 40 € + IVA por documento. La firma un traductor jurado nombrado por
+          el documento de 1 página y 35 € + IVA el de 2 (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
+          otros idiomas desde 40 € + IVA por documento. La firma un traductor jurado nombrado por
           el MAEC, así que ese es el suelo real de una traducción válida.
         </p>
         <p className="mt-3 text-sepia">
@@ -99,7 +99,7 @@ export default function TraduccionesJuradasBaratas() {
             <tbody className="text-sepia">
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Francés → español, certificado, acta, título, expediente o antecedentes</td>
-                <td className="px-4 py-3">30 € por página del original</td>
+                <td className="px-4 py-3">30 € el documento de 1 página · 35 € el de 2</td>
               </tr>
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Alemán → español, mismos documentos</td>
@@ -126,7 +126,7 @@ export default function TraduccionesJuradasBaratas() {
         </p>
 
         <p className="mt-4 text-lg font-semibold text-encre">
-          💶 Precio mínimo orientativo: <strong>desde 30 € por página</strong>.
+          💶 Precio mínimo orientativo: <strong>desde 30 € por documento</strong>.
         </p>
 
         <p className="mt-3 text-sepia">
