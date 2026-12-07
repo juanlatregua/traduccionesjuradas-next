@@ -258,7 +258,7 @@ export default async function PaginaIdioma({
             {lang === "fr"
               ? "Sube tu documento y recibe precio cerrado al instante. "
               : "Sube tu documento: lo analizamos al instante y tu traductor jurado te confirma el precio, normalmente hoy mismo. "}
-            Sin agencia de por medio: mira cómo conseguimos{" "}
+            Trato directo con el traductor jurado: mira cómo conseguimos{" "}
             <Link
               href="/traducciones-juradas-baratas"
               className="font-medium text-bleu hover:underline"

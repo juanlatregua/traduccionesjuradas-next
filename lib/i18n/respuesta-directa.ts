@@ -19,7 +19,7 @@ export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> 
     updated: "Mis à jour le",
     head: ["Document", "Prix HT", "Délai"],
     rows: [
-      ["Français → espagnol, par page (acte, certificat, diplôme, casier, apostille…)", "30 € par page · +5 € si apostillé", "24 h (1-2 p.) · 48 h (3 p. ou plus)"],
+      ["Français → espagnol, par document (acte, certificat, diplôme, casier…)", "30 € (1 page) · 35 € (2 pages) · +5 € si apostillé", "24 h (1-2 p.) · 48 h (3 p. ou plus)"],
       ["Espagnol → français, 1 page", "à partir de 35 €", "24 h"],
       ["Espagnol → français, 2 pages ou plus", "à partir de 55 €", "24 h"],
       ["Contrats, actes notariés et textes longs en français", "au mot, minimum 35 €", "48 h"],
