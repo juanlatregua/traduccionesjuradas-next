@@ -120,7 +120,7 @@ export function assessReading(
         : `${words} palabras estimadas, cerca del umbral de ${near}`, d.id);
     }
     if ((d.sourceLang || "").trim().toLowerCase() === "fr" && target === "es") {
-      const price = priceFrToEs({ docType: d.type, category: d.category, pages: body, words, apostille: d.apostille !== null, apostilleOnSeparatePage: false });
+      const price = priceFrToEs({ docType: d.type, category: d.category, pages: body, words, apostille: d.apostille !== null, apostilleOnSeparatePage: false, twoSided: d.twoSided === true && pages === 2 });
       if (price.kind === "priced") {
         if (price.rule === "perWord") add("per_word_price", "documento que se cobra por palabras", d.id);
         const dependsOnWords = price.rule === "perWord" || price.rule === "perDocument";

@@ -4,6 +4,7 @@ import { formatEuros } from "./format.ts";
 // Published French → Spanish tariff (the owner translates: own work, cost 0). Net amounts, no VAT.
 export const FR_PAGE_CENTS = 3000;
 export const FR_DOC_2_PAGES_CENTS = 4000;
+export const FR_DOC_TWO_SIDED_CENTS = 3500; // front and back of the same sheet or card: 35 € (Juan, 7-dic-2026); not a 2-page document
 export const FR_DOC_LONG_CENTS = 5500;
 export const FR_DOC_MAX_PAGES = 2;
 export const FR_DOC_LONG_WORDS = 900;
@@ -57,6 +58,8 @@ export type FrDocInput = {
   pages: number;
   words?: number | null;
   apostille: boolean;
+  /** The 2 pages are the front and the back of the same sheet or card (diploma, ID card, licence): 35 €, not the 2-page 40 €. */
+  twoSided?: boolean;
   /** Apostilles on this one translation (several documents joined into one): each adds its supplement. Default 1. */
   apostilles?: number;
   /** The analysis says explicitly that the apostille takes its own sheet. */
@@ -139,11 +142,14 @@ export function priceFrToEs(doc: FrDocInput): FrPrice {
 
   if (perDocType && pages <= FR_DOC_MAX_PAGES) {
     const long = Number(doc.words) > FR_DOC_LONG_WORDS;
-    const cents = long ? FR_DOC_LONG_CENTS : pages === 1 ? FR_PAGE_CENTS : FR_DOC_2_PAGES_CENTS;
+    const twoSided = !long && doc.twoSided === true && rawPages === 2 && pages === 2;
+    const cents = long ? FR_DOC_LONG_CENTS : pages === 1 ? FR_PAGE_CENTS : twoSided ? FR_DOC_TWO_SIDED_CENTS : FR_DOC_2_PAGES_CENTS;
     why.push(
       long
         ? `Documento de hasta ${FR_DOC_MAX_PAGES} páginas con más de ${FR_DOC_LONG_WORDS} palabras: ${formatEuros(cents)}`
-        : `Documento de ${pages} página${pages === 1 ? "" : "s"}: ${formatEuros(cents)}`
+        : twoSided
+          ? `Documento de 2 caras (anverso y reverso de la misma hoja): ${formatEuros(cents)}`
+          : `Documento de ${pages} página${pages === 1 ? "" : "s"}: ${formatEuros(cents)}`
     );
     return { kind: "priced", cents: withApostille(cents, apostilleCount(doc), why), rule: "perDocument", pages, why };
   }

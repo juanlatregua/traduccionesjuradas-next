@@ -47,6 +47,8 @@ export type ReadDocumentRaw = {
   hasTables: boolean;
   hasHandwriting: boolean;
   isBilingualDuplicate: boolean;
+  /** The two body pages are the front and the back of the same sheet or card: one document, priced as two sides (not two pages). */
+  twoSided?: boolean;
   confidence: number;
   groupingReason: string;
 };
@@ -97,6 +99,7 @@ export const READING_JSON_SCHEMA: Schema = obj({
     hasTables: bool(),
     hasHandwriting: bool(),
     isBilingualDuplicate: bool("El mismo contenido impreso dos veces en paralelo en dos idiomas"),
+    twoSided: bool("true solo si parts son exactamente 2 páginas y son el anverso y el reverso de la misma hoja o tarjeta"),
     confidence: { type: "number", description: "0 a 1" },
     groupingReason: str("Por qué estas páginas son un documento, en una frase"),
   })),
@@ -123,8 +126,8 @@ export const READING_JSON_SCHEMA: Schema = obj({
 
 export const READING_OUTPUT_FORMAT = { type: "json_schema" as const, schema: READING_JSON_SCHEMA };
 
-type WireDoc = Omit<ReadDocumentRaw, "holder" | "issuingCountry" | "parts" | "annexes" | "apostille" | "declaredPages"> & {
-  holder: string; issuingCountry: string; parts: string[]; annexes: string[]; apostille: { present: boolean; parts: string[]; onDocumentPage: boolean; number: string; matchedBy: (typeof APOSTILLE_MATCH)[number] }; declaredPages: number;
+type WireDoc = Omit<ReadDocumentRaw, "holder" | "issuingCountry" | "parts" | "annexes" | "apostille" | "declaredPages" | "twoSided"> & {
+  twoSided?: boolean; holder: string; issuingCountry: string; parts: string[]; annexes: string[]; apostille: { present: boolean; parts: string[]; onDocumentPage: boolean; number: string; matchedBy: (typeof APOSTILLE_MATCH)[number] }; declaredPages: number;
 };
 export type WireReading = {
   documents: WireDoc[];
@@ -174,6 +177,7 @@ export function fromWire(w: WireReading): { reading: ModelReading; errors: strin
         : null,
       declaredPages: d.declaredPages > 0 ? d.declaredPages : null,
       missingPages: d.missingPages ?? [],
+      twoSided: d.twoSided === true,
     })),
     notToTranslate: w.notToTranslate.map((n, i) => ({ ...n, parts: parts(n.parts, `notToTranslate[${i}]`) })),
     duplicates: w.duplicates.map((d, i) => ({
@@ -215,6 +219,7 @@ export function toWire(r: ModelReading): WireReading {
         ? { present: true, parts: s(d.apostille.parts), onDocumentPage: d.apostille.onDocumentPage, number: d.apostille.number ?? "", matchedBy: d.apostille.matchedBy }
         : { present: false, parts: [], onDocumentPage: false, number: "", matchedBy: "weak" },
       declaredPages: d.declaredPages ?? 0,
+      twoSided: d.twoSided === true,
     })),
     notToTranslate: r.notToTranslate.map((n) => ({ ...n, parts: s(n.parts) })),
     duplicates: r.duplicates.map((d) => ({ parts: s(d.parts), duplicateOfDocumentId: d.duplicateOf.documentId ?? "", duplicateOfParts: s(d.duplicateOf.parts) })),

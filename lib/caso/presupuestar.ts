@@ -6,7 +6,7 @@ import { buildLines, markLines, quotePayload, type LineIssue, type LinesResult, 
 import type { CustomerRate } from "../dinero/customer-rate.ts";
 import type { SourceRef } from "../lectura-constructor/run.ts";
 import type { FileRow, LoteRow } from "../lectura-constructor/store.ts";
-import type { WorkingDocument } from "../lectura-constructor/documents.ts";
+import { isTwoSided, type WorkingDocument } from "../lectura-constructor/documents.ts";
 import { precioDeTarifa, type ClaveTarifa, type PrecioTarifa, type TarifaAprobada } from "../learned-rates-math.ts";
 import { NO_JURADO_LANGS } from "../no-presupuestable.ts";
 import { cierreDelPar, claveDeDocumento, learnedDe, type PreciosTarifario } from "./tarifario.ts";
@@ -120,6 +120,9 @@ export function pedidoDelPar(l: Lectura, plan: Pick<ParPlan, "par" | "sourceLang
   };
 }
 
+/** Fuera de fr>es no hay tarifa de 2 caras: la línea sale como 1 documento y una persona confirma el precio. */
+export const VERIFICAR_DOS_CARAS = "anverso y reverso: 1 documento (35 €)";
+
 export const SIEMPRE_BORRADOR = "presupuesto del caso: siempre borrador, revisar y enviar";
 
 const code = (s: string | null | undefined) => String(s || "").trim().toLowerCase();
@@ -214,7 +217,8 @@ export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map(), du
   return sources.map((s) => {
     const docs = l.documents.filter((d) => d.included && code(d.sourceLang) === s);
     const frEs = esFrEs(s, target);
-    let lines = markLines(buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? { customerRates: opts.customerRates } : { learned: learnedDe(precios) }) }), dudas);
+    const dosCaras: LineIssue[] = frEs ? [] : docs.filter((d) => d.manualPriceCents === null && isTwoSided(d)).map((d) => ({ documentId: d.id, label: "Anverso y reverso", detail: VERIFICAR_DOS_CARAS }));
+    let lines = markLines(buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? { customerRates: opts.customerRates } : { learned: learnedDe(precios) }) }), [...dudas, ...dosCaras]);
     let payload = quotePayload(lines);
     let tarifario: Tarifario | null = null;
     if (payload && !frEs) {

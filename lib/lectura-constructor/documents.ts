@@ -5,7 +5,13 @@ import type { WordsBasis } from "../lectura/transcribe.ts";
 
 /** One apostille as read, or several once documents are joined: one entry in `numbers` per apostille (null = not legible). */
 export type Apostille = (NonNullable<ReadDocumentRaw["apostille"]> & { numbers?: (string | null)[] }) | null;
-export type DocReason = ReviewReason | { code: "person_edit"; detail: string; documentId?: string };
+export type DocReason = ReviewReason | { code: "person_edit" | "two_sided"; detail: string; documentId?: string };
+
+export const TWO_SIDED_DETAIL = "anverso y reverso de la misma hoja: 1 documento";
+/** Front and back of the same sheet: a fact of the reading kept among the document's reasons (no column of its own), not a doubt. */
+export const isTwoSided = (d: Pick<WorkingDocument, "reasons" | "parts" | "annexes">): boolean =>
+  d.parts.length === 2 && d.annexes.length === 0 && d.reasons.some((r) => r.code === "two_sided");
+const notTwoSided = (r: DocReason) => r.code !== "two_sided";
 
 export type WorkingDocument = {
   id: string;
@@ -70,7 +76,10 @@ export function workingFromReading(documents: readonly ReadDocumentLike[], reaso
     legibility: d.legibility,
     confidence: d.confidence,
     isBilingualDuplicate: d.isBilingualDuplicate,
-    reasons: reasons.filter((r) => r.documentId === d.id),
+    reasons: [
+      ...reasons.filter((r) => r.documentId === d.id),
+      ...(d.twoSided === true && d.parts.length === 2 && (d.annexes ?? []).length === 0 ? [{ code: "two_sided" as const, detail: TWO_SIDED_DETAIL, documentId: d.id }] : []),
+    ],
     included: true,
     excludedReason: null,
     manualPriceCents: null,
@@ -140,7 +149,7 @@ export function applyEdit(documents: readonly WorkingDocument[], edit: EditOp, b
       wordsBasis: picked.every((d) => d.wordsBasis === "exact") ? "exact" : picked.every((d) => d.wordsBasis !== "estimated") ? "transcribed" : "estimated",
       estimatedWords: picked.reduce((n, d) => n + d.estimatedWords, 0),
       confidence: Math.min(...picked.map((d) => d.confidence)),
-      reasons: [...picked.flatMap((d) => d.reasons.filter((r) => r.code !== "loose_apostille")), personReason(`unido a mano por ${by} (${picked.length} documentos)`, first.docKey)],
+      reasons: [...picked.flatMap((d) => d.reasons.filter((r) => r.code !== "loose_apostille" && notTwoSided(r))), personReason(`unido a mano por ${by} (${picked.length} documentos)`, first.docKey)],
       included: excluded.length === 0,
       excludedReason: excluded.length === 0 ? null : excluded.map((d) => d.excludedReason).filter(Boolean).join(" · ") || null,
       manualPriceCents: null,
@@ -171,12 +180,12 @@ export function applyEdit(documents: readonly WorkingDocument[], edit: EditOp, b
     const a: WorkingDocument = {
       ...target, id: newId(), docKey: `${target.docKey}a`, parts: head, annexes: [], words: share(head.length), wordsBasis: "estimated",
       estimatedWords: Math.round((target.estimatedWords * head.length) / target.parts.length),
-      reasons: [...target.reasons, note(`${target.docKey}a`)], manualPriceCents: null, manualCostCents: null, editedBy: by,
+      reasons: [...target.reasons.filter(notTwoSided), note(`${target.docKey}a`)], manualPriceCents: null, manualCostCents: null, editedBy: by,
     };
     const b: WorkingDocument = {
       ...target, id: newId(), docKey: `${target.docKey}b`, parts: tail, apostille: null, words: target.words - a.words, wordsBasis: "estimated",
       estimatedWords: target.estimatedWords - a.estimatedWords,
-      reasons: [...target.reasons, note(`${target.docKey}b`)], manualPriceCents: null, manualCostCents: null, editedBy: by,
+      reasons: [...target.reasons.filter(notTwoSided), note(`${target.docKey}b`)], manualPriceCents: null, manualCostCents: null, editedBy: by,
     };
     a.pageCount = bodyPages(a);
     b.pageCount = bodyPages(b);
