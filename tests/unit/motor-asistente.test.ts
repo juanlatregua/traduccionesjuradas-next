@@ -256,3 +256,17 @@ test("resumen de uso: solo cifras", () => {
   assert.deepEqual(resumenDe(fakeReading()), { paginas: 5, documentos: 2, costCents: 9, ms: 16000 });
   assert.deepEqual(resumenDe({ status: "too_large", limit: "files", max: 40, actual: 41, reasonEs: "x" }), { paginas: null, documentos: null, costCents: null, ms: null });
 });
+
+test("uso: a los 90 días solo quedan totales por mes, sin miembro", async () => {
+  const { totalesPorMes } = await import("../../lib/motor-asistente/uso.ts");
+  const t = totalesPorMes([
+    { createdAt: new Date("2026-09-01T10:00:00Z"), estado: "listo", costCents: 9, ms: 1000 },
+    { createdAt: new Date("2026-09-30T23:00:00Z"), estado: "error", costCents: null, ms: 500 },
+    { createdAt: new Date("2026-10-02T10:00:00Z"), estado: "listo", costCents: 7, ms: 2000 },
+  ]);
+  assert.deepEqual(t, [
+    { mes: "2026-09", lecturas: 1, errores: 1, costCents: 9, ms: 1500 },
+    { mes: "2026-10", lecturas: 1, errores: 0, costCents: 7, ms: 2000 },
+  ]);
+  assert.ok(t.every((x) => !("miembroId" in x)));
+});

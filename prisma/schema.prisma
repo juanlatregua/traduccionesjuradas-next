@@ -1491,3 +1491,13 @@ model AsistenteLectura {
   @@index([createdAt])
   @@index([expiresAt])
 }
+
+/// Totales mensuales del motor para lavori, sin referencia de miembro: lo que queda de las filas de AsistenteLectura tras 90 días.
+model AsistenteUsoMensual {
+  mes       String   @id // YYYY-MM (UTC)
+  lecturas  Int      @default(0)
+  errores   Int      @default(0)
+  costCents Int      @default(0)
+  ms        BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+}
