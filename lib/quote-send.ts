@@ -17,6 +17,8 @@ import { frozenSendBlocked } from "./precio-tras-envio-math.ts";
 import { resolveQuoteJurado } from "@/lib/quote-jurado-server";
 import { needsJuradoAlert, type QuoteJurado } from "@/lib/quote-jurado";
 import { sendMail } from "@/lib/azure-mail";
+import { compararPropuesta } from "@/lib/caso/aprendizaje.ts";
+import type { QuotePayload } from "@/lib/lectura-constructor/lines.ts";
 
 export class QuoteSendError extends Error {
   status: number;
@@ -287,6 +289,8 @@ export async function finalizeAndSendQuote(opts: {
       });
     });
 
+    if (!quote.sentAt) await registrarPropuestoVsEnviado(quote).catch((err) => console.error("[quote-send] propuesto vs enviado", err));
+
     // Pedidos enlazados: PENDIENTE_REVISION → PRESUPUESTO_ENVIADO → PENDIENTE_PAGO.
     for (const linkedOrder of linkedOrders) {
       try {
@@ -378,4 +382,19 @@ async function alertJuradoPending(o: { quoteId: string; quoteNumber: string; jur
       html: lines.map((l) => `<p>${l}</p>`).join(""),
     }).catch((err) => console.error("[quote-send] aviso jurado pendiente", err)),
   ]);
+}
+
+/** Primer envío de un borrador del motor: guarda en el caso lo propuesto frente a lo enviado. */
+async function registrarPropuestoVsEnviado(quote: QuoteForPdf): Promise<void> {
+  const lote = await prisma.lecturaLote.findFirst({ where: { quoteId: quote.id }, select: { id: true, linesJson: true }, orderBy: { createdAt: "desc" } });
+  const propuesto = (lote?.linesJson as { payload?: QuotePayload } | QuotePayload | null) ?? null;
+  const lineas = propuesto && "lines" in propuesto ? propuesto.lines : propuesto && "payload" in propuesto ? propuesto.payload?.lines : null;
+  if (!lote || !lineas?.length) return;
+  const c = compararPropuesta(
+    lineas.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0), sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart })),
+    quote.lines.map((l) => ({ description: l.description, quantity: Number(l.quantity), unitPrice: decimalToNumber(l.unitPrice), supplierUnitCost: decimalToNumber(l.supplierUnitCost), sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart }))
+  );
+  await prisma.casoEvento.create({
+    data: { casoId: quote.casoId, tipo: "propuesto_vs_enviado", dedupeKey: quote.id, actor: "system:quote-send", payload: { quoteId: quote.id, quoteNumber: quote.quoteNumber, loteId: lote.id, ...c } as any },
+  });
 }
