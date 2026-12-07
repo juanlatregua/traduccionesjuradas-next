@@ -154,7 +154,7 @@ export type Fila = { id: string; estado: string; error: string | null; resultado
 
 export type Respuesta = { status: number; body: Record<string, unknown> };
 
-const CADUCADO: Respuesta = { status: 410, body: { estado: "caducado", error: { motivo: "El resultado ha caducado (1 h) o se ha borrado." } } };
+const CADUCADO: Respuesta = { status: 410, body: { estado: "caducado", error: { motivo: "El resultado ha caducado (50 min) o se ha borrado." } } };
 
 /** GET: state of a reading; an expired result is wiped on the spot. */
 export async function consultar(fila: Fila, now: Date): Promise<Respuesta> {

@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 
-export const RESULTADO_TTL_MS = 60 * 60 * 1000;
+export const RESULTADO_TTL_MS = 50 * 60 * 1000;
 const VERSION = 1;
 
 /** AES-256 key derived (HKDF-SHA256) from MOTOR_ASISTENTE_RESULT_KEY (own key, so rotating the Bearer does not touch it). */

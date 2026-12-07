@@ -113,12 +113,12 @@ test("cifrado: ida y vuelta; otra fila, otra clave o un byte cambiado no descifr
   assert.notDeepEqual(Buffer.from(cifrar(data, key, "fila1")), Buffer.from(blob));
 });
 
-test("caducidad: una hora exacta", () => {
+test("caducidad: 50 minutos exactos", () => {
   const created = new Date("2026-12-07T10:00:00Z");
   const exp = caducaEn(created);
   assert.equal(exp.getTime() - created.getTime(), RESULTADO_TTL_MS);
-  assert.equal(caducada(exp, new Date("2026-12-07T10:59:59Z")), false);
-  assert.equal(caducada(exp, new Date("2026-12-07T11:00:00Z")), true);
+  assert.equal(caducada(exp, new Date("2026-12-07T10:49:59Z")), false);
+  assert.equal(caducada(exp, new Date("2026-12-07T10:50:00Z")), true);
 });
 
 test("cupos: 3 simultáneas, 60/día por miembro, 300/día en total, con Retry-After", () => {
