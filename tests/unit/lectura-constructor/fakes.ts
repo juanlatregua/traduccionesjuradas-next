@@ -1,6 +1,7 @@
 import type { WorkingDocument } from "../../../lib/lectura-constructor/documents.ts";
 import { ActiveConflict, type FileRow, type LecturaStore, type LoteRow } from "../../../lib/lectura-constructor/store.ts";
 import { doc } from "../lectura/fixtures.ts";
+import { sameOwner } from "../../../lib/lectura-constructor/owner.ts";
 import type { ReadDocumentRaw } from "../../../lib/lectura/schema.ts";
 
 type Entry = { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] };
@@ -18,8 +19,8 @@ export function memoryStore(clock: () => Date = ticking) {
       for (const e of rows.values()) if (e.lote.activeKey === fp) return { ...e.lote };
       return null;
     },
-    async findLatestDone(fp) {
-      const done = [...rows.values()].filter((e) => e.lote.fingerprint === fp && e.lote.activeKey === null);
+    async findLatestDone(fp, source) {
+      const done = [...rows.values()].filter((e) => e.lote.fingerprint === fp && e.lote.activeKey === null && sameOwner(e.lote, source));
       return done.length ? { ...done[done.length - 1].lote } : null;
     },
     async createRunning(input) {

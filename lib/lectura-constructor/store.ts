@@ -46,7 +46,8 @@ export type LoteOutcome = {
 
 export type LecturaStore = {
   findActive(fingerprint: string): Promise<LoteRow | null>;
-  findLatestDone(fingerprint: string): Promise<LoteRow | null>;
+  /** Latest finished lote of this fingerprint whose owner may reuse it (sameOwner). */
+  findLatestDone(fingerprint: string, source: LoteSource): Promise<LoteRow | null>;
   /** Fails with ActiveConflict when another lote already holds this fingerprint. */
   createRunning(input: LoteSource & { fingerprint: string; targetLang: string | null; promptVersion: string; createdBy: string }): Promise<LoteRow>;
   /** running again only if the lote is still busy, or running but not touched since `staleBefore`. */

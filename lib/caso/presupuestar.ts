@@ -2,7 +2,7 @@
 // «de todas las puertas, al mismo sitio»). Lectura única del lote (startReading) → buildLines por par →
 // borrador anclado al caso con la guarda de 1 vivo por caso+par → aviso a staff. Nunca envía.
 // Sin imports de servidor: la BD vive en presupuestar-server.ts (PresupuestarDeps).
-import { buildLines, quotePayload, type LinesResult, type QuotePayload } from "../lectura-constructor/lines.ts";
+import { buildLines, quotePayload, type LineIssue, type LinesResult, type QuotePayload } from "../lectura-constructor/lines.ts";
 import type { SourceRef } from "../lectura-constructor/run.ts";
 import type { FileRow, LoteRow } from "../lectura-constructor/store.ts";
 import type { WorkingDocument } from "../lectura-constructor/documents.ts";
@@ -145,14 +145,73 @@ function archivosDe(d: Lectura["documents"][number], l: Lectura): string[] {
   return l.files.filter((f) => f.url && f.position != null && idx.has(f.position)).map((f) => f.url!);
 }
 
+// «once» (11) is English "once the documents…" far more often than a count: left out. «dos» is Portuguese "of the" (see PORTUGUES).
+const NUMEROS: Record<string, number> = {
+  dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, doce: 12,
+  two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10,
+  dois: 2, duas: 2, "três": 3, quatro: 4, oito: 8, nove: 9, dez: 10, zwei: 2, drei: 3, vier: 4, "fünf": 5,
+};
+const N = `(\\d{1,2}|${Object.keys(NUMEROS).join("|")})`;
+// Plural only: «2 certificado.pdf» is the client numbering their files, not a count.
+const PIEZA =
+  "documentos|docs|documents|certificados|certificats|certificates|certid[oõ]es|attestations|unidades|uds|ejemplares|boletines|bulletins|t[ií]tulos|diplomas|dipl[oô]mes|contratos|contrats|n[oó]minas|justificantes|actas|partidas|extractos|traducciones|traductions|translations|tradu[cç][oõ]es|dokumente|unterlagen|urkunden|zeugnisse";
+// «2 páginas del certificado», «15 de enero …»: a count of pages or a date, not of documents.
+const NO_PIEZA = "p[aá]ginas?|pages?|hojas?|folhas?|folios?|caras?|seiten|d[ií]as?|days?|jours?|horas?|hours?|heures?|semanas?|weeks?|semaines?|meses|months?|mois|a[ñn]os?|years?|ans?|de|del|du|des|of|do|da|von";
+const ANUNCIO = new RegExp(`(?<![\\p{L}\\p{N}])${N}\\s+(?:(?!(?:${NO_PIEZA})\\s)[\\p{L}]+\\s+){0,2}?(?:${PIEZA})(?![\\p{L}])`, "giu");
+const PENDIENTES = new RegExp(`(?<![\\p{L}])(?:otr[oa]s?\\s+${N}\\s+m[aá]s|${N}\\s+(?:autres|more)|el resto|los dem[aá]s|le reste|the rest)(?![\\p{L}])`, "iu");
+const VARIOS = new RegExp(`(?<![\\p{L}])(?:vari[oa]s|several|plusieurs|mehrere)\\s+(?:${PIEZA})(?![\\p{L}])`, "iu");
+const PORTUGUES = /ção|ções|(?<![\p{L}])(?:não|preciso|gostaria|obrigad[oa]|bom dia|boa (?:tarde|noite)|olá|você|em anexo|orçamento|juramentada|certidão)(?![\p{L}])/iu;
+const numero = (s: string) => (/^\d+$/.test(s) ? Number(s) : NUMEROS[s.toLowerCase()] ?? null);
+const casiIgual = (d: Lectura["documents"][number]) =>
+  [d.type, d.typeLabelEs, d.holder ?? ""].join("|").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\d+(?:\.?\s?(?:ere|er|re|eme|nde|nd|e|o|a)(?!\p{L}))?|[º°ª]/gu, "").replace(/[^\p{L}]+/gu, " ").trim();
+
+/** Dudas sobre CUÁNTAS traducciones hay: con cualquiera, nada se tarifica solo (Juan lo revisa; nunca precio a la baja callado).
+ *  Preguntas de agrupación o de documentos que faltan, anexos dentro de un documento, documentos casi iguales sacados de un
+ *  mismo archivo, y un número de documentos anunciado por el cliente (mensaje o nombre de archivo) que no es el leído. */
+export function dudasDeParticion(l: Lectura, textoCliente: string | null): LineIssue[] {
+  const out: LineIssue[] = [];
+  const add = (detail: string) => out.push({ documentId: null, label: "Partición", detail });
+  for (const r of Array.isArray(l.lote.reasons) ? (l.lote.reasons as { code?: string; detail?: string }[]) : []) {
+    if (r?.code === "partition_question") add(`duda de la lectura: ${String(r.detail ?? "").slice(0, 160)}`);
+  }
+  const docs = l.documents.filter((d) => d.included);
+  for (const d of docs) if (d.annexes.length > 0) add(`«${d.typeLabelEs}» lleva ${d.annexes.length} anexo(s) dentro: ¿una traducción o varias?`);
+  const vistos = new Map<string, Set<number>>();
+  for (const d of docs) {
+    const k = casiIgual(d);
+    const files = new Set([...d.parts, ...d.annexes.flatMap((a) => a.parts)].map((p) => p.fileIndex));
+    const prev = vistos.get(k);
+    if (prev && [...files].some((f) => prev.has(f))) {
+      add(`documentos casi iguales en un mismo archivo («${d.typeLabelEs}»): ¿uno o varios?`);
+      break;
+    }
+    vistos.set(k, new Set([...(prev ?? []), ...files]));
+  }
+  const texto = [textoCliente ?? "", ...l.files.map((f) => f.name.replace(/\.[a-z0-9]{2,4}$/i, ""))].join("\n").replace(/[_]+/g, " ");
+  const pendientes = texto.match(PENDIENTES);
+  if (pendientes) add(`el cliente anuncia más documentos de los que han llegado («${pendientes[0]}»)`);
+  const portugues = PORTUGUES.test(texto);
+  const anunciados = [...texto.matchAll(ANUNCIO)]
+    .filter((m) => !(portugues && m[1].toLowerCase() === "dos"))
+    .map((m) => ({ n: numero(m[1]), frase: m[0] }))
+    .filter((a): a is { n: number; frase: string } => a.n !== null && a.n > 1);
+  // «2 certificados y 3 diplomas» with 5 read adds up: only a count that neither matches nor adds up stops the pair.
+  const suma = anunciados.reduce((t, a) => t + a.n, 0);
+  const distinto = suma === docs.length ? undefined : anunciados.find((a) => a.n !== docs.length);
+  if (distinto) add(`el cliente habla de ${distinto.n} («${distinto.frase}») y la lectura ve ${docs.length} documento(s)`);
+  if (docs.length < 2 && VARIOS.test(texto)) add(`el cliente habla de varios documentos y la lectura ve ${docs.length}`);
+  return out;
+}
+
 /** Un plan por idioma de origen de los documentos incluidos, hacia el destino leído. fr>es de lib/dinero; el resto, del tarifario. */
-export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map()): ParPlan[] {
+export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map(), dudas: LineIssue[] = []): ParPlan[] {
   const target = code(l.lote.targetLang);
   const sources = [...new Set(l.documents.filter((d) => d.included).map((d) => code(d.sourceLang)))];
   return sources.map((s) => {
     const docs = l.documents.filter((d) => d.included && code(d.sourceLang) === s);
     const frEs = esFrEs(s, target);
     let lines = buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? {} : { learned: learnedDe(precios) }) });
+    if (dudas.length) lines = { ...lines, blockers: [...lines.blockers, ...dudas] };
     let payload = quotePayload(lines);
     let tarifario: Tarifario | null = null;
     if (payload && !frEs) {
@@ -178,7 +237,7 @@ export async function leerCaso(
   if (!/^[a-z]{2,3}$/.test(code(r.lectura.lote.targetLang))) return { ok: false, motivo: "la lectura no sabe a qué idioma se traduce" };
   const riesgo = deps.riesgo ? await deps.riesgo(r.lectura.files.map((f) => f.url).filter((u): u is string => Boolean(u))) : undefined;
   const precios = deps.tarifa ? await preciosDelLote(deps.tarifa.bind(deps), r.lectura, riesgo) : new Map();
-  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura, precios), precios };
+  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura, precios, dudasDeParticion(r.lectura, input.notas)), precios };
 }
 
 export async function presupuestarCaso(deps: PresupuestarDeps, input: PresupuestarInput): Promise<PresupuestarResultado> {

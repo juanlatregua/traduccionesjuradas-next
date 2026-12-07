@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { WorkingDocument } from "./documents.ts";
+import { sameOwner } from "./owner.ts";
 import { ActiveConflict, type FileRow, type LecturaStore, type LoteRow, type LoteStatus } from "./store.ts";
 
 type Db = Pick<PrismaClient, "lecturaLote" | "lecturaArchivo" | "lecturaDocumento" | "$transaction">;
@@ -60,8 +61,9 @@ export function prismaLecturaStore(db: Db): LecturaStore {
       const r = await db.lecturaLote.findUnique({ where: { activeKey: fingerprint } });
       return r ? toLote(r) : null;
     },
-    async findLatestDone(fingerprint) {
-      const r = await db.lecturaLote.findFirst({ where: { fingerprint, activeKey: null }, orderBy: { createdAt: "desc" } });
+    async findLatestDone(fingerprint, source) {
+      const rows = await db.lecturaLote.findMany({ where: { fingerprint, activeKey: null }, orderBy: { createdAt: "desc" }, take: 20 });
+      const r = rows.find((x) => sameOwner(x, source));
       return r ? toLote(r) : null;
     },
     async createRunning(input) {
@@ -100,7 +102,7 @@ export function prismaLecturaStore(db: Db): LecturaStore {
         await replaceFiles(tx, id, o.files);
         await tx.lecturaDocumento.deleteMany({ where: { loteId: id } });
         if (o.documents.length) await tx.lecturaDocumento.createMany({ data: o.documents.map((d) => docData(id, d)) });
-      });
+      }, { timeout: 20_000, maxWait: 10_000 }); // a paid reading must not die on the default 5 s (13 documents, remote DB: 7-dic)
     },
     async get(id) {
       const r = await db.lecturaLote.findUnique({

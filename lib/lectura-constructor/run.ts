@@ -119,7 +119,7 @@ export async function startReading(deps: StartDeps, input: StartInput): Promise<
   const fingerprint = fingerprintOf(refs, input.targetLang, input.sourceLang);
 
   if (!input.reread) {
-    const done = await deps.store.findLatestDone(fingerprint);
+    const done = await deps.store.findLatestDone(fingerprint, input.source);
     if (done && (done.status === "ok" || done.status === "confirmed")) return { kind: "done", loteId: done.id, status: done.status, reused: true };
   }
 

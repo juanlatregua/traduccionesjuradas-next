@@ -17,7 +17,7 @@ export type ReviewCode =
   | "words_near_threshold" | "words_estimated_price" | "price_below_floor" | "same_type_repeated" | "multi_file_document"
   | "skipped_files" | "target_basis" | "questions" | "annexes" | "apostille_number_unread" | "apostille_pairing_weak" | "not_assessed"
   | "long_document" | "per_word_price" | "words_mismatch" | "bilingual_duplicate" | "file_split" | "pages_out_of_order"
-  | "no_tariff" | "pair_without_tariff" | "transcription_incomplete" | "transcription_low_pages";
+  | "no_tariff" | "pair_without_tariff" | "transcription_incomplete" | "transcription_low_pages" | "partition_question";
 export type ReviewReason = { code: ReviewCode; detail: string; documentId?: string };
 export type Assessment = { clean: boolean; reasons: ReviewReason[] };
 
@@ -62,6 +62,8 @@ export function assessReading(
   if (batch.skipped.length > 0) add("skipped_files", `${batch.skipped.length} archivo(s) no se pudieron abrir`);
   if (reading.targetLangBasis !== "stated_by_client" && reading.targetLangBasis !== "inferred_from_documents") add("target_basis", `idioma de destino: ${reading.targetLangBasis}`);
   if (reading.questions.length > 0) add("questions", `${reading.questions.length} pregunta(s) pendientes`);
+  // Doubt about how many translations there are: nothing may be priced until a person settles it.
+  for (const q of reading.questions) if (q.kind === "missing_documents" || q.kind === "grouping") add("partition_question", q.textEs);
 
   const byType = new Map<string, number>();
   for (const d of reading.documents) byType.set(d.type, (byType.get(d.type) ?? 0) + 1);

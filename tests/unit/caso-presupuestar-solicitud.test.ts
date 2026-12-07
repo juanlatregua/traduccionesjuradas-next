@@ -115,7 +115,8 @@ test("acuse «lo estamos revisando» solo cuando el precio es de Juan (francés)
 
 test("par con tarifa aprobada: borrador, muestra auto_quote por documento y sin solicitud", async () => {
   const h = harness([doc("D1", [[1, 1]], { sourceLang: "en", typeLabelEs: "Acta de nacimiento" })], { tarifa: rate() });
-  const r = await presupuestarCaso(h.deps, input([ref("en.pdf")]));
+  // Un documento leído y el cliente habla de 5: eso frena (dudasDeParticion); aquí el mensaje cuadra.
+  const r = await presupuestarCaso(h.deps, { ...input([ref("en.pdf")]), notas: "Bom dia, preciso de tradução juramentada" });
   assert.equal(r.kind === "leido" && r.pares[0].estado, "borrador");
   assert.equal(h.pedidos.length, 0);
   assert.equal(h.muestras.length, 1);
