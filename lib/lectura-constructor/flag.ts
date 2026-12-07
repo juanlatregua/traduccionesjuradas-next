@@ -8,6 +8,11 @@ export function casoPresupuestoOn(env: Record<string, string | undefined> = proc
   return (env.CASO_PRESUPUESTO || "").trim().toLowerCase() === "on";
 }
 
+/** The caso ficha that mounts the quote is served: CASO_PRESUPUESTO=on and the mesa not switched off (MESA_V2=off sends /caso/[id] to the old ficha). */
+export function fichaPresupuestoOn(env: Record<string, string | undefined> = process.env): boolean {
+  return casoPresupuestoOn(env) && env.MESA_V2 !== "off";
+}
+
 /** The /api/zona-traductor/lectura* endpoints serve the constructor screen and the caso ficha. */
 export function lecturaApiOn(env: Record<string, string | undefined> = process.env): boolean {
   return lecturaConstructorOn(env) || casoPresupuestoOn(env);

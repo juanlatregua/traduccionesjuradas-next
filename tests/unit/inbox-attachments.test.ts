@@ -45,3 +45,14 @@ test("expediente de la bandeja: el zip entra (también como octet-stream); un .e
   assert.equal(expedienteAdmite("application/pdf", "a.pdf"), true);
   assert.equal(expedienteAdmite("application/octet-stream", "setup.exe"), false);
 });
+
+test("ráfaga de WhatsApp: fotos encadenadas van juntas; un mensaje de horas antes, no", async () => {
+  const { rafagaWhatsapp, rafagaAbierta } = await import("../../lib/inbox-attachments.ts");
+  const at = (min: number) => new Date(Date.UTC(2026, 11, 7, 10, min));
+  const rows = [{ id: "viejo", receivedAt: at(-300) }, { id: "c", receivedAt: at(21) }, { id: "a", receivedAt: at(0) }, { id: "b", receivedAt: at(1) }, { id: "tarde", receivedAt: at(90) }];
+  assert.deepEqual(rafagaWhatsapp(rows, "b").map((r) => r.id), ["a", "b", "c"]);
+  assert.deepEqual(rafagaWhatsapp(rows, "tarde").map((r) => r.id), ["tarde"]);
+  assert.deepEqual(rafagaWhatsapp(rows, "no-esta"), []);
+  assert.equal(rafagaAbierta(rows.slice(1, 4), at(22).getTime()), true);
+  assert.equal(rafagaAbierta(rows.slice(1, 4), at(24).getTime()), false);
+});

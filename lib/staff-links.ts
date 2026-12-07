@@ -31,6 +31,13 @@ export const hrefPedido = (reference: string) => `${Z}/pedido/${encodeURICompone
 export const hrefCliente = (email: string) => `${Z}/clientes/${encodeURIComponent(email)}`;
 /** Constructor de presupuestos. `params`: lead, session, inbox, exp, customerEmail… (encodeURIComponent por valor). */
 export const hrefConstructor = (params?: Params) => withQs(`${Z}/presupuesto`, params);
+/** Dónde se monta el presupuesto de un mensaje de la bandeja (email o WhatsApp): el constructor nuevo dentro del caso;
+ * sin la ficha, la lectura del expediente; sin ninguno de los dos (o sin documentos), el constructor antiguo. */
+export function hrefMontarDeBandeja(o: { inbox: string; exp: string | null; casoId: string | null; fichaOn: boolean; lecturaOn: boolean }): string {
+  if (o.exp && o.casoId && o.fichaOn) return `${hrefCaso(o.casoId)}#presupuesto`;
+  if (o.exp && o.lecturaOn) return hrefLectura({ session: `exp:${o.exp}` });
+  return hrefConstructor({ inbox: o.inbox, exp: o.exp });
+}
 /** Bandeja de entrada de staff. */
 export const hrefBandeja = (id?: string) => (id ? `/admin/inbox?id=${encodeURIComponent(id)}` : "/admin/inbox");
 /** Lector de requerimientos; solo vive con LECTURA_CONSTRUCTOR=on (ver lib/lectura-constructor/flag.ts). */

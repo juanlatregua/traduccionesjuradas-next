@@ -72,11 +72,12 @@ const input = (archivos: SourceRef[]): PresupuestarInput => ({
 const cert = (id: string, parts: [number, number][], extra: Partial<ReadDocumentRaw> = {}) =>
   doc(id, parts, { type: "birth_certificate", typeLabelEs: "Acta de nacimiento", ...extra });
 
-test("BANDEJA_LECTURA: off por defecto; solo shadow y on cambian algo", () => {
-  assert.equal(bandejaLecturaModo(undefined), "off");
+test("BANDEJA_LECTURA: on por defecto; el camino viejo solo con off o shadow escritos", () => {
+  assert.equal(bandejaLecturaModo(undefined), "on");
   assert.equal(bandejaLecturaModo("ON"), "on");
   assert.equal(bandejaLecturaModo(" shadow "), "shadow");
-  assert.equal(bandejaLecturaModo("si"), "off");
+  assert.equal(bandejaLecturaModo("si"), "on");
+  assert.equal(bandejaLecturaModo(" OFF "), "off");
 });
 
 test("shadow: el resultado viejo sale intacto, se registra el evento y no se crea nada", async () => {

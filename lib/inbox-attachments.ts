@@ -43,3 +43,23 @@ export function isSignatureImage(a: {
   if (a.width && a.height && Math.min(a.width, a.height) < MIN_SHORT_SIDE_PX) return true;
   return false;
 }
+
+export const WA_RAFAGA_GAP_MS = 20 * 60_000;
+export const WA_SETTLE_MS = 2 * 60_000;
+
+/** WhatsApp entrega cada foto como un mensaje: la ráfaga de `selfId` son los mensajes encadenados con `gapMs` o menos entre uno y el siguiente, por orden de llegada. */
+export function rafagaWhatsapp<T extends { id: string; receivedAt: Date }>(rows: readonly T[], selfId: string, gapMs = WA_RAFAGA_GAP_MS): T[] {
+  const sorted = [...rows].sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime());
+  const i = sorted.findIndex((r) => r.id === selfId);
+  if (i < 0) return [];
+  let from = i;
+  let to = i;
+  while (from > 0 && sorted[from].receivedAt.getTime() - sorted[from - 1].receivedAt.getTime() <= gapMs) from -= 1;
+  while (to < sorted.length - 1 && sorted[to + 1].receivedAt.getTime() - sorted[to].receivedAt.getTime() <= gapMs) to += 1;
+  return sorted.slice(from, to + 1);
+}
+
+/** El cliente aún está mandando fotos: el último mensaje de la ráfaga tiene menos de `settleMs`. */
+export function rafagaAbierta(rows: readonly { receivedAt: Date }[], nowMs: number, settleMs = WA_SETTLE_MS): boolean {
+  return rows.some((r) => nowMs - r.receivedAt.getTime() < settleMs);
+}

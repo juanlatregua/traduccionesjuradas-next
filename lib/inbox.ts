@@ -18,7 +18,7 @@ import {
   listSentMessages,
 } from "@/lib/azure-mail-read";
 import { isStaffEmail } from "@/lib/staff-access";
-import { expedienteAdmite, isSignatureLike, isSignatureImage } from "@/lib/inbox-attachments";
+import { expedienteAdmite, isSignatureLike, isSignatureImage, rafagaWhatsapp } from "@/lib/inbox-attachments";
 
 const FIRST_SYNC_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const RESYNC_OVERLAP_MS = 2 * 24 * 60 * 60 * 1000;
@@ -490,6 +490,49 @@ export async function buildExpedienteFromInbound(inbound: {
     })),
   });
   return { ref, docs: await expandZips(sessionToken, skipped), skipped, reused: false };
+}
+
+type InboundDeExpediente = Parameters<typeof buildExpedienteFromInbound>[0];
+
+/** Los otros mensajes de la ráfaga de un WhatsApp (mismo teléfono, sin presupuesto ni pedido). Email y alta manual: ninguno. */
+export async function hermanosDeRafaga(row: { id: string; channel?: "EMAIL" | "WHATSAPP"; graphId: string; fromPhone?: string | null; receivedAt: Date }) {
+  if (row.channel !== "WHATSAPP" || !row.fromPhone || row.graphId.startsWith("manual:")) return [];
+  const span = 6 * 3_600_000;
+  const rows = await prisma.inboundEmail.findMany({
+    where: {
+      channel: "WHATSAPP",
+      fromPhone: row.fromPhone,
+      quoteId: null,
+      orderReference: null,
+      NOT: { graphId: { startsWith: "manual:" } },
+      receivedAt: { gte: new Date(row.receivedAt.getTime() - span), lte: new Date(row.receivedAt.getTime() + span) },
+    },
+    orderBy: { receivedAt: "asc" },
+    take: 60,
+  });
+  // El propio mensaje puede no estar en la consulta (ya casado con un presupuesto): se añade solo para encadenar.
+  const ids = new Set(rafagaWhatsapp([...rows.filter((r) => r.id !== row.id), { id: row.id, receivedAt: row.receivedAt }], row.id).map((r) => r.id));
+  return rows.filter((r) => r.id !== row.id && ids.has(r.id));
+}
+
+/** Expediente de un mensaje y de los de su ráfaga (uno por mensaje con adjuntos, idempotente) y el caso donde quedan los archivos. */
+export async function buildExpedientesDe(mensajes: InboundDeExpediente[]): Promise<InboundExpedienteResult & { refs: string[]; casoId: string | null }> {
+  const refs: string[] = [];
+  const skipped: string[] = [];
+  let docs = 0;
+  let reused = true;
+  for (const m of mensajes) {
+    const r = await buildExpedienteFromInbound(m);
+    skipped.push(...r.skipped);
+    if (!r.ref) continue;
+    refs.push(r.ref);
+    docs += r.docs;
+    reused &&= r.reused;
+  }
+  const casoId = refs.length
+    ? ((await prisma.documentAnalysis.findFirst({ where: { sessionToken: { in: refs.map((r) => `exp:${r}`) }, casoId: { not: null } }, select: { casoId: true } }))?.casoId ?? null)
+    : null;
+  return { ref: refs[0] ?? null, refs, docs, skipped, reused: refs.length > 0 && reused, casoId };
 }
 
 /**

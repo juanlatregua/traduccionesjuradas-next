@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { abs, hrefBandeja, hrefCaso, hrefCliente, hrefConstructor, hrefLectura, hrefPedido, hrefPresupuesto, hrefSolicitud } from "../../lib/staff-links.ts";
+import { abs, hrefBandeja, hrefCaso, hrefCliente, hrefConstructor, hrefLectura, hrefMontarDeBandeja, hrefPedido, hrefPresupuesto, hrefSolicitud } from "../../lib/staff-links.ts";
 
 test("enlaces de staff: mismas URLs que los literales de antes", () => {
   assert.equal(abs(hrefPedido("TJ-2026-0042")), "https://www.traduccionesjuradas.net/zona-traductor/pedido/TJ-2026-0042");
@@ -15,4 +15,12 @@ test("enlaces de staff: mismas URLs que los literales de antes", () => {
   assert.equal(hrefBandeja("m 1"), "/admin/inbox?id=m%201");
   assert.equal(hrefSolicitud({ ref: "R1", expedienteRef: "puerta:x" }), "/zona-traductor/presupuesto?lead=R1");
   assert.equal(hrefSolicitud({ ref: "R1", expedienteRef: "E1" }), "/zona-traductor/presupuesto?lead=R1&exp=E1");
+});
+
+test("montar desde la bandeja: el constructor nuevo del caso; el antiguo solo sin ficha ni lectura, o sin documentos", () => {
+  const base = { inbox: "m1", exp: "EXP-ABC234", casoId: "c1", fichaOn: true, lecturaOn: false };
+  assert.equal(hrefMontarDeBandeja(base), "/zona-traductor/caso/c1#presupuesto");
+  assert.equal(hrefMontarDeBandeja({ ...base, casoId: null, lecturaOn: true }), "/zona-traductor/lectura?session=exp%3AEXP-ABC234");
+  assert.equal(hrefMontarDeBandeja({ ...base, fichaOn: false }), "/zona-traductor/presupuesto?inbox=m1&exp=EXP-ABC234");
+  assert.equal(hrefMontarDeBandeja({ ...base, exp: null }), "/zona-traductor/presupuesto?inbox=m1");
 });

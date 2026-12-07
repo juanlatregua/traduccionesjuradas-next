@@ -7,7 +7,8 @@
 
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { buildExpedienteFromInbound, isIgnoredSender, matchClientContext } from "@/lib/inbox";
+import { buildExpedientesDe, hermanosDeRafaga, isIgnoredSender, matchClientContext } from "@/lib/inbox";
+import { rafagaAbierta } from "@/lib/inbox-attachments";
 import { analyzeExpedienteDocument } from "@/lib/expediente-analyze";
 import { autoQuoteFromPuertaSession, isLearnedAutosendOn } from "@/lib/learned-rates";
 import { quoteFr, evaluateCapped } from "@/lib/quote-fr";
@@ -52,13 +53,14 @@ import {
   type Segment,
   unreadAttachmentsReason,
 } from "@/lib/agente-bandeja-math";
-import { abs, hrefBandeja, hrefConstructor, hrefPresupuesto } from "./staff-links.ts";
+import { abs, hrefBandeja, hrefMontarDeBandeja, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
 import { quoteFileLink } from "@/lib/file-links";
 import { acuseSinPrecio, bandejaLecturaModo, carrilSinTarifa, conSombra, leerCaso, presupuestarCaso, SIEMPRE_BORRADOR, type ParResultado, type PedidoResultado, type PresupuestarInput } from "@/lib/caso/presupuestar.ts";
 import { alarmaStaff, pedirPrecioSinTarifa, presupuestarDeps, rastroSombra } from "@/lib/caso/presupuestar-server.ts";
 import { leadFromPuertaSession } from "@/lib/lavori-lead";
 import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
+import { fichaPresupuestoOn, lecturaConstructorOn } from "@/lib/lectura-constructor/flag.ts";
 import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
 
 const SITE = "https://www.traduccionesjuradas.net";
@@ -142,6 +144,7 @@ export async function runAgenteBandeja(opts: { deadlineAt: number }): Promise<{ 
     if (opts.deadlineAt - Date.now() < START_MIN_REMAINING_MS) break;
     try {
       outcomes.push(await processInbound(row, mode, opts.deadlineAt));
+      await cerrarRafaga(row);
     } catch (err) {
       const msg = String((err as Error)?.message || err);
       console.error("[agente-bandeja]", row.id, msg);
@@ -154,10 +157,27 @@ export async function runAgenteBandeja(opts: { deadlineAt: number }): Promise<{ 
         })
         .catch(() => {});
       await sms(`Agente bandeja: error con el email de ${row.fromEmail} (${short(msg, 100)}). Revisar en ${abs(hrefBandeja(), SITE)}`, `agente_bandeja_error ${row.id}`);
+      await cerrarRafaga(row).catch(() => {});
       outcomes.push({ id: row.id, from: row.fromEmail, result: "error", detail: short(msg, 200) });
     }
   }
   return { mode, stale, outcomes };
+}
+
+/** Los mensajes de la ráfaga que tomó `row` quedan como él: mismo estado y presupuesto, con una nota que remite a su borrador. */
+async function cerrarRafaga(row: Inbound) {
+  if (row.channel !== "WHATSAPP" || !row.fromPhone) return;
+  const cabeza = await prisma.inboundEmail.findUnique({ where: { id: row.id }, select: { status: true, draftSubject: true, quoteId: true } });
+  if (!cabeza || cabeza.status !== "DRAFTED" || cabeza.draftSubject === CLAIM_SUBJECT) return;
+  const hora = row.receivedAt.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+  await prisma.inboundEmail.updateMany({
+    where: { id: { not: row.id }, channel: "WHATSAPP", fromPhone: row.fromPhone, status: "DRAFTED", draftSubject: CLAIM_SUBJECT },
+    data: {
+      draftSubject: cabeza.draftSubject,
+      draftBody: `[NOTA INTERNA — NO ENVIAR] Va junto con el WhatsApp de las ${hora} del mismo cliente: el borrador y el presupuesto están en ese mensaje.`,
+      ...(cabeza.quoteId ? { quoteId: cabeza.quoteId } : {}),
+    },
+  });
 }
 
 /** Quita del expediente los archivos repetidos (mismo contenido, sha256) y sella fileHash. */
@@ -189,7 +209,11 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   // Adjuntos aún sin bajar de Graph (la sincronización los reintenta): a la próxima pasada.
   // En WhatsApp mediaJson vacío = no hay adjunto (o no se pudo guardar en Blob): sigue y va a borrador.
   if (row.mediaJson == null && !isWa) return out("skipped", "adjuntos pendientes de sincronizar");
-  const hasMedia = Array.isArray(row.mediaJson) && row.mediaJson.length > 0;
+  // WhatsApp entrega cada foto como un mensaje: la ráfaga entera es una sola petición.
+  const hermanos = await hermanosDeRafaga(row);
+  if (isWa && rafagaAbierta([row, ...hermanos], Date.now())) return out("skipped", "WhatsApp aún llegando: se espera a la ráfaga entera");
+  const mensajes = [row, ...hermanos].sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime());
+  const hasMedia = mensajes.some((m) => Array.isArray(m.mediaJson) && m.mediaJson.length > 0);
 
   // Hilo: con presupuesto o pedido → Juan. Si ya contestamos (agente o Juan, p. ej. pidiendo
   // el documento) y el cliente responde CON adjuntos, se procesa: es el caso más común. Un
@@ -220,8 +244,15 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     data: { status: "DRAFTED", draftSubject: CLAIM_SUBJECT, draftBody: "El agente de bandeja empezó con este email y no terminó: respóndelo a mano.", draftedAt: new Date() },
   });
   if (claim.count === 0) return out("skipped", "ya lo tomó otra pasada");
+  const porTomar = hermanos.filter((h) => h.status === "NEW").map((h) => h.id);
+  if (porTomar.length) {
+    await prisma.inboundEmail.updateMany({
+      where: { id: { in: porTomar }, status: "NEW", quoteId: null },
+      data: { status: "DRAFTED", draftSubject: CLAIM_SUBJECT, draftBody: "El agente de bandeja empezó con este WhatsApp (ráfaga) y no terminó: respóndelo a mano.", draftedAt: new Date() },
+    });
+  }
 
-  const text = `${row.subject}\n${row.bodyText || row.bodyPreview}`;
+  const text = hermanos.length ? mensajes.map((m) => m.bodyText || "").filter(Boolean).join("\n") : `${row.subject}\n${row.bodyText || row.bodyPreview}`;
   const lang = replyLang(text);
   const name = greetingName(row.fromName);
   const askDeadline = !mentionsDeadline(text);
@@ -233,8 +264,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   const smsMax = isWa ? 480 : 300;
   const waTail = isWa ? ` · Texto WhatsApp: «${waText}»` : "";
 
-  // 1. Adjuntos → expediente exp:<ref>.
-  const exp = await buildExpedienteFromInbound(row);
+  // 1. Adjuntos → expediente exp:<ref> (un WhatsApp: uno por mensaje de la ráfaga con adjuntos).
+  const exp = await buildExpedientesDe(mensajes.filter((m) => m.id === row.id || (Array.isArray(m.mediaJson) && m.mediaJson.length > 0)));
   if (!exp.ref) {
     await saveDraft(row, subject, isWa ? waText : buildNoDocDraft({ lang, name }));
     await sms(
@@ -245,9 +276,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     return out("drafted", "sin documento");
   }
   const ref = exp.ref;
-  const builderUrl = abs(hrefConstructor({ inbox: row.id, exp: ref }), SITE);
-  const casoDelExpediente = async () =>
-    (await prisma.documentAnalysis.findFirst({ where: { sessionToken: `exp:${ref}`, casoId: { not: null } }, select: { casoId: true } }))?.casoId ?? null;
+  const sesiones = exp.refs.map((r) => `exp:${r}`);
+  const builderUrl = abs(hrefMontarDeBandeja({ inbox: row.id, exp: ref, casoId: exp.casoId, fichaOn: fichaPresupuestoOn(), lecturaOn: lecturaConstructorOn() }), SITE);
   // «Lo estamos revisando» solo cuando el precio lo pone Juan (francés) o el idioma está sin leer.
   const holding = async (reason: string, nota: string): Promise<BandejaOutcome> => {
     await saveDraft(row, subject, isWa ? waText : buildHoldingDraft({ lang, name, askDeadline }));
@@ -279,9 +309,9 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     if (carril.kind === "desconocido") return holding(reason, "Idioma sin leer: sin solicitud a lavori.");
     if (carril.kind === "sin_jurado") return holding(reason, "Idioma sin jurado en lavori: sin solicitud.");
     const s =
-      pedir && lead?.sourceLang
+      pedir && sesiones.length === 1 && lead?.sourceLang
         ? await pedirPrecioSinTarifa({
-            casoId: await casoDelExpediente(),
+            casoId: exp.casoId,
             docs: lead.docs.map((d) => ({ url: d.url, name: d.name || "documento", hash: d.hash ?? null })),
             sourceLang: lead.sourceLang,
             targetLang: lead.targetLang,
@@ -301,7 +331,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
 
   // 2. Presupuesto ya existente para este expediente (builder o pasada anterior): no se crea otro.
   const previo = await prisma.quote.findFirst({
-    where: { deletedAt: null, expedienteRef: { in: [ref, `puerta:exp:${ref}`] } },
+    where: { deletedAt: null, expedienteRef: { in: exp.refs.flatMap((r) => [r, `puerta:exp:${r}`]) } },
     select: { quoteNumber: true },
   });
   if (previo) return holding(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`, "Sin solicitud a lavori (ya hay presupuesto).");
@@ -445,14 +475,17 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     return out("sent", quote.quoteNumber);
   };
 
+  // Camino viejo (segmentación por archivo): solo como red de caída escrita, BANDEJA_LECTURA=off | shadow.
   const modoLectura = bandejaLecturaModo(process.env.BANDEJA_LECTURA);
   if (modoLectura === "off") return viejo();
-  const casoId = await casoDelExpediente();
-  if (!casoId) return viejo();
+  const casoId = exp.casoId;
+  if (!casoId) return manual("el expediente quedó sin caso (falló el resolver): presupuesto a mano", false);
+  const vistos = new Set<string>();
+  const archivos = (await Promise.all(sesiones.map((s) => filesOfSource({ casoId: null, sessionKey: s, quoteId: null })))).flat().filter((a) => !vistos.has(a.url) && Boolean(vistos.add(a.url)));
   const input: PresupuestarInput = {
     casoId,
     sessionKey: `exp:${ref}`,
-    archivos: await filesOfSource({ casoId: null, sessionKey: `exp:${ref}`, quoteId: null }),
+    archivos,
     origen: isWa ? "bandeja-whatsapp" : "bandeja-email",
     quien: who,
     expedienteRef: ref,

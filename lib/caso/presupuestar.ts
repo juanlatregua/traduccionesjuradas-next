@@ -78,12 +78,14 @@ export function destinoDeclarado(docs: readonly { targetLanguage: string | null 
 }
 
 export type BandejaLecturaModo = "off" | "shadow" | "on";
-/** BANDEJA_LECTURA y PUERTA_LECTURA: off (por defecto) | shadow | on. */
-export function bandejaLecturaModo(raw: string | null | undefined): BandejaLecturaModo {
+const lecturaModo = (raw: string | null | undefined, porDefecto: BandejaLecturaModo): BandejaLecturaModo => {
   const v = String(raw || "").trim().toLowerCase();
-  return v === "shadow" || v === "on" ? v : "off";
-}
-export const puertaLecturaModo = bandejaLecturaModo;
+  return v === "off" || v === "shadow" || v === "on" ? v : porDefecto;
+};
+/** BANDEJA_LECTURA: on (por defecto) | shadow | off. El camino viejo solo corre si se pide con off o shadow. */
+export const bandejaLecturaModo = (raw: string | null | undefined) => lecturaModo(raw, "on");
+/** PUERTA_LECTURA: off (por defecto) | shadow | on. */
+export const puertaLecturaModo = (raw: string | null | undefined) => lecturaModo(raw, "off");
 
 /** Quién pone precio a un par sin tarifa: la casa (francés, Juan), lavori, o nadie sabe aún (idioma sin leer). */
 export type CarrilSinTarifa = { kind: "casa" } | { kind: "lavori"; par: string } | { kind: "sin_jurado" } | { kind: "desconocido" };
