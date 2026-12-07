@@ -127,7 +127,7 @@ export default async function PaginaIdioma({
         question: `¿Cuánto cuesta una traducción jurada de ${idioma.toLowerCase()}?`,
         answer:
           lang === "fr"
-            ? "Traducción jurada de francés: 30 € + IVA por página del original (certificados, actas, títulos, expedientes, antecedentes) · 35 € si está apostillado. Sube el documento y recibes el precio cerrado al instante."
+            ? "Traducción jurada de francés: 30 € + IVA por documento de 1 página (35 € el de 2) (certificados, actas, títulos, expedientes, antecedentes) · 35 € si está apostillado. Sube el documento y recibes el precio cerrado al instante."
             : lang === "de"
               ? "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 35 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
               : lang === "it"

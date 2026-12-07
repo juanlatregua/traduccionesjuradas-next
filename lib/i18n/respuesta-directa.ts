@@ -43,12 +43,12 @@ export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> 
     source: "Source: MAEC, sworn translators and interpreters",
   },
   de: {
-    lead: "Eine beglaubigte Übersetzung ist die amtliche Übersetzung eines Dokuments, unterschrieben und gestempelt von einem vom spanischen Außenministerium (MAEC) ermächtigten Übersetzer; sie hat vor spanischen Verwaltungs- und Justizbehörden amtlichen Charakter. Für Deutsch → Spanisch bestätigt der vereidigte Übersetzer den Festpreis am selben Tag, ab 35 € zzgl. MwSt. pro Dokument. Französisch → Spanisch kostet 30 € zzgl. MwSt. pro Seite und wird in 24 Std. (1–2 Seiten) bzw. 48 Std. (ab 3 Seiten) geliefert. Für Verträge und lange Texte sowie andere Sprachen bestätigt der Übersetzer Festpreis und Lieferzeit im Angebot, in der Regel am selben Tag, ab 40 € zzgl. MwSt. pro Dokument.",
+    lead: "Eine beglaubigte Übersetzung ist die amtliche Übersetzung eines Dokuments, unterschrieben und gestempelt von einem vom spanischen Außenministerium (MAEC) ermächtigten Übersetzer; sie hat vor spanischen Verwaltungs- und Justizbehörden amtlichen Charakter. Für Deutsch → Spanisch bestätigt der vereidigte Übersetzer den Festpreis am selben Tag, ab 35 € zzgl. MwSt. pro Dokument. Französisch → Spanisch kostet 30 € zzgl. MwSt. pro einseitigem Dokument und wird in 24 Std. (1–2 Seiten) bzw. 48 Std. (ab 3 Seiten) geliefert. Für Verträge und lange Texte sowie andere Sprachen bestätigt der Übersetzer Festpreis und Lieferzeit im Angebot, in der Regel am selben Tag, ab 40 € zzgl. MwSt. pro Dokument.",
     updated: "Aktualisiert am",
     head: ["Dokument", "Preis zzgl. MwSt.", "Lieferzeit"],
     rows: [
       ["Deutsch → Spanisch, pro Dokument (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "ab 35 € zzgl. MwSt. pro Dokument, am selben Tag bestätigt", "im Angebot bestätigt"],
-      ["Französisch → Spanisch, pro Seite (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "30 € pro Seite · +5 € mit Apostille", "24 Std. (1–2 S.) · 48 Std. (ab 3 S.)"],
+      ["Französisch → Spanisch, pro Dokument (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "30 € (1 Seite) · 35 € (2 Seiten) · +5 € mit Apostille", "24 Std. (1–2 S.) · 48 Std. (ab 3 S.)"],
       ["Italienisch, Englisch, Niederländisch, Portugiesisch, Rumänisch… ↔ Spanisch, pro Dokument", "ab 40 €", "im Angebot bestätigt"],
       ["Spanisch → Französisch, 1 Seite", "ab 35 €", "24 Std."],
       ["Spanisch → Französisch, ab 2 Seiten", "ab 55 €", "24 Std."],
@@ -56,13 +56,13 @@ export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> 
     source: "Quelle: MAEC, vereidigte Übersetzer und Dolmetscher",
   },
   pt: {
-    lead: "Uma tradução certificada é a tradução oficial de um documento, assinada e carimbada por um tradutor jurado habilitado pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC), com carácter oficial perante os órgãos administrativos e judiciais espanhóis. Para português ↔ espanhol, o tradutor confirma no orçamento o preço fechado e o prazo, normalmente no mesmo dia, desde 40 € + IVA por documento. Francês → espanhol custa 30 € + IVA por página do original (+5 € se apostilado), com entrega em 24 h (1 a 2 páginas) ou 48 h (3 ou mais páginas) após o pagamento.",
+    lead: "Uma tradução certificada é a tradução oficial de um documento, assinada e carimbada por um tradutor jurado habilitado pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC), com carácter oficial perante os órgãos administrativos e judiciais espanhóis. Para português ↔ espanhol, o tradutor confirma no orçamento o preço fechado e o prazo, normalmente no mesmo dia, desde 40 € + IVA por documento. Francês → espanhol custa 30 € + IVA por documento de 1 página (35 € o de 2) (+5 € se apostilado), com entrega em 24 h (1 a 2 páginas) ou 48 h (3 ou mais páginas) após o pagamento.",
     updated: "Atualizado em",
     head: ["Documento", "Preço sem IVA", "Prazo"],
     rows: [
       ["Alemão ↔ espanhol, por documento", "desde 35 €", "confirmado no orçamento"],
       ["Italiano, português, inglês, neerlandês, romeno… ↔ espanhol, por documento", "desde 40 €", "confirmado no orçamento"],
-      ["Francês → espanhol, por página (certidão, diploma, registo criminal, apostila…)", "30 € por página · +5 € se apostilado", "24 h (1-2 p.) · 48 h (3 p. ou mais)"],
+      ["Francês → espanhol, por documento (certidão, diploma, registo criminal, apostila…)", "30 € (1 página) · 35 € (2 páginas) · +5 € se apostilado", "24 h (1-2 p.) · 48 h (3 p. ou mais)"],
       ["Espanhol → francês, 1 página", "desde 35 €", "24 h"],
       ["Espanhol → francês, 2 ou mais páginas", "desde 55 €", "24 h"],
       ["Contratos, escrituras e textos longos em francês", "à palavra, mínimo 35 €", "48 h"],
