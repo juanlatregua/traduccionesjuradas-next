@@ -260,7 +260,7 @@ export async function POST(req: Request) {
     }
 
     // El penal francés con anexo UE (Bulletin n°3, ~5 páginas) tiene precio fijo
-    // propio en el pricing-engine (61,98 € → 75 € c/IVA); el plano de campaña no lo cubre.
+    // propio en el pricing-engine (40 € + IVA); el plano de campaña no lo cubre.
     const isFrenchCriminalRecord =
       analysis.document_type.specific_type === "criminal_record" &&
       foreignLang === "fr" &&

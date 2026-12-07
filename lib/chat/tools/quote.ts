@@ -149,7 +149,7 @@ export function getQuoteEstimate(
   let note: string;
   if (isFrenchCriminalRecord) {
     note =
-      "Bulletin n°3 francés con anexo multilingüe UE: precio fijo 75 € IVA incluido (paquete).";
+      "Bulletin n°3 francés con anexo multilingüe UE: precio fijo 40 € + IVA (paquete).";
   } else if (quote.pagePricing) {
     note =
       language === "fr" && quote.pagePricing.pages <= 2 && isFrPerDocType(documentType)

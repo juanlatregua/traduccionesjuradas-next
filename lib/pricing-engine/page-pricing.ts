@@ -36,7 +36,7 @@ export const APOSTILLE_EXTRA_EUR = 5;
  * según páginas — 1 pág. 30 €, y cada página más suma según su tramo: hasta la 5.ª
  * +5 €, de la 6.ª a la 12.ª +20 €, de la 13.ª a la 19.ª +12 € y desde la 20.ª +10 €
  * (Juan, 30-oct: 12 pág. y 4000 palabras salían a 85 €). */
-export const FR_RC_BASE_EUR = 30;
+export const FR_RC_BASE_EUR = 35; // Kbis de 1 página: 35 € (Juan, 7-dic-2026)
 const FR_RC_PAGE_TIERS = [
   { upToPage: 5, eur: 5 },
   { upToPage: 12, eur: 20 },

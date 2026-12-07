@@ -102,13 +102,13 @@ test("tariff-fr: por documento ≤ 2 páginas, apostilla +5, largo 55", () => {
 
 test("tariff-fr: certificados por página, penales, RC, extractos, regularización", () => {
   assert.equal(cents(fr({ pages: 4 })), 12000);
-  assert.equal(cents(fr({ docType: "criminal_record", pages: 5 })), 6198);
-  assert.equal(cents(fr({ docType: "criminal_record", pages: 3, apostille: true })), 6698);
+  assert.equal(cents(fr({ docType: "criminal_record", pages: 5 })), 4000);
+  assert.equal(cents(fr({ docType: "criminal_record", pages: 3, apostille: true })), 4500);
   assert.equal(cents(fr({ docType: "criminal_record", pages: 2 })), 4000);
-  assert.equal(cents(fr({ docType: "company_registration", pages: 1 })), 3000);
-  assert.equal(cents(fr({ docType: "company_registration", pages: 5 })), 5000);
-  assert.equal(cents(fr({ docType: "company_registration", pages: 12 })), 19000);
-  assert.equal(cents(fr({ docType: "company_registration", pages: 20 })), 28400);
+  assert.equal(cents(fr({ docType: "company_registration", pages: 1 })), 3500);
+  assert.equal(cents(fr({ docType: "company_registration", pages: 5 })), 5500);
+  assert.equal(cents(fr({ docType: "company_registration", pages: 12 })), 19500);
+  assert.equal(cents(fr({ docType: "company_registration", pages: 20 })), 28900);
   assert.equal(cents(fr({ docType: "bank_statement", pages: 4 })), 3000);
   assert.equal(cents(fr({ docType: "bank_statement", pages: 4, bankStatementsInQuote: 5 })), 3000);
   assert.equal(cents(fr({ docType: "bank_statement", pages: 1, bankStatementsInQuote: 6 })), 1500);

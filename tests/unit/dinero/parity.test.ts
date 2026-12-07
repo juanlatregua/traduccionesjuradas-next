@@ -217,10 +217,10 @@ test("paridad rate ↔ priceDocWithRate, canAutoQuote y fitsDocSize (coste 0 y c
 
 test("paridad: normalización del tipo, palabras con decimales y complejidad desconocida (B1)", () => {
   // Type with capitals/spaces. Old: the penal check is an exact `=== "criminal_record"`, but page pricing lowercases:
-  // «Criminal_Record» of 5 pages → old 5 × 30 = 150 €; new normalises → penal FR 61,98 €.
+  // «Criminal_Record» of 5 pages → old 5 × 30 = 150 €; new normalises → penal FR 40 €.
   assert.equal(computeBase({ specificType: "Criminal_Record", foreignLang: "fr", words: 300, pages: 5, inbound: true }).basePrice, 150);
   const pen = priceFrToEs({ docType: "Criminal_Record", pages: 5, words: 300, apostille: false });
-  assert.ok(pen.kind === "priced" && pen.cents === 6198 && pen.rule === "criminalRecord");
+  assert.ok(pen.kind === "priced" && pen.cents === 4000 && pen.rule === "criminalRecord");
   // « birth_certificate » (spaces): old page pricing trims → 30 € (same as new)
   assert.equal(computeBase({ specificType: " birth_certificate ", foreignLang: "fr", words: 300, pages: 1, inbound: true }).basePrice, 30);
   assert.ok((() => { const p = priceFrToEs({ docType: " birth_certificate ", pages: 1, words: 300, apostille: false }); return p.kind === "priced" && p.cents === 3000; })());

@@ -149,9 +149,9 @@ test("dePagePactado: nunca hay pactado de alemán para presupuestos nuevos", () 
   assert.equal(dePagePactado([]), null);
 });
 
-test("FR: el Bulletin n°3 de 3+ páginas conserva el paquete de 61,98 € (pendiente de Juan)", () => {
-  assert.equal(price(analysis({ type: "criminal_record", pages: 5 })), 61.98);
-  assert.equal(price(analysis({ type: "criminal_record", pages: 3, country: "MA" })), 61.98);
+test("FR: el Bulletin n°3 de 3+ páginas va a 40 € (Juan, 7-dic-2026)", () => {
+  assert.equal(price(analysis({ type: "criminal_record", pages: 5 })), 40);
+  assert.equal(price(analysis({ type: "criminal_record", pages: 3, country: "MA" })), 40);
   assert.equal(price(analysis({ type: "criminal_record", pages: 1 })), 30);
   assert.equal(price(analysis({ type: "criminal_record", pages: 2 })), 40);
 });
@@ -328,10 +328,10 @@ test("encargo a Morton: payload dirigido con paraTi = coste por página y precio
 test("RC FR→ES: 30 / 35 / 40 € por documento según páginas, sin coste de traductor", () => {
   const rc = (pages: number) =>
     computePagePricing({ specificType: "company_registration", foreignLang: "fr", inbound: true, pages });
-  assert.deepEqual([1, 2, 3, 4].map((n) => rc(n)?.priceEur), [30, 35, 40, 45]);
+  assert.deepEqual([1, 2, 3, 4].map((n) => rc(n)?.priceEur), [35, 40, 45, 50]);
   assert.equal(rc(2)?.costEur, 0);
   assert.equal(computePagePricing({ specificType: "company_registration", foreignLang: "de", inbound: true, pages: 2 }), null);
-  assert.equal(calculatePrice(analysis({ type: "company_registration", pages: 3, words: 2000 })).basePrice, 40);
+  assert.equal(calculatePrice(analysis({ type: "company_registration", pages: 3, words: 2000 })).basePrice, 45);
 });
 
 test("extractos FR→ES: 30 €/documento suelto; en lote 15 € (1 pág.) y 20 € (2 pág.)", () => {
@@ -414,6 +414,6 @@ test("no-FR conserva urgente ×1,25", () => {
 
 test("RC FR→ES: cada página suma según su tramo y el precio nunca baja", () => {
   const rc = (pages: number) => computePagePricing({ specificType: "company_registration", foreignLang: "fr", inbound: true, pages })?.priceEur;
-  assert.deepEqual([1, 5, 6, 12, 13, 19, 20, 30].map(rc), [30, 50, 70, 190, 202, 274, 284, 384]);
+  assert.deepEqual([1, 5, 6, 12, 13, 19, 20, 30].map(rc), [35, 55, 75, 195, 207, 279, 289, 389]);
   for (let p = 2; p <= 40; p++) assert.ok(rc(p)! > rc(p - 1)!);
 });

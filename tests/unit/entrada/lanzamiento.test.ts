@@ -288,7 +288,7 @@ test("?p=regularizacion-2026 reaches the quote: 25 € per FR document up to 2 p
   assert.equal(regu!.lines[0].unitPrice, "25.00");
   assert.match(regu!.lines[0].description, /\(regularización 2026\)$/);
   const penal = await frPayload("regularizacion-2026", [working("D1", [[1, 1], [1, 2], [1, 3]], { type: "criminal_record" })]);
-  assert.equal(penal!.lines[0].unitPrice, "61.98");
+  assert.equal(penal!.lines[0].unitPrice, "40.00");
   assert.doesNotMatch(penal!.lines[0].description, /regularización/);
   assert.equal(buildLines([working("D1", [[1, 1]])], frFiles as never, "es").lines[0].priceSource, "fr_tariff", "without the flag nothing changes");
   const apostilla = await frPayload("regularizacion-2026", [working("D1", [[1, 1]], { type: "apostille" })]);

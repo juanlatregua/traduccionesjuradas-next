@@ -8,7 +8,7 @@ export const FR_DOC_LONG_CENTS = 5500;
 export const FR_DOC_MAX_PAGES = 2;
 export const FR_DOC_LONG_WORDS = 900;
 export const FR_APOSTILLE_EXTRA_CENTS = 500;
-export const FR_CRIMINAL_RECORD_CENTS = 6198; // Bulletin n°3 with EU annex (≥3 pages): 75,00 € with VAT
+export const FR_CRIMINAL_RECORD_CENTS = 4000; // Bulletin n°3 with EU annex (≥3 pages): 40 € + VAT (Juan, 7-dic-2026)
 export const FR_CRIMINAL_RECORD_MIN_PAGES = 3;
 export const FR_REGULARIZATION_DOC_CENTS = 2500;
 export const FR_CONTRACT_1_PAGE_CENTS = 3000;
@@ -21,7 +21,7 @@ export const FR_WORD_MIN_MULTIPAGE_CENTS = 5500;
 export const COMPLEXITY_TENTHS = { standard: 10, complex: 12, highly_complex: 15 } as const;
 export type Complexity = keyof typeof COMPLEXITY_TENTHS;
 
-export const FR_RC_BASE_CENTS = 3000;
+export const FR_RC_BASE_CENTS = 3500; // Kbis / extracto RC de 1 página: 35 € (Juan, 7-dic-2026)
 /** Company register extract: each page after the 1st adds by its tier. */
 const FR_RC_PAGE_TIERS: readonly { upToPage: number; cents: Cents }[] = [
   { upToPage: 5, cents: 500 },

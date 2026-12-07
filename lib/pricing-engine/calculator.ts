@@ -183,7 +183,7 @@ export function computeBase(input: PriceMetricsInput): {
   const apostilleSurcharge = input.hasApostille ? getApostilleSurcharge(foreignLang) : 0;
 
   // Penales franceses con formulario multilingüe UE (Bulletin n°3 de ~5 páginas):
-  // el anexo distorsiona el conteo. Paquete fijo de 61,98 € (75 € con IVA) hasta que
+  // el anexo distorsiona el conteo. Paquete fijo de 40 € + IVA (Juan, 7-dic-2026) hasta que
   // Juan decida otra cosa; la versión de 1-2 carillas sigue la tarifa por página.
   if (specificType === "criminal_record" && foreignLang === "fr" && pages >= 3) {
     return {

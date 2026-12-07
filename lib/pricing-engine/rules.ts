@@ -102,9 +102,9 @@ export const VOLUME_DISCOUNTS = [
 ];
 
 // Penales franceses (Bulletin n°3): el formulario multilingüe UE infla el conteo
-// de palabras y dispara el precio. Fijamos 61,98€ base ⇒ 75,00€ con IVA al 21%.
+// de palabras y dispara el precio. Fijamos 40 € base (Juan, 7-dic-2026).
 // Pendiente del visto bueno de Juan para pasarlo a tarifa por página (5 págs = 150 €).
-export const FRENCH_CRIMINAL_RECORD_PRICE = 61.98;
+export const FRENCH_CRIMINAL_RECORD_PRICE = 40; // Juan, 7-dic-2026 (antes 61,98)
 
 export const APOSTILLE_SURCHARGE = 25;
 
