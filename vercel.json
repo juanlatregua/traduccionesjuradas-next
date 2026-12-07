@@ -15,7 +15,10 @@
     },
     "app/api/motor/asistente/lecturas/route.ts": {
       "memory": 2048,
-      "maxDuration": 300
+      "maxDuration": 300,
+      "regions": [
+        "fra1"
+      ]
     },
     "app/api/entrada/[token]/confirmar/route.ts": {
       "maxDuration": 60
@@ -23,6 +26,11 @@
     "app/api/entrada/[token]/archivos/route.ts": {
       "memory": 2048,
       "maxDuration": 60
+    },
+    "app/api/motor/asistente/lecturas/[id]/route.ts": {
+      "regions": [
+        "fra1"
+      ]
     }
   },
   "redirects": [],
