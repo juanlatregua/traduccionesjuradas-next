@@ -28,7 +28,7 @@ export function isExcludedLeadEmail(email: string | null | undefined, staffEmail
 }
 
 export type SlaDoc = GraphLead & { link?: string; fileName: string | null; sourceLanguage: string | null; targetLanguage: string | null; estimatedWords: number | null; quoteAmount: number | string | null; createdAt: Date; urgency?: string | null; neededBy?: Date | null; analyzed?: boolean; noJurado?: boolean; hasFiles?: boolean };
-export type SlaInbound = { fromEmail: string; fromName: string | null; fromPhone: string | null; subject: string; receivedAt: Date; status: string; quoteId: string | null; repliedAt: Date | null; channel: string };
+export type SlaInbound = { fromEmail: string; fromName: string | null; fromPhone: string | null; subject: string; receivedAt: Date; status: string; quoteId: string | null; repliedAt: Date | null; channel: string; casoId?: string | null };
 export type SlaSolicitud = GraphSolicitud & { status: string; priceCents: number | null; par: string; createdAt: Date };
 export type SlaQuote = GraphQuote & { sentAt: Date | null; createdAt: Date };
 
@@ -67,6 +67,8 @@ export type SlaLead = {
   links: string[];
   deadline: Deadline | null;
   urgent: boolean;
+  /** Coincidencia dudosa con un caso que ya tiene presupuesto (lib/caso/casar): no se casa sola, se pregunta. */
+  quizas?: { texto: string; enlaces: { etiqueta: string; href: string }[] };
 };
 
 type Arrival = GraphLead & { at: Date; kind: "puerta" | "email" | "whatsapp" | "lavori"; name: string | null; email: string | null; phone: string | null; pair: string | null; fileKey: string | null; motor: number | null; link: string; urgency?: string | null; neededBy?: Date | null; np?: NoPresupuestable | null };
@@ -95,7 +97,7 @@ export function selectLeadSla(input: SlaInput): SlaLead[] {
   for (const d of docs) {
     if (excluded(d.clientEmail)) continue;
     arrivals.push({
-      clientEmail: d.clientEmail, clientName: d.clientName, clientPhone: d.clientPhone, sessionToken: d.sessionToken, fileHash: d.fileHash,
+      clientEmail: d.clientEmail, clientName: d.clientName, clientPhone: d.clientPhone, sessionToken: d.sessionToken, fileHash: d.fileHash, casoId: d.casoId,
       at: d.createdAt, kind: "puerta", name: d.clientName, email: d.clientEmail ? normEmail(d.clientEmail) : null, phone: d.clientPhone,
       pair: pairOf(d.sourceLanguage, d.targetLanguage), fileKey: `${d.fileName}|${d.sourceLanguage}|${d.targetLanguage}|${d.estimatedWords}`,
       motor: d.quoteAmount == null ? null : Number(d.quoteAmount),
@@ -107,7 +109,7 @@ export function selectLeadSla(input: SlaInput): SlaLead[] {
   const sentQuoteIds = new Set(quotes.filter((q) => q.sentAt).map((q) => q.id));
   for (const m of inbound) {
     if (excluded(m.fromEmail)) continue;
-    const lead: GraphLead = { clientEmail: m.fromEmail, clientName: m.fromName, clientPhone: m.fromPhone, sessionToken: null, fileHash: null };
+    const lead: GraphLead = { clientEmail: m.fromEmail, clientName: m.fromName, clientPhone: m.fromPhone, sessionToken: null, fileHash: null, casoId: m.casoId };
     if (m.repliedAt || m.status === "REPLIED" || m.status === "ARCHIVED") { attendedKeys.push(lead); continue; }
     // El email del buzón no trae clasificación fiable (briefJson solo se genera a mano): solo WhatsApp.
     // Un WhatsApp con borrador del agente (DRAFTED) sin respuesta sigue pendiente: el borrador no contesta al cliente.

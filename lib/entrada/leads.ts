@@ -38,6 +38,7 @@ export type EntradaLead = {
   urgency: string | null;
   neededBy: Date | null;
   link: string;
+  casoId: string | null;
   noJurado: boolean;
   hasFiles: boolean;
 };
@@ -62,6 +63,7 @@ export function entradaLeads(entradas: EntradaParaLead[], opts: { all?: boolean 
       createdAt: e.createdAt,
       urgency: e.urgency,
       neededBy: e.neededBy,
+      casoId: e.casoId,
       noJurado: e.estado === "sin_jurado",
       hasFiles: e.files.length > 0,
       link: e.casoId ? abs(hrefCaso(e.casoId), SITE) : abs(hrefConstructor({ session: sessionKeyOf(e.id) }), SITE),

@@ -105,16 +105,16 @@ export async function buildVigia(days = 7): Promise<Vigia> {
   });
   const paidOrdersWindow = await prisma.order.findMany({
     where: { paymentStatus: "PAID", paidAt: { gte: SINCE } },
-    select: { reference: true, status: true, clientEmail: true, clientName: true, clientPhone: true, langPair: true, paidAt: true },
+    select: { reference: true, status: true, clientEmail: true, clientName: true, clientPhone: true, langPair: true, paidAt: true, casoId: true },
   });
   const [docLeads, windowQuotes, openQuotes, marcasDb, entradaLeadDocs] = await Promise.all([
     prisma.documentAnalysis.findMany({
       // El Lector de requerimientos pide email (24-sep) pero no es un lead de traducción.
       where: { createdAt: { gte: SINCE }, clientEmail: { not: null }, orderId: null, NOT: [{ sessionToken: { startsWith: "exp:" } }, { sessionToken: { startsWith: "staff:" } }, { sessionToken: { startsWith: ENTRADA_SESSION_PREFIX } }], AND: [{ OR: [{ source: null }, { source: { notIn: ["lector", "prueba"] } }] }] },
       orderBy: { createdAt: "asc" },
-      select: { clientEmail: true, clientName: true, clientPhone: true, fileName: true, documentType: true, sourceLanguage: true, targetLanguage: true, estimatedWords: true, quoteAmount: true, sessionToken: true, createdAt: true, marketingConsent: true, fileHash: true },
+      select: { clientEmail: true, clientName: true, clientPhone: true, fileName: true, documentType: true, sourceLanguage: true, targetLanguage: true, estimatedWords: true, quoteAmount: true, sessionToken: true, createdAt: true, marketingConsent: true, fileHash: true, casoId: true },
     }),
-    prisma.quote.findMany({ where: { createdAt: { gte: SINCE }, deletedAt: null }, select: { id: true, customerEmail: true, customerPhone: true, quoteNumber: true, status: true, lostReasonNote: true, sourceLang: true, targetLang: true, expedienteRef: true, holderNames: true, createdAt: true } }),
+    prisma.quote.findMany({ where: { createdAt: { gte: SINCE }, deletedAt: null }, select: { id: true, customerEmail: true, customerPhone: true, quoteNumber: true, status: true, lostReasonNote: true, sourceLang: true, targetLang: true, expedienteRef: true, holderNames: true, createdAt: true, casoId: true } }),
     prisma.quote.findMany({
       // Sin pedido: los de carril de crédito ya tienen pedido y se persiguen por su factura.
       where: { deletedAt: null, status: { in: ["SENT", "OPENED", "ACCEPTED"] }, orders: { none: {} }, OR: [{ lostReasonNote: null }, { lostReasonNote: { not: NO_RESPONSE_NOTE } }] }, // cierre suave (auto:sin_respuesta): fuera de pendientes
@@ -126,9 +126,9 @@ export async function buildVigia(days = 7): Promise<Vigia> {
     loadEntradaLeads(SINCE),
   ]);
   const leadDocs: ((typeof docLeads)[number] & { link?: string })[] = [...docLeads, ...entradaLeadDocs];
-  type QLite = { holder: string | null; name: string; id: string; email: string; phone: string | null; numero: string; status: string; par: string; expRef: string | null; createdAt: Date; cerradoSinRespuesta?: boolean };
+  type QLite = { holder: string | null; name: string; id: string; email: string; phone: string | null; numero: string; status: string; par: string; expRef: string | null; createdAt: Date; cerradoSinRespuesta?: boolean; casoId: string | null };
   const quoteMap = new Map<string, QLite>();
-  for (const q of [...windowQuotes, ...openQuotes]) quoteMap.set(q.id, { holder: (q as any).holderNames ?? null, name: (q as any).customerName ?? "", id: q.id, email: q.customerEmail, phone: (q as any).customerPhone ?? null, numero: q.quoteNumber, status: q.status, par: pairOf(q.sourceLang, q.targetLang), expRef: q.expedienteRef, createdAt: q.createdAt, cerradoSinRespuesta: (q as any).lostReasonNote === NO_RESPONSE_NOTE });
+  for (const q of [...windowQuotes, ...openQuotes]) quoteMap.set(q.id, { holder: (q as any).holderNames ?? null, name: (q as any).customerName ?? "", id: q.id, email: q.customerEmail, phone: (q as any).customerPhone ?? null, numero: q.quoteNumber, status: q.status, par: pairOf(q.sourceLang, q.targetLang), expRef: q.expedienteRef, createdAt: q.createdAt, casoId: q.casoId, cerradoSinRespuesta: (q as any).lostReasonNote === NO_RESPONSE_NOTE });
   const allQuotes = [...quoteMap.values()];
   const hashesOfQuote = await loadQuoteHashes(allQuotes.map((q) => q.id));
 

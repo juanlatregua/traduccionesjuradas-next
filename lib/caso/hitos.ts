@@ -101,6 +101,8 @@ export function hitosDelCaso(c: {
                   ? { titulo: "El cliente ha vuelto a pedir (aviso corto)" }
                   : e.tipo === "backfill"
                     ? { titulo: "Caso reconstruido desde el histórico", detalle: (p.refs || []).join(", ") }
+                    : e.tipo === "unido"
+                      ? { titulo: `Unido con ${(p as any).absorbido?.ref || "otro caso"} (mismo cliente por otro canal)`, detalle: p.regla }
                     : e.tipo === "fallo_resolver"
                       ? { titulo: "Fallo del resolver" }
                       : { titulo: e.tipo };

@@ -311,6 +311,8 @@ export async function adjuntarPedidoACaso(orderId: string, actor: string): Promi
       await prisma.order.updateMany({ where: { id: orderId, casoId: null }, data: { casoId } });
     }
     await recalcularCaso(casoId, actor, `pedido ${order.reference}`);
+    // Pedido nuevo: el WhatsApp del mismo cliente que quedó en otro caso se casa ya (fail-open).
+    await import("@/lib/caso/casar-db").then((m) => m.casarEnSombra(`pedido ${order.reference}`));
   } catch (err) {
     console.error("[caso] adjuntar pedido falló:", orderId, err);
   }

@@ -8,7 +8,7 @@ import { putDoc } from "@/lib/blob-store";
 import { expandZipDocument, isZipDocument } from "@/lib/expediente-unzip";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { casoIdEnSombra, quoteVivoComoAncla } from "@/lib/caso/sombra";
+import { casoEnSombra, casoIdEnSombra, quoteVivoComoAncla } from "@/lib/caso/sombra";
 import { getMailboxAddress } from "@/lib/azure-mail";
 import {
   listInboxMessages,
@@ -388,13 +388,18 @@ export async function buildExpedienteFromInbound(inbound: {
   // Caso en sombra justo antes de registrar los documentos (crea si hace falta; fail-open).
   // Sin ancla del email: el caso al que se unió el mensaje puede ser uno viejo y cerrado,
   // y un expediente es un encargo; une por identidad solo a un caso ABIERTO.
-  const casoDelExpediente = async () => {
-    const casoId = await casoIdEnSombra({
+  // El mismo archivo que ya entró por otro canal (huella) va a ESE caso (Catalin, 7-dic); con
+  // documentos distintos no cambia nada: sigue uniendo solo por identidad.
+  const casoDelExpediente = async (hashes: (string | null)[] = []) => {
+    const base = {
       entrada: inbound.channel === "WHATSAPP" ? "whatsapp" : "email",
       contacto: { email: inbound.fromEmail, phone: inbound.fromPhone, nombre: inbound.fromName },
-      anclas: { sessionToken, expedienteRef: ref },
       actor: "system:inbox",
-    });
+    };
+    const huellas = hashes.filter((h): h is string => !!h);
+    const mismo = huellas.length ? await casoEnSombra({ ...base, docs: { hashes: huellas }, dryRun: true }) : null;
+    const casoDelDocumento = mismo?.decision.regla === "mismo_documento" ? mismo.casoId : null;
+    const casoId = await casoIdEnSombra({ ...base, anclas: { sessionToken, expedienteRef: ref, casoId: casoDelDocumento } });
     if (casoId) {
       await prisma.inboundEmail
         .updateMany({ where: { id: inbound.id, casoId: null }, data: { casoId } })
@@ -427,7 +432,7 @@ export async function buildExpedienteFromInbound(inbound: {
         fileHash: cleanSha256(m.sha256),
       }));
     if (rowsWa.length === 0) return { ref: null, docs: 0, skipped: skippedWa, reused: false };
-    const casoIdWa = await casoDelExpediente();
+    const casoIdWa = await casoDelExpediente(rowsWa.map((d) => d.fileHash));
     await prisma.documentAnalysis.createMany({
       data: rowsWa.map((d) => ({
         ...d,
@@ -476,7 +481,7 @@ export async function buildExpedienteFromInbound(inbound: {
     rows.push({ fileName: a.name.slice(0, 255), fileUrl: blob.url, fileSize: buf.length, mimeType: a.contentType, fileHash: createHash("sha256").update(buf).digest("hex") });
   }
 
-  const casoId = await casoDelExpediente();
+  const casoId = await casoDelExpediente(rows.map((d) => d.fileHash));
   await prisma.documentAnalysis.createMany({
     data: rows.map((d) => ({
       ...d,

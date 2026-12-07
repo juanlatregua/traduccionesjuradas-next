@@ -15,6 +15,7 @@ import { ENTRADA_SESSION_PREFIX } from "@/lib/entrada/leads";
 import { paidSince } from "@/lib/paid-orders";
 import { clientDraft, mailtoDraft } from "@/lib/no-presupuestable";
 import { loadEsperas } from "@/lib/autoenvio-150-holds";
+import { casarEnSombra, sugerirCasados } from "@/lib/caso/casar-db";
 import { SLA_WINDOW_HOURS, avisoNoPresupuestablesOn, dedupeId, selectLeadSla, smsAllowed, type SlaLead } from "@/lib/lead-sla-core";
 
 const STEP = "lead_sla";
@@ -31,20 +32,20 @@ export async function loadLeadSla(now: Date, v2 = avisoNoPresupuestablesOn()): P
   const [docRows, inbound, solicitudes, quotes, paidOrders, entradaDocs] = await Promise.all([
     prisma.documentAnalysis.findMany({
       where: { createdAt: { gte: since }, clientEmail: { not: null }, orderId: null, NOT: [{ sessionToken: { startsWith: "staff:" } }, { sessionToken: { startsWith: ENTRADA_SESSION_PREFIX } }], AND: [{ OR: [{ source: null }, { source: { notIn: ["lector", "prueba"] } }] }] },
-      select: { clientEmail: true, clientName: true, clientPhone: true, sessionToken: true, fileHash: true, fileName: true, sourceLanguage: true, targetLanguage: true, estimatedWords: true, quoteAmount: true, createdAt: true, urgency: true, neededBy: true, status: true },
+      select: { clientEmail: true, clientName: true, clientPhone: true, sessionToken: true, fileHash: true, fileName: true, sourceLanguage: true, targetLanguage: true, estimatedWords: true, quoteAmount: true, createdAt: true, urgency: true, neededBy: true, status: true, casoId: true },
     }),
     prisma.inboundEmail.findMany({
       // Contestados de hasta 7 días: los documentos de un email se guardan minutos después de él,
       // y al cumplir 24 h el email salía de la ventana antes que ellos (aviso falso a Julen, 4-dic).
       where: { OR: [{ receivedAt: { gte: since } }, { receivedAt: { gte: new Date(since.getTime() - 7 * 864e5) }, OR: [{ repliedAt: { not: null } }, { status: { in: ["REPLIED", "ARCHIVED"] } }] }] },
-      select: { fromEmail: true, fromName: true, fromPhone: true, subject: true, receivedAt: true, status: true, quoteId: true, repliedAt: true, channel: true },
+      select: { fromEmail: true, fromName: true, fromPhone: true, subject: true, receivedAt: true, status: true, quoteId: true, repliedAt: true, channel: true, casoId: true },
     }),
     prisma.lavoriPriceRequest.findMany({ where: { createdAt: { gte: quotesSince } }, select: { ref: true, customerHint: true, expedienteRef: true, quoteId: true, status: true, priceCents: true, par: true, createdAt: true } }),
     prisma.quote.findMany({
       where: { deletedAt: null, OR: [{ createdAt: { gte: quotesSince } }, { sentAt: { gte: quotesSince } }] },
-      select: { id: true, customerEmail: true, customerPhone: true, expedienteRef: true, holderNames: true, sentAt: true, createdAt: true },
+      select: { id: true, customerEmail: true, customerPhone: true, expedienteRef: true, holderNames: true, sentAt: true, createdAt: true, casoId: true },
     }),
-    prisma.order.findMany({ where: { paymentStatus: "PAID", paidAt: { gte: paidSince(now) } }, select: { clientEmail: true, clientName: true, clientPhone: true, paidAt: true, quoteId: true, documentAnalyses: { select: { fileHash: true } } } }),
+    prisma.order.findMany({ where: { paymentStatus: "PAID", paidAt: { gte: paidSince(now) } }, select: { clientEmail: true, clientName: true, clientPhone: true, paidAt: true, quoteId: true, casoId: true, documentAnalyses: { select: { fileHash: true } } } }),
     loadEntradaLeads(since, { all: v2 }),
   ]);
   const docs = [
@@ -54,18 +55,21 @@ export async function loadLeadSla(now: Date, v2 = avisoNoPresupuestablesOn()): P
   const hashesOfQuote = await loadQuoteHashes([...new Set([...quotes.map((q) => q.id), ...paidOrders.map((o) => o.quoteId).filter((x): x is string => !!x)])]);
   const staffEmails = [...getStaffEmails(), process.env.PRESUPUESTO_TO, process.env.ADMIN_EMAIL, process.env.EMAIL_FROM, "info@traduccionesjuradas.net"].filter((e): e is string => !!e);
   const esperas = await loadEsperas(quotes.filter((q) => !q.sentAt).map((q) => q.id));
-  return selectLeadSla({
+  const leads = selectLeadSla({
     waitingQuoteIds: new Set(esperas.keys()),
     now,
     docs: docs.map((d) => ({ ...d, quoteAmount: d.quoteAmount == null ? null : Number(d.quoteAmount) })),
     inbound: inbound.map((m) => ({ ...m, channel: String(m.channel), status: String(m.status) })),
     solicitudes,
-    quotes: quotes.map((q) => ({ id: q.id, email: q.customerEmail, phone: q.customerPhone, expRef: q.expedienteRef, holder: q.holderNames, sentAt: q.sentAt, createdAt: q.createdAt })),
+    quotes: quotes.map((q) => ({ id: q.id, email: q.customerEmail, phone: q.customerPhone, expRef: q.expedienteRef, holder: q.holderNames, sentAt: q.sentAt, createdAt: q.createdAt, casoId: q.casoId })),
     paidOrders: paidOrders.map(({ documentAnalyses, quoteId, ...o }) => ({ ...o, paidAt: o.paidAt!, fileHashes: [...documentAnalyses.map((d) => d.fileHash), ...(quoteId ? hashesOfQuote.get(quoteId) || [] : [])] })),
     hashesOfQuote,
     staffEmails,
     v2,
   });
+  // Lo que se parece a un caso con presupuesto pero no casa solo: el aviso y la Mesa lo preguntan.
+  await sugerirCasados(leads, now);
+  return leads;
 }
 
 function renderEmail(leads: SlaLead[], v2 = false): { subject: string; html: string } {
@@ -84,7 +88,8 @@ function renderEmail(leads: SlaLead[], v2 = false): { subject: string; html: str
       const extra =
         (l.stage === 3 ? `<b style="color:#b91c1c">PIERDES EL CLIENTE: 3 h sin presupuesto</b><br>` : "") +
         (np ? `<b style="color:#b45309">NO PRESUPUESTABLE: ${esc(np.falta)}</b>${draft ? ` · <a href="${esc(draft)}">Borrador al cliente (no enviado)</a>` : ""}<br>` : "") +
-        (v2 && l.hasDraft ? `<b>Hay borrador: revisa y envía.</b><br>` : "");
+        (v2 && l.hasDraft ? `<b>Hay borrador: revisa y envía.</b><br>` : "") +
+        (l.quizas ? `<b style="color:#b45309">${esc(l.quizas.texto)}</b> ${l.quizas.enlaces.map((x) => `<a href="${esc(x.href)}">${esc(x.etiqueta)}</a>`).join(" · ")}<br>` : "");
       return `<li style="margin-bottom:12px"><b>${esc(l.name || l.email || l.phone || "Lead")}</b> — espera <b>${waiting(l.minutes)}</b>${l.stage === 2 ? " (2.º aviso)" : l.stage === 3 ? " (3.er aviso)" : ""}<br>${extra}${who}<br>${plazo ? `<b${l.urgent ? ' style="color:#b91c1c"' : ""}>${esc(plazo)}</b><br>` : ""}Par: ${esc(l.pairs.join(", ") || "sin par")}${l.motor != null ? ` · motor ${eur(l.motor)}` : ""} · vía ${esc(l.via.join("/"))}<br>${l.links.map((u) => `<a href="${esc(u)}">${u.includes("/admin/inbox") ? "Bandeja" : "Hacer presupuesto"}</a>`).join(" · ")}</li>`;
     })
     .join("");
@@ -108,6 +113,8 @@ export async function runLeadSla(now = new Date()) {
     return { mode: "error" as const, outcomes: [] };
   });
   const v2 = avisoNoPresupuestablesOn();
+  // Casado antes de avisar: el WhatsApp y la puerta del mismo cliente quedan en un caso y el aviso ya lo ve.
+  await casarEnSombra("lead-sla");
   const leads = await loadLeadSla(now, v2);
   const windowStart = new Date(now.getTime() - SLA_WINDOW_HOURS * 36e5);
   const basesOf = (l: SlaLead) => [l.keyBase, ...l.altBases];

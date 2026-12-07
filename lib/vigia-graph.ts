@@ -3,10 +3,10 @@
 // teléfono, sesión, referencia y huella de documento.
 import { PersonIndex, intermediaryEmails, normEmail, personKeys, textKeys } from "./vigia-persona.ts";
 
-export type GraphQuote = { id: string; email: string; phone: string | null; expRef: string | null; name?: string | null; holder?: string | null };
+export type GraphQuote = { id: string; email: string; phone: string | null; expRef: string | null; name?: string | null; holder?: string | null; casoId?: string | null };
 export type GraphSolicitud = { ref: string; customerHint: string | null; expedienteRef: string | null; quoteId: string | null };
-export type GraphLead = { clientEmail: string | null; clientName: string | null; clientPhone: string | null; sessionToken: string | null; fileHash: string | null };
-export type GraphOrder = { clientEmail: string | null; clientPhone: string | null; clientName: string | null };
+export type GraphLead = { clientEmail: string | null; clientName: string | null; clientPhone: string | null; sessionToken: string | null; fileHash: string | null; casoId?: string | null };
+export type GraphOrder = { clientEmail: string | null; clientPhone: string | null; clientName: string | null; casoId?: string | null };
 
 export function buildPersonGraph<Q extends GraphQuote, S extends GraphSolicitud, L extends GraphLead, O extends GraphOrder>(input: {
   quotes: Q[];
@@ -17,10 +17,10 @@ export function buildPersonGraph<Q extends GraphQuote, S extends GraphSolicitud,
 }) {
   const { quotes, solicitudes, leadDocs, paidOrders, hashesOfQuote } = input;
   const multi = intermediaryEmails(quotes);
-  const quoteKeys = (q: Q) => multi.has(normEmail(q.email)) ? personKeys({ refs: [q.expRef], hashes: hashesOfQuote.get(q.id), quoteIds: [q.id] }) : personKeys({ emails: [q.email], phones: [q.phone], refs: [q.expRef], hashes: hashesOfQuote.get(q.id), quoteIds: [q.id] });
+  const quoteKeys = (q: Q) => multi.has(normEmail(q.email)) ? personKeys({ refs: [q.expRef], hashes: hashesOfQuote.get(q.id), quoteIds: [q.id], casos: [q.casoId] }) : personKeys({ emails: [q.email], phones: [q.phone], refs: [q.expRef], hashes: hashesOfQuote.get(q.id), quoteIds: [q.id], casos: [q.casoId] });
   const solKeys = (s: S) => [...textKeys(s.customerHint), ...personKeys({ refs: [s.expedienteRef], quoteIds: [s.quoteId] }), `r:${s.ref}`];
-  const leadKeys = (d: L) => personKeys({ emails: [d.clientEmail], phones: [d.clientPhone], sessions: [d.sessionToken], hashes: [d.fileHash] });
-  const orderKeys = (o: { clientEmail: string | null; clientPhone: string | null }) => personKeys({ emails: [o.clientEmail], phones: [o.clientPhone] });
+  const leadKeys = (d: L) => personKeys({ emails: [d.clientEmail], phones: [d.clientPhone], sessions: [d.sessionToken], hashes: [d.fileHash], casos: [d.casoId] });
+  const orderKeys = (o: { clientEmail: string | null; clientPhone: string | null; casoId?: string | null }) => personKeys({ emails: [o.clientEmail], phones: [o.clientPhone], casos: [o.casoId] });
   // Huella del documento: une lead↔solicitud↔presupuesto de quien no ha comprado; nunca arrastra
   // a otra persona a quien ya pagó (otro email y otro teléfono con el mismo PDF).
   const graphItems: { keys: string[]; name?: string | null }[] = [

@@ -29,7 +29,7 @@ export const phoneDigits9 = (p: string | null | undefined) => {
 };
 export const WA_LOCAL = /^(\d{8,15})@whatsapp\.local$/;
 
-export function personKeys(i: { emails?: (string | null | undefined)[]; phones?: (string | null | undefined)[]; sessions?: (string | null | undefined)[]; refs?: (string | null | undefined)[]; hashes?: (string | null | undefined)[]; quoteIds?: (string | null | undefined)[] }): string[] {
+export function personKeys(i: { emails?: (string | null | undefined)[]; phones?: (string | null | undefined)[]; sessions?: (string | null | undefined)[]; refs?: (string | null | undefined)[]; hashes?: (string | null | undefined)[]; quoteIds?: (string | null | undefined)[]; casos?: (string | null | undefined)[] }): string[] {
   const out = new Set<string>();
   for (const raw of i.emails || []) {
     const e = normEmail(raw);
@@ -42,6 +42,8 @@ export function personKeys(i: { emails?: (string | null | undefined)[]; phones?:
   for (const r of i.refs || []) if (r) { out.add(`x:${r}`); if (r.startsWith("puerta:")) out.add(`s:${r.slice(7)}`); }
   for (const h of i.hashes || []) if (h) out.add(`h:${h}`);
   for (const q of i.quoteIds || []) if (q) out.add(`q:${q}`);
+  // El Caso es la identidad guardada: lo que cuelga del mismo caso es la misma persona (lib/caso/casar-db.ts).
+  for (const c of i.casos || []) if (c) out.add(`c:${c}`);
   return [...out];
 }
 

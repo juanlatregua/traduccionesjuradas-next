@@ -274,7 +274,7 @@ export function tarjetasDeLeads(leads: SlaLead[], yaEnMesa: Tarjeta[], ahora: Da
         monton: "yo" as const,
         clave: "lead",
         titulo: "Lead sin presupuesto",
-        detalle: l.links.length > 1 ? `${l.links.length} entradas` : undefined,
+        detalle: l.quizas?.texto || (l.links.length > 1 ? `${l.links.length} entradas` : undefined),
         reloj: relojLead(l.firstAt, ahora),
         plazoCliente: deadlineLine(l.deadline, ahora),
         urgente: l.urgent,
