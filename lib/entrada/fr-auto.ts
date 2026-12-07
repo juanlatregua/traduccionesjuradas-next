@@ -8,6 +8,7 @@ import type { WorkingDocument } from "../lectura-constructor/documents.ts";
 import { puertaFrAction, puertaFrMode, type PuertaFrMode } from "../puerta-fr-math.ts";
 import type { SendDecisionLike } from "../agente-bandeja-math.ts";
 import type { EntradaRow } from "./store.ts";
+import type { CustomerRate } from "../dinero/customer-rate.ts";
 import { ownLote } from "./view.ts";
 
 export type FrAutoData = { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] };
@@ -24,6 +25,8 @@ export type FrAutoIO = {
   /** Confirma el lote y lo enlaza al presupuesto (lote.quoteId). */
   link(e: EntradaRow, data: FrAutoData, draft: FrAutoDraft, payload: QuotePayload): Promise<void>;
   send(e: EntradaRow, draft: FrAutoDraft, payload: QuotePayload): Promise<void>;
+  /** Precios pactados del cliente de la entrada (CustomerRate). Sin ella, tarifa estándar. */
+  customerRates?(e: EntradaRow): Promise<CustomerRate[]>;
   staff(text: string): Promise<void>;
 };
 
@@ -46,6 +49,8 @@ export function frAutoReviewReasons(data: FrAutoData, warnings: number, e?: Pick
   if (reasons.length > 0) out.push(`${reasons.length} motivo(s) de revisión en la lectura`);
   if (data.documents.some((d) => d.included && (d.manualPriceCents !== null || d.editedBy || d.reasons.length > 0))) out.push("documento editado a mano o con motivos de revisión");
   if (warnings > 0) out.push("avisos de margen o de documentos no incluidos");
+  // Mismo criterio que presupuestarCaso (dudasDeParticion): un documento con anexos dentro puede ser una traducción o varias.
+  if (data.documents.some((d) => d.included && d.annexes.length > 0)) out.push("documento con anexos dentro: ¿una traducción o varias?");
   // Fiscal/financiero o bilingüe: el conteo puede infracontar (incidente 1099-MISC); nunca sale solo.
   const fiscal = data.documents.filter((d) => d.included && (d.category === "financial" || FISCAL_TYPES.has(String(d.type)) || d.isBilingualDuplicate));
   if (fiscal.length > 0) out.push(`documento fiscal/financiero o bilingüe (${fiscal.map((d) => d.typeLabelEs || d.type).join(", ")}): riesgo de conteo`);
@@ -62,7 +67,8 @@ export async function runFrAuto(io: FrAutoIO, e: EntradaRow, data: FrAutoData | 
   if (targets.length > 1) return none("varios destinos");
   const included = data.documents.filter((d) => d.included);
   if (included.length === 0 || target !== "es" || included.some((d) => d.sourceLang.trim().toLowerCase() !== "fr")) return none("no es fr>es (sin tarifa en lib/dinero: a mano)");
-  const lines = buildLines(data.documents, data.files, target, { regularization: isRegularizacion(e) });
+  const customerRates = io.customerRates ? await io.customerRates(e).catch(() => []) : [];
+  const lines = buildLines(data.documents, data.files, target, { regularization: isRegularizacion(e), customerRates });
   const payload = quotePayload(lines);
   if (!payload) return none(`líneas sin resolver: ${lines.blockers.map((b) => b.detail).join("; ").slice(0, 160)}`);
   if (!ownLote(e, data.lote) || data.lote.quoteId) return none("lote ajeno o ya con presupuesto");

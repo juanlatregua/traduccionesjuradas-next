@@ -12,6 +12,7 @@ function serializeLine(line: any) {
     pageStart: line.pageStart ?? null,
     pageEnd: line.pageEnd ?? null,
     docKind: line.docKind ?? null,
+    verifyReasons: Array.isArray(line.verifyReasons) ? line.verifyReasons : [],
   };
 }
 

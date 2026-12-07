@@ -16,6 +16,7 @@ import { cierreReviewUrl } from "@/lib/cierre-token";
 import { decideAutoSend, type AutoSendDecision, isRealEmail, deduceLostReason, hasCostGap, linkedExpenseFor, hasHumanOpen, autoLostNote, OWN_TRANSLATOR_EMAIL, type ColabExpense, type CostGapOrder } from "@/lib/cierre-math";
 import type { AutoLostCode } from "@/lib/quote-lost-reasons";
 import { abs, hrefPresupuesto } from "./staff-links.ts";
+import { resumenMarcas } from "./quote-verify.ts";
 
 const SITE = "https://www.traduccionesjuradas.net";
 
@@ -82,7 +83,7 @@ export async function autoSendQuoteForLead(leadId: string, extraAvisos: string[]
     duplicate,
     alreadyCustomer,
     clientSaidNo,
-    avisos: extraAvisos,
+    avisos: [...extraAvisos, ...[resumenMarcas(quote.lines)].filter((a): a is string => a !== null)],
     leadPar: lead.par,
   });
 
@@ -214,6 +215,8 @@ export async function evaluateDraftAutoSend(quoteId: string, opts: { frAllowed?:
     clientSaidNo: guards.clientSaidNo,
     frAllowed: opts.frAllowed,
     ...(opts.leadPar ? { leadPar: opts.leadPar } : {}),
+    // Líneas por verificar (partición dudosa): mismo criterio que el candado de finalizeAndSendQuote, dicho antes de intentarlo.
+    avisos: [resumenMarcas(quote.lines)].filter((a): a is string => a !== null),
   });
   return { quote, decision };
 }

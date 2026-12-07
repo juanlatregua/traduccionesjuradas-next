@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CustomerRate } from "../dinero/customer-rate.ts";
 import { centsFromEuros } from "../dinero/money.ts";
 import { DOCUMENT_TYPES } from "../lectura/schema.ts";
 import { applyEdit, labelOf, type EditOp, type WorkingDocument } from "./documents.ts";
@@ -19,6 +20,8 @@ export type ApiDeps = {
   findQuote(quoteId: string): Promise<{ id: string; casoId: string | null; sourceLang: string; targetLang: string } | null>;
   /** The lote comes from an entrada with ?p=regularizacion-2026: FR lines at the campaign tariff. */
   regularization?(sessionKey: string | null): Promise<boolean>;
+  /** Agreed prices of the customer of the lote's caso (CustomerRate): FR lines at that customer's price. */
+  customerRates?(casoId: string | null): Promise<CustomerRate[]>;
   /** URLs the source has now: a lote that read other files is stale. */
   currentUrls?(source: LoteSource): Promise<string[]>;
   newId(): string;
@@ -90,7 +93,7 @@ export type LoteView = {
   payload: QuotePayload | null;
 };
 
-export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }, opts: { regularization?: boolean; stale?: boolean } = {}): LoteView {
+export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] }, opts: { regularization?: boolean; customerRates?: readonly CustomerRate[]; stale?: boolean } = {}): LoteView {
   const { lote, files, documents } = data;
   const target = lote.targetLang ?? "";
   const result = buildLines(documents, files, target, opts);
@@ -112,7 +115,10 @@ export function viewOf(data: { lote: LoteRow; files: FileRow[]; documents: Worki
   };
 }
 
-const campaign = async (deps: ApiDeps, data: { lote: LoteRow }) => ({ regularization: deps.regularization ? await deps.regularization(data.lote.sessionKey).catch(() => false) : false });
+const campaign = async (deps: ApiDeps, data: { lote: LoteRow }) => ({
+  regularization: deps.regularization ? await deps.regularization(data.lote.sessionKey).catch(() => false) : false,
+  customerRates: deps.customerRates && data.lote.casoId ? await deps.customerRates(data.lote.casoId).catch(() => []) : [],
+});
 
 /** Only caso lotes: the caso keeps receiving files after the reading. */
 async function isStale(deps: ApiDeps, data: { lote: LoteRow; files: FileRow[] }): Promise<boolean> {

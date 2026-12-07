@@ -6,7 +6,7 @@ import { sameOwner } from "../../lib/lectura-constructor/owner.ts";
 import type { Reading } from "../../lib/lectura/index.ts";
 import { assessReading } from "../../lib/lectura/assess.ts";
 import { READING_SYSTEM_PROMPT } from "../../lib/lectura/prompt.ts";
-import { dudasDeParticion, planPorPar, type Lectura } from "../../lib/caso/presupuestar.ts";
+import { dudasDeParticion, planPorPar, porVerificar, type Lectura } from "../../lib/caso/presupuestar.ts";
 import type { FileRow, LoteRow } from "../../lib/lectura-constructor/store.ts";
 import type { WorkingDocument } from "../../lib/lectura-constructor/documents.ts";
 import { doc, reading as modelReading } from "./lectura/fixtures.ts";
@@ -70,7 +70,7 @@ test("prompt: el nombre del archivo puede anunciar documentos que faltan; una ce
   assert.match(READING_SYSTEM_PROMPT, /NO las convierte en anexos/);
 });
 
-// --- presupuestar: con duda de partición no hay precio automático ---
+// --- presupuestar: una duda de partición nunca bloquea la separación; marca las líneas para verificar ---
 
 const file = (position: number, name: string): FileRow => ({ position, name, url: `https://x.public.blob.vercel-storage.com/${position}`, sha256: null, pageCount: 1, state: "ok", reasonEs: null });
 function lectura(documents: WorkingDocument[], names: string[], reasons: unknown = []): Lectura {
@@ -81,12 +81,14 @@ const att = (id: string, fileIndex: number, label: string, holder = "A. B.") =>
   working(id, [[fileIndex, 1]], { type: "other", typeLabelEs: label, holder });
 const detalles = (l: Lectura, texto: string | null) => dudasDeParticion(l, texto).map((d) => d.detail);
 
-test("cliente habla de varios documentos y la lectura ve uno: frena (el caso de las 5 attestations en 1)", () => {
+test("cliente habla de varios documentos y la lectura ve uno: línea marcada, no bloqueada (el caso de las 5 attestations en 1)", () => {
   const l = lectura([att("D1", 1, "Certificado de empresa")], ["attestation.pdf"]);
   assert.equal(detalles(l, "Solicito presupuesto de la traducción de varios documentos que adjunto").length, 1);
   const [plan] = planPorPar(l, new Map(), dudasDeParticion(l, "varios documentos"));
-  assert.equal(plan.payload, null, "sin presupuesto automático");
-  assert.ok(plan.lines.blockers.some((b) => b.label === "Partición"));
+  assert.deepEqual(plan.lines.blockers, [], "la duda no es un bloqueo");
+  assert.equal(plan.payload!.lines.length, 1, "el par sale con su línea");
+  assert.match(plan.payload!.lines[0].verify![0], /varios documentos/);
+  assert.equal(porVerificar(plan), 1);
 });
 
 test("«N uds» o «N documentos» distinto de lo leído frena; igual, no", () => {
@@ -163,7 +165,32 @@ test("el recuento del cliente frena en es/en/fr/pt/de cuando no cuadra, y no cua
   assert.match(detalles(cinco, "Adjunto 2 certificados y 4 diplomas")[0], /habla de 2/);
 });
 
-test("un par con tarifa aprobada y duda de partición no presupuesta solo (ni fuera del francés)", () => {
+test("anexos y casi-iguales marcan SU documento; el recuento del cliente y la pregunta de la lectura, todas las líneas del par", () => {
+  const conAnexos = working("D1", [[1, 1]], { type: "other", typeLabelEs: "Certificación de solicitor", annexes: [{ labelEs: "Certificado GCSE", parts: [{ fileIndex: 1, page: 2 }] }] });
+  const limpio = att("D2", 2, "Certificado de empresa");
+  const l = lectura([conAnexos, limpio], ["x.pdf", "y.pdf"]);
+  const dudas = dudasDeParticion(l, null);
+  assert.deepEqual(dudas.map((d) => d.documentId), ["w-D1"]);
+  const [plan] = planPorPar(l, new Map(), dudas);
+  assert.equal(plan.payload!.lines.length, 2, "se separan los dos documentos, en orden");
+  assert.match(plan.lines.lines[0].verify[0], /anexo/);
+  assert.deepEqual(plan.lines.lines[1].verify, [], "el otro documento no hereda la duda");
+  assert.equal(plan.payload!.lines[1].verify, undefined);
+
+  const b = (id: string, page: number, label: string) => working(id, [[1, page]], { type: "grades", typeLabelEs: label, holder: "X Y" });
+  const gemelos = lectura([b("D1", 1, "Boletín de notas (1.er semestre)"), b("D2", 2, "Boletín de notas (2.º semestre)"), att("D3", 2, "Pasaporte")], ["b.pdf", "p.pdf"]);
+  const [pg] = planPorPar(gemelos, new Map(), dudasDeParticion(gemelos, null));
+  assert.deepEqual(pg.lines.lines.map((x) => x.verify.length), [1, 1, 0], "los dos casi iguales, no el tercero");
+
+  const dos = lectura([att("D1", 1, "Certificado (Empresa A)"), att("D2", 2, "Certificado (Empresa B)")], ["a.pdf", "b.pdf"], [{ code: "partition_question", detail: "¿Faltan los otros dos?" }]);
+  const todas = dudasDeParticion(dos, "son 5 attestations");
+  assert.ok(todas.every((d) => d.documentId === null));
+  const [pd] = planPorPar(dos, new Map(), todas);
+  assert.deepEqual(pd.lines.lines.map((x) => x.verify.length), [2, 2], "pregunta de la lectura + recuento, en las dos líneas");
+  assert.equal(pd.payload!.lines.length, 2);
+});
+
+test("una marca de partición no quita el bloqueo de un par sin tarifa: sigue sin payload (y es eso lo que pide precio a lavori)", () => {
   const l = lectura([working("D1", [[1, 1]], { type: "other", typeLabelEs: "Certificado", holder: "A. B.", sourceLang: "en" })], ["a.pdf"]);
   const [plan] = planPorPar(l, new Map(), dudasDeParticion(l, "I have three certificates"));
   assert.equal(plan.payload, null);

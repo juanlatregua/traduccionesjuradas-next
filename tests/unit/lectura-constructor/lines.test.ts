@@ -31,7 +31,7 @@ test("FR→ES: birth certificate with its apostille is one line named with the a
   assert.equal(p.vatRate, 0.21);
   assert.deepEqual(p.lines[0], {
     description: "Certificado de nacimiento Ana Pérez — apostilla n.º A-77", quantity: 1, unitPrice: "35.00",
-    sourceFileUrl: files[0].url, pageStart: 1, pageEnd: 1, docKind: "birth_certificate",
+    sourceFileUrl: files[0].url, pageStart: 1, pageEnd: 1, docKind: "birth_certificate", priceSource: "fr_tariff",
   });
   assert.equal(linesView(r).totals?.total, "42,35 €");
 });

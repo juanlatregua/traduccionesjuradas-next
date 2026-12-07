@@ -42,7 +42,7 @@ export async function borradorDelPar(o: {
     const q = await createAutoQuote({
       lines: o.payload.lines.map((l) => ({
         description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0),
-        sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, pageEnd: l.pageEnd, docKind: l.docKind,
+        sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, pageEnd: l.pageEnd, docKind: l.docKind, verifyReasons: l.verify ?? [],
       })),
       deliveryTerm: t ? t.deliveryTerm : FR_DELIVERY_TERM,
       sourceLang: o.payload.sourceLang,
@@ -136,6 +136,10 @@ export const presupuestarDeps: PresupuestarDeps = {
     return findApprovedRate(clave);
   },
   enlazar: (lectura, b, payload) => enlazarLote(lectura, ACTOR, payload, b.quoteId),
+  tarifasCliente: async (input) => {
+    const { customerRatesFor } = await import("@/lib/customer-rates");
+    return customerRatesFor({ casoId: input.casoId, email: input.contacto.email });
+  },
   aviso: async (texto) => {
     const { sendStaffAlertSMS } = await import("@/lib/sms");
     await sendStaffAlertSMS(texto.slice(0, 300), "presupuestar_caso").catch((err) => console.error("[presupuestar] SMS staff falló", err));

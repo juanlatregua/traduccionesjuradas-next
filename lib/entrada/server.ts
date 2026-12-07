@@ -131,6 +131,7 @@ const frAutoIO: FrAutoIO = {
       adminCreatedBy: "system:puerta-fr",
     }),
   link: (e, data, draft, payload) => enlazarLote(data, "system:puerta-fr", payload, draft.quoteId),
+  customerRates: async (e) => (await import("@/lib/customer-rates")).customerRatesFor({ casoId: e.casoId, email: e.emailVerifiedAt ? e.email : null }),
   send: async (e, draft, payload) => {
     const { buildQuoteReply, greetingName, FR_DELIVERY_TERM } = await import("@/lib/agente-bandeja-math");
     const { finalizeAndSendQuote } = await import("@/lib/quote-send");

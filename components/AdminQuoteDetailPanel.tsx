@@ -19,6 +19,7 @@ type QuoteLine = {
   sourceFileUrl?: string | null;
   pageStart?: number | null;
   pageEnd?: number | null;
+  verifyReasons?: string[];
 };
 
 type QuoteData = {
@@ -111,6 +112,7 @@ const QUOTE_NEXT: Record<string, string[]> = {
 export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
   const [quote, setQuote] = useState(initialQuote);
   const [loadingSend, setLoadingSend] = useState(false);
+  const [verifyingLine, setVerifyingLine] = useState<string | null>(null);
   const [loadingResend, setLoadingResend] = useState(false);
   const [loadingDeliver, setLoadingDeliver] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(false);
@@ -325,6 +327,22 @@ export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
       setMessage(err?.message || "No se pudo generar el presupuesto.", "error");
     } finally {
       setLoadingSend(false);
+    }
+  }
+
+  async function handleVerifyLine(lineId: string) {
+    setVerifyingLine(lineId);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/quotes/${quote.id}/lines/${lineId}/verify`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo marcar como verificada.");
+      setQuote((q) => ({ ...q, lines: q.lines.map((l) => (l.id === lineId ? { ...l, verifyReasons: [] } : l)) }));
+      setMessage("Línea verificada.");
+    } catch (err: any) {
+      setMessage(err?.message || "No se pudo marcar como verificada.", "error");
+    } finally {
+      setVerifyingLine(null);
     }
   }
 
@@ -1025,6 +1043,11 @@ export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
             </a>
           )}
         </div>
+        {quote.lines.some((l) => l.verifyReasons?.length) && (
+          <p role="status" className="mt-3 rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <strong>{quote.lines.filter((l) => l.verifyReasons?.length).length} línea(s) por verificar.</strong> Este presupuesto no sale solo: comprueba cada duda y pulsa «Verificado», o revísalo todo y pulsa Enviar (enviar tú lo da por verificado).
+          </p>
+        )}
         <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-100 text-slate-600">
@@ -1046,6 +1069,24 @@ export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
                         <span className="text-slate-400"> · </span>
                         <a href={lineDocUrl(line, { download: true })!} className="text-bleu hover:underline">descargar</a>
                       </span>
+                    )}
+                    {!!line.verifyReasons?.length && (
+                      <div className="mt-1 rounded-lg border border-amber-400 bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
+                        <p className="font-semibold">⚠ Por verificar</p>
+                        <ul className="list-disc pl-4">
+                          {line.verifyReasons.map((r, i) => <li key={i}>{r}</li>)}
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() => void handleVerifyLine(line.id)}
+                          disabled={verifyingLine !== null}
+                          aria-busy={verifyingLine === line.id}
+                          aria-label={`Marcar como verificada la línea «${line.description}»`}
+                          className="mt-1.5 rounded-md bg-amber-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900 disabled:opacity-60"
+                        >
+                          {verifyingLine === line.id ? "Verificando…" : "Verificado"}
+                        </button>
+                      </div>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right">{line.quantity}</td>

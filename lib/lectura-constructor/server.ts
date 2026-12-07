@@ -79,6 +79,7 @@ export const apiDeps: ApiDeps = {
   store: lecturaStore,
   start: (input) => startReading(startDeps, input),
   regularization: regularizationOfSession,
+  customerRates: async (casoId) => (await import("@/lib/customer-rates")).customerRatesFor({ casoId }),
   currentUrls: async (source) => (await filesOfSource(source)).map((r) => r.url),
   readyToRead: () =>
     explicitRssCeilingMb() === null

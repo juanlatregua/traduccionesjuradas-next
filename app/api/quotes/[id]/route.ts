@@ -11,6 +11,7 @@ import { checkQuoteLinesMargin, notifyMarginOverride, MARGIN_BLOCK_CODE } from "
 import { abs, hrefPresupuesto } from "@/lib/staff-links";
 import { lockedRecheck, patchPrecheck, QUOTE_VERSION_SELECT } from "@/lib/quote-edit-hydrate";
 import { quoteContentVersion } from "@/lib/quote-content-version";
+import { heredarMarcas } from "@/lib/quote-verify";
 
 class LockedRecheckError extends Error {
   constructor(public readonly result: NonNullable<ReturnType<typeof lockedRecheck>>) {
@@ -153,6 +154,9 @@ export async function PATCH(req: Request, { params }: Params) {
         },
       });
 
+      // Guardar recrea las líneas: las marcas «por verificar» siguen a su documento (solo «Verificado» o Enviar las quitan).
+      const antes = await tx.quoteLine.findMany({ where: { quoteId: params.id }, orderBy: { createdAt: "asc" }, select: { description: true, sourceFileUrl: true, pageStart: true, verifyReasons: true } });
+      const marcas = heredarMarcas(antes, totals.lines);
       await tx.quoteLine.deleteMany({
         where: { quoteId: params.id },
       });
@@ -194,7 +198,8 @@ export async function PATCH(req: Request, { params }: Params) {
           vatAmount: totals.vatAmount,
           total: totals.total,
           lines: {
-            create: totals.lines.map((line) => ({
+            create: totals.lines.map((line, i) => ({
+              verifyReasons: marcas[i] ?? [],
               description: line.description,
               quantity: line.quantity,
               unitPrice: line.unitPrice,

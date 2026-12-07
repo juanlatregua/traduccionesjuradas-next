@@ -2,7 +2,8 @@
 // «de todas las puertas, al mismo sitio»). Lectura única del lote (startReading) → buildLines por par →
 // borrador anclado al caso con la guarda de 1 vivo por caso+par → aviso a staff. Nunca envía.
 // Sin imports de servidor: la BD vive en presupuestar-server.ts (PresupuestarDeps).
-import { buildLines, quotePayload, type LineIssue, type LinesResult, type QuotePayload } from "../lectura-constructor/lines.ts";
+import { buildLines, markLines, quotePayload, type LineIssue, type LinesResult, type QuotePayload } from "../lectura-constructor/lines.ts";
+import type { CustomerRate } from "../dinero/customer-rate.ts";
 import type { SourceRef } from "../lectura-constructor/run.ts";
 import type { FileRow, LoteRow } from "../lectura-constructor/store.ts";
 import type { WorkingDocument } from "../lectura-constructor/documents.ts";
@@ -53,12 +54,14 @@ export type PresupuestarDeps = {
   /** Alarma a Juan por dos canales: un par sin presupuesto ni solicitud (sin acuse al cliente). */
   alarma?(texto: string): Promise<void>;
   muestras?(borrador: Borrador, muestras: Muestra[]): Promise<void>;
+  /** Precios pactados del cliente del caso (CustomerRate). Sin ella, tarifa estándar. */
+  tarifasCliente?(input: PresupuestarInput): Promise<CustomerRate[]>;
 };
 
 export type ParPlan = { par: string; sourceLang: string; targetLang: string; lines: LinesResult; payload: QuotePayload | null; tarifario: Tarifario | null };
 
 export type ParResultado =
-  | { par: string; estado: "borrador"; borrador: Borrador; lineas: number }
+  | { par: string; estado: "borrador"; borrador: Borrador; lineas: number; porVerificar: number }
   | { par: string; estado: "solicitud"; ref: string; nombres: string[]; repetido: boolean; detalle: string }
   | { par: string; estado: "vivo" | "a_mano" | "sin_solicitud"; detalle: string };
 
@@ -165,28 +168,28 @@ const numero = (s: string) => (/^\d+$/.test(s) ? Number(s) : NUMEROS[s.toLowerCa
 const casiIgual = (d: Lectura["documents"][number]) =>
   [d.type, d.typeLabelEs, d.holder ?? ""].join("|").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\d+(?:\.?\s?(?:ere|er|re|eme|nde|nd|e|o|a)(?!\p{L}))?|[º°ª]/gu, "").replace(/[^\p{L}]+/gu, " ").trim();
 
-/** Dudas sobre CUÁNTAS traducciones hay: con cualquiera, nada se tarifica solo (Juan lo revisa; nunca precio a la baja callado).
- *  Preguntas de agrupación o de documentos que faltan, anexos dentro de un documento, documentos casi iguales sacados de un
- *  mismo archivo, y un número de documentos anunciado por el cliente (mensaje o nombre de archivo) que no es el leído. */
+/** Dudas sobre CUÁNTAS traducciones hay: no frenan la separación ni el precio, MARCAN las líneas para que una persona las
+ *  verifique (nada marcado sale solo: candado de lib/quote-verify). Anexos y casi-iguales van a su documento (documentId);
+ *  las preguntas de la lectura y el recuento del cliente (mensaje o nombre de archivo) a todas las líneas (documentId null). */
 export function dudasDeParticion(l: Lectura, textoCliente: string | null): LineIssue[] {
   const out: LineIssue[] = [];
-  const add = (detail: string) => out.push({ documentId: null, label: "Partición", detail });
+  const add = (detail: string, documentId: string | null = null) => out.push({ documentId, label: "Partición", detail });
   for (const r of Array.isArray(l.lote.reasons) ? (l.lote.reasons as { code?: string; detail?: string }[]) : []) {
     if (r?.code === "partition_question") add(`duda de la lectura: ${String(r.detail ?? "").slice(0, 160)}`);
   }
   const docs = l.documents.filter((d) => d.included);
-  for (const d of docs) if (d.annexes.length > 0) add(`«${d.typeLabelEs}» lleva ${d.annexes.length} anexo(s) dentro: ¿una traducción o varias?`);
-  const vistos = new Map<string, Set<number>>();
+  for (const d of docs) if (d.annexes.length > 0) add(`«${d.typeLabelEs}» lleva ${d.annexes.length} anexo(s) dentro: ¿una traducción o varias?`, d.id);
+  const vistos = new Map<string, { id: string; files: Set<number> }[]>();
+  const iguales = new Set<string>();
   for (const d of docs) {
     const k = casiIgual(d);
     const files = new Set([...d.parts, ...d.annexes.flatMap((a) => a.parts)].map((p) => p.fileIndex));
-    const prev = vistos.get(k);
-    if (prev && [...files].some((f) => prev.has(f))) {
-      add(`documentos casi iguales en un mismo archivo («${d.typeLabelEs}»): ¿uno o varios?`);
-      break;
-    }
-    vistos.set(k, new Set([...(prev ?? []), ...files]));
+    const prev = vistos.get(k) ?? [];
+    const gemelos = prev.filter((p) => [...files].some((f) => p.files.has(f)));
+    if (gemelos.length) for (const id of [...gemelos.map((g) => g.id), d.id]) iguales.add(id);
+    vistos.set(k, [...prev, { id: d.id, files }]);
   }
+  for (const d of docs) if (iguales.has(d.id)) add(`documentos casi iguales en un mismo archivo («${d.typeLabelEs}»): ¿uno o varios?`, d.id);
   const texto = [textoCliente ?? "", ...l.files.map((f) => f.name.replace(/\.[a-z0-9]{2,4}$/i, ""))].join("\n").replace(/[_]+/g, " ");
   const pendientes = texto.match(PENDIENTES);
   if (pendientes) add(`el cliente anuncia más documentos de los que han llegado («${pendientes[0]}»)`);
@@ -203,15 +206,15 @@ export function dudasDeParticion(l: Lectura, textoCliente: string | null): LineI
   return out;
 }
 
-/** Un plan por idioma de origen de los documentos incluidos, hacia el destino leído. fr>es de lib/dinero; el resto, del tarifario. */
-export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map(), dudas: LineIssue[] = []): ParPlan[] {
+/** Un plan por idioma de origen de los documentos incluidos, hacia el destino leído. fr>es de lib/dinero; el resto, del tarifario.
+ *  Las dudas de partición nunca quitan líneas: el par sale separado, ordenado y con sus líneas marcadas para verificar. */
+export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map(), dudas: LineIssue[] = [], opts: { customerRates?: readonly CustomerRate[] } = {}): ParPlan[] {
   const target = code(l.lote.targetLang);
   const sources = [...new Set(l.documents.filter((d) => d.included).map((d) => code(d.sourceLang)))];
   return sources.map((s) => {
     const docs = l.documents.filter((d) => d.included && code(d.sourceLang) === s);
     const frEs = esFrEs(s, target);
-    let lines = buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? {} : { learned: learnedDe(precios) }) });
-    if (dudas.length) lines = { ...lines, blockers: [...lines.blockers, ...dudas] };
+    let lines = markLines(buildLines(docs, l.files, target, { contractBand: true, ...(frEs ? { customerRates: opts.customerRates } : { learned: learnedDe(precios) }) }), dudas);
     let payload = quotePayload(lines);
     let tarifario: Tarifario | null = null;
     if (payload && !frEs) {
@@ -227,7 +230,7 @@ export function planPorPar(l: Lectura, precios: PreciosTarifario = new Map(), du
 }
 
 export async function leerCaso(
-  deps: Pick<PresupuestarDeps, "leer" | "tarifa" | "riesgo">,
+  deps: Pick<PresupuestarDeps, "leer" | "tarifa" | "riesgo" | "tarifasCliente">,
   input: PresupuestarInput
 ): Promise<{ ok: true; lectura: Lectura; planes: ParPlan[]; precios: PreciosTarifario } | { ok: false; motivo: string }> {
   if (input.archivos.length === 0) return { ok: false, motivo: "sin archivos" };
@@ -237,7 +240,8 @@ export async function leerCaso(
   if (!/^[a-z]{2,3}$/.test(code(r.lectura.lote.targetLang))) return { ok: false, motivo: "la lectura no sabe a qué idioma se traduce" };
   const riesgo = deps.riesgo ? await deps.riesgo(r.lectura.files.map((f) => f.url).filter((u): u is string => Boolean(u))) : undefined;
   const precios = deps.tarifa ? await preciosDelLote(deps.tarifa.bind(deps), r.lectura, riesgo) : new Map();
-  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura, precios, dudasDeParticion(r.lectura, input.notas)), precios };
+  const customerRates = deps.tarifasCliente ? await deps.tarifasCliente(input).catch((err) => (console.error("[presupuestar] tarifas del cliente", err), [])) : [];
+  return { ok: true, lectura: r.lectura, planes: planPorPar(r.lectura, precios, dudasDeParticion(r.lectura, input.notas), { customerRates }), precios };
 }
 
 export async function presupuestarCaso(deps: PresupuestarDeps, input: PresupuestarInput): Promise<PresupuestarResultado> {
@@ -255,8 +259,9 @@ export async function presupuestarCaso(deps: PresupuestarDeps, input: Presupuest
       }
       if (!("error" in b)) {
         await deps.enlazar(leido.lectura, b, plan.payload).catch((err) => console.error("[presupuestar] lote no enlazado", b.quoteId, err));
-        if (plan.tarifario && deps.muestras) await deps.muestras(b, muestrasDelPar(leido.lectura, plan, leido.precios)).catch((err) => console.error("[presupuestar] muestras", b.quoteId, err));
-        pares.push({ par: plan.par, estado: "borrador", borrador: b, lineas: plan.payload.lines.length });
+        // Con líneas por verificar la partición no es firme: no alimenta el tarifario aprendido.
+        if (plan.tarifario && deps.muestras && !porVerificar(plan)) await deps.muestras(b, muestrasDelPar(leido.lectura, plan, leido.precios)).catch((err) => console.error("[presupuestar] muestras", b.quoteId, err));
+        pares.push({ par: plan.par, estado: "borrador", borrador: b, lineas: plan.payload.lines.length, porVerificar: porVerificar(plan) });
         continue;
       }
       detalle = b.error;
@@ -283,13 +288,16 @@ export async function presupuestarCaso(deps: PresupuestarDeps, input: Presupuest
   if (hechos.length || pedidas.length) {
     const resto = pares.filter((p) => p.estado === "vivo" || p.estado === "a_mano").map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`);
     const partes = [
-      ...(hechos.length ? [`Presupuesto del caso (${input.origen}, borrador) para ${input.quien}: ${hechos.map((h) => `${h.borrador.quoteNumber} ${h.par} ${h.borrador.totalEur.toFixed(2)} € (${h.lineas} lín.)`).join(" · ")} — ${SIEMPRE_BORRADOR}`] : []),
+      ...(hechos.length ? [`Presupuesto del caso (${input.origen}, borrador) para ${input.quien}: ${hechos.map((h) => `${h.borrador.quoteNumber} ${h.par} ${h.borrador.totalEur.toFixed(2)} € (${h.lineas} lín.${h.porVerificar ? `, ${h.porVerificar} POR VERIFICAR` : ""})`).join(" · ")} — ${SIEMPRE_BORRADOR}`] : []),
       ...(pedidas.length ? [`${hechos.length ? "" : `Caso (${input.origen}) de ${input.quien}: `}precio pedido a lavori ${pedidas.map((p) => `${p.par} ${p.ref}${p.repetido ? " (la misma de antes)" : ""} → ${p.nombres.join(", ") || "jurado"}`).join(" · ")}`] : []),
     ];
     await deps.aviso(`${partes.join(" · ")}${resto.length ? ` · a mano: ${resto.join("; ")}` : ""}`).catch((err) => console.error("[presupuestar] aviso falló", err));
   }
   return { kind: "leido", lectura: leido.lectura, pares };
 }
+
+/** Líneas del plan marcadas para verificar. */
+export const porVerificar = (plan: Pick<ParPlan, "lines">) => plan.lines.lines.filter((x) => x.verify.length > 0).length;
 
 function muestrasDelPar(l: Lectura, plan: ParPlan, precios: PreciosTarifario): Muestra[] {
   const out: Muestra[] = [];
@@ -312,7 +320,7 @@ export function resumenNuevo(r: Awaited<ReturnType<typeof leerCaso>>): Record<st
     pares: r.planes.map((p) => ({
       par: p.par,
       totalEur: p.lines.totals ? p.lines.totals.subtotal / 100 : null,
-      lineas: p.lines.lines.map((l) => ({ descripcion: l.description, eur: l.unitPriceCents / 100, ...(l.priceSource === "learned_rate" && l.cost.known ? { costeEur: l.cost.baseCents / 100 } : {}) })),
+      lineas: p.lines.lines.map((l) => ({ descripcion: l.description, eur: l.unitPriceCents / 100, ...(l.verify.length ? { verificar: l.verify } : {}), ...(l.priceSource === "learned_rate" && l.cost.known ? { costeEur: l.cost.baseCents / 100 } : {}) })),
       ...(p.tarifario ? { jurado: p.tarifario.miembroNombre, plazo: p.tarifario.deliveryTerm, margenPct: p.tarifario.marginPct } : {}),
       bloqueos: p.lines.blockers.map((b) => b.detail),
     })),

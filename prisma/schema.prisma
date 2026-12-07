@@ -592,6 +592,7 @@ model Customer {
 
   quotes Quote[]
   casos  Caso[]
+  rates  CustomerRate[]
   referralCodes ReferralCode[] @relation("ReferralOwner")
 
   @@index([email])
@@ -703,6 +704,25 @@ model Quote {
   @@index([casoId])
 }
 
+// Precio pactado de UN cliente (7-dic-2026: «hay clientes con precios bajos y los clientes normales»). Una fuente de precio
+// más en buildLines (priceSource "customer_rate"), por encima de la tarifa estándar solo para ese cliente; nunca bajo coste.
+model CustomerRate {
+  id         String   @id @default(cuid())
+  customerId String
+  sourceLang String
+  targetLang String
+  rule       String   // FrRule de lib/dinero/tariff-fr.ts (perDocument, perPage, criminalRecord…)
+  apostille  Boolean? // true = solo apostillados; false = solo sin apostilla; null = ambos
+  pages      Int?     // páginas facturables de la regla; null = cualquiera
+  cents      Int      // neto sin IVA por documento, apostilla incluida
+  note       String?
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
 model QuoteLine {
   id          String   @id @default(uuid())
   quoteId     String
@@ -715,6 +735,9 @@ model QuoteLine {
   pageStart   Int?      // rango de páginas del documento dentro del PDF origen
   pageEnd     Int?
   docKind     String?   // tipo de documento del análisis (specific_type): casa precios con presupuestos anteriores
+  // Motivos por los que una persona debe verificar la línea (partición dudosa…). Con alguno, ningún actor system:* envía
+  // el presupuesto (lib/quote-verify); «Verificado» o el Enviar de una persona los limpia. Solo interno.
+  verifyReasons String[] @default([])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

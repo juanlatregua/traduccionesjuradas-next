@@ -461,6 +461,8 @@ export type AutoQuoteLineInput = {
   pageStart?: number;
   pageEnd?: number;
   docKind?: string;
+  /** Motivos de verificación de la línea (QuoteLine.verifyReasons). */
+  verifyReasons?: string[];
 };
 
 export type CreateAutoQuoteOpts = {
@@ -581,6 +583,7 @@ export async function createAutoQuote(opts: CreateAutoQuoteOpts): Promise<Create
             pageStart: opts.lines[i]?.pageStart,
             pageEnd: opts.lines[i]?.pageEnd,
             docKind: opts.lines[i]?.docKind,
+            verifyReasons: opts.lines[i]?.verifyReasons ?? [],
             description: line.description,
             quantity: line.quantity,
             unitPrice: line.unitPrice,

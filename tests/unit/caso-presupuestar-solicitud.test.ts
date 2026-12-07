@@ -124,6 +124,32 @@ test("par con tarifa aprobada: borrador, muestra auto_quote por documento y sin 
   assert.equal(h.muestras[0][0].precio.costCents, 3000);
 });
 
+test("par con tarifa aprobada y duda de partición: borrador marcado, SIN solicitud a lavori por esa duda y sin muestra para el tarifario", async () => {
+  const h = harness([doc("D1", [[1, 1]], { sourceLang: "en", typeLabelEs: "Acta de nacimiento" })], { tarifa: rate() });
+  const payloads: unknown[] = [];
+  const deps: PresupuestarDeps = { ...h.deps, borrador: async (i, payload, t) => (payloads.push([payload, t]), h.deps.borrador(i, payload, t)) };
+  const r = await presupuestarCaso(deps, { ...input([ref("en.pdf")]), notas: "I have three certificates to translate" });
+  assert.equal(r.kind, "leido");
+  if (r.kind !== "leido") return;
+  const [par] = r.pares;
+  assert.equal(par.estado, "borrador");
+  assert.equal(par.estado === "borrador" && par.porVerificar, 1);
+  assert.equal(h.pedidos.length, 0, "la duda de partición no pide precio a lavori");
+  assert.equal(h.muestras.length, 0, "partición sin verificar: no alimenta el tarifario");
+  const [[payload, tarifario]] = payloads as [{ lines: { verify?: string[] }[] }, unknown][];
+  assert.match(payload.lines[0].verify![0], /habla de 3/);
+  assert.ok(tarifario, "el borrador conserva jurado, plazo y margen del tarifario");
+  assert.match(h.avisos[0], /1 POR VERIFICAR/);
+});
+
+test("par SIN tarifa y con duda de partición: se pide precio a lavori porque falta tarifa (como siempre)", async () => {
+  const h = harness([doc("D1", [[1, 1]], { sourceLang: "en", typeLabelEs: "Acta de nacimiento" })]);
+  const r = await presupuestarCaso(h.deps, { ...input([ref("en.pdf")]), notas: "I have three certificates to translate" });
+  assert.equal(r.kind === "leido" && r.pares[0].estado, "solicitud");
+  assert.match(r.kind === "leido" && "detalle" in r.pares[0] ? r.pares[0].detalle : "", /sin tarifa/);
+  assert.doesNotMatch(r.kind === "leido" && "detalle" in r.pares[0] ? r.pares[0].detalle : "", /habla de 3/);
+});
+
 test("riesgo de conteo en el análisis del archivo: no se tarifica aunque haya tarifa; se pide precio al jurado", async () => {
   const h = harness([doc("D1", [[1, 1]], { sourceLang: "en", typeLabelEs: "Nómina" })], { tarifa: rate(), riesgo: new Map([[url("en.pdf"), "fiscal_financial"]]) });
   const r = await presupuestarCaso(h.deps, input([ref("en.pdf")]));

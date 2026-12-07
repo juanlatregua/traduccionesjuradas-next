@@ -19,6 +19,7 @@ import { needsJuradoAlert, type QuoteJurado } from "@/lib/quote-jurado";
 import { sendMail } from "@/lib/azure-mail";
 import { compararPropuesta } from "@/lib/caso/aprendizaje.ts";
 import type { QuotePayload } from "@/lib/lectura-constructor/lines.ts";
+import { candadoVerificacion, VERIFY_BLOCK_CODE } from "./quote-verify.ts";
 
 export class QuoteSendError extends Error {
   status: number;
@@ -111,6 +112,10 @@ export async function finalizeAndSendQuote(opts: {
   }
   const congelado = frozenSendBlocked(quote);
   if (congelado) throw new QuoteSendError(congelado, 409);
+  // CANDADO DE VERIFICACIÓN (Juan, 7-dic-2026): este es el único camino al cliente. Con alguna línea marcada «por verificar»
+  // ningún actor system:* envía (el borrador se queda); el Enviar de una persona es la verificación y limpia las marcas.
+  const verificacion = candadoVerificacion(opts.actorEmail, quote.lines);
+  if (verificacion.action === "block") throw new QuoteSendError(`${VERIFY_BLOCK_CODE}: ${verificacion.detail}`, 409);
 
   // Candado de envío (Juan, 18-sep-2026): entre generar el PDF y sellar el envío
   // hay segundos en los que el presupuesto sigue DRAFT; sin esta marca, la cifra
@@ -259,6 +264,7 @@ export async function finalizeAndSendQuote(opts: {
           sendingAt: null,
         },
       });
+      if (verificacion.action === "clear") await tx.quoteLine.updateMany({ where: { quoteId: quote.id }, data: { verifyReasons: [] } });
       if (doSendEmail) {
         await tx.messageLog.create({
           data: {
@@ -289,7 +295,7 @@ export async function finalizeAndSendQuote(opts: {
       });
     });
 
-    if (!quote.sentAt) await registrarPropuestoVsEnviado(quote).catch((err) => console.error("[quote-send] propuesto vs enviado", err));
+    if (!quote.sentAt) await registrarPropuestoVsEnviado(quote, opts.actorEmail).catch((err) => console.error("[quote-send] propuesto vs enviado", err));
 
     // Pedidos enlazados: PENDIENTE_REVISION → PRESUPUESTO_ENVIADO → PENDIENTE_PAGO.
     for (const linkedOrder of linkedOrders) {
@@ -385,16 +391,16 @@ async function alertJuradoPending(o: { quoteId: string; quoteNumber: string; jur
 }
 
 /** Primer envío de un borrador del motor: guarda en el caso lo propuesto frente a lo enviado. */
-async function registrarPropuestoVsEnviado(quote: QuoteForPdf): Promise<void> {
+async function registrarPropuestoVsEnviado(quote: QuoteForPdf, actor: string): Promise<void> {
   const lote = await prisma.lecturaLote.findFirst({ where: { quoteId: quote.id }, select: { id: true, linesJson: true }, orderBy: { createdAt: "desc" } });
   const propuesto = (lote?.linesJson as { payload?: QuotePayload } | QuotePayload | null) ?? null;
   const lineas = propuesto && "lines" in propuesto ? propuesto.lines : propuesto && "payload" in propuesto ? propuesto.payload?.lines : null;
   if (!lote || !lineas?.length) return;
   const c = compararPropuesta(
-    lineas.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0), sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart })),
+    lineas.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0), sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, docKind: l.docKind, priceSource: l.priceSource, verify: l.verify })),
     quote.lines.map((l) => ({ description: l.description, quantity: Number(l.quantity), unitPrice: decimalToNumber(l.unitPrice), supplierUnitCost: decimalToNumber(l.supplierUnitCost), sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart }))
   );
   await prisma.casoEvento.create({
-    data: { casoId: quote.casoId, tipo: "propuesto_vs_enviado", dedupeKey: quote.id, actor: "system:quote-send", payload: { quoteId: quote.id, quoteNumber: quote.quoteNumber, loteId: lote.id, ...c } as any },
+    data: { casoId: quote.casoId, tipo: "propuesto_vs_enviado", dedupeKey: quote.id, actor: "system:quote-send", payload: { quoteId: quote.id, quoteNumber: quote.quoteNumber, loteId: lote.id, par: `${quote.sourceLang}>${quote.targetLang}`.toUpperCase(), customerId: quote.customerId, enviadoPor: actor, ...c } as any },
   });
 }

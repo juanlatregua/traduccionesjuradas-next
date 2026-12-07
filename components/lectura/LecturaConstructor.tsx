@@ -291,7 +291,7 @@ export default function LecturaConstructor({ source, initialView, customer, expe
                     {line ? (
                       <>
                         <p className="font-semibold text-[#1A2E4A]">{line.price}</p>
-                        <p className="text-[#52606D]">{line.priceSource === "manual" ? `a mano${line.tariff ? ` (tarifa ${line.tariff})` : ""}` : "tarifa FR"}</p>
+                        <p className="text-[#52606D]">{line.priceSource === "manual" ? `a mano${line.tariff ? ` (tarifa ${line.tariff})` : ""}` : line.priceSource === "customer_rate" ? `precio pactado del cliente${line.tariff ? ` (tarifa ${line.tariff})` : ""}` : "tarifa FR"}</p>
                         <p className="text-[#52606D]">{line.ownWork ? "trabajo propio" : line.cost ? `coste ${line.cost}` : "coste sin informar"}</p>
                       </>
                     ) : d.included ? <p className="text-[#A12B2B]">sin precio</p> : null}

@@ -6,6 +6,7 @@ import { canIssue } from "../dinero/margin.ts";
 import { minSaleCents } from "../dinero/suggest.ts";
 import { formatEuros } from "../dinero/format.ts";
 import { priceFrToEs, type FrPrice } from "../dinero/tariff-fr.ts";
+import { customerRateFor, type CustomerRate } from "../dinero/customer-rate.ts";
 import { apostilleCount, labelOf, type WorkingDocument } from "./documents.ts";
 
 export type LectureFile = { position: number | null; url: string | null; pageCount: number | null; name: string };
@@ -14,7 +15,9 @@ export type DraftLine = {
   documentId: string;
   description: string;
   unitPriceCents: Cents;
-  priceSource: "fr_tariff" | "learned_rate" | "manual";
+  priceSource: "fr_tariff" | "learned_rate" | "customer_rate" | "manual";
+  /** Motivos por los que una persona tiene que verificar esta línea antes de que salga sola (partición dudosa…). Vacío = sin marca. */
+  verify: string[];
   tariffCents: Cents | null;
   tariffWhy: string[];
   cost: SupplierCost;
@@ -76,7 +79,7 @@ export type LearnedPrice = { kind: "priced"; cents: Cents; costCents: Cents; why
 export const REGULARIZATION_LABEL = " (regularización 2026)";
 
 /** Included documents → quote lines. Amounts only from lib/dinero; a person confirms every line before it exists. */
-export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean; contractBand?: boolean; learned?: (doc: WorkingDocument) => LearnedPrice } = {}): LinesResult {
+export function buildLines(documents: readonly WorkingDocument[], files: readonly LectureFile[], targetLang: string, opts: { regularization?: boolean; contractBand?: boolean; learned?: (doc: WorkingDocument) => LearnedPrice; customerRates?: readonly CustomerRate[] } = {}): LinesResult {
   const included = documents.filter((d) => d.included).sort((a, b) => a.position - b.position);
   const blockers: LineIssue[] = [];
   const warnings: LineIssue[] = [];
@@ -96,7 +99,15 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
     const tariff = learned ?? tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true);
     const tariffCents = tariff?.kind === "priced" ? tariff.cents : null;
     const tariffWhy = tariff?.kind === "priced" ? tariff.why : tariff ? [tariff.reason] : [];
-    const unit = d.manualPriceCents ?? tariffCents;
+    const ownCost = (): SupplierCost => (isFrEs(d.sourceLang, target) && d.manualCostCents === null ? OWN_WORK : d.manualCostCents === null ? UNKNOWN_COST : costFromStoredBase(d.manualCostCents));
+    // Precio pactado del cliente: por encima de la tarifa estándar solo si esa tarifa lo valoró y nunca bajo coste ni bajo el freno de margen.
+    const agreed = d.manualPriceCents === null && !learned && tariff?.kind === "priced" && "rule" in tariff
+      ? customerRateFor(opts.customerRates, { sourceLang: d.sourceLang, targetLang: target, apostilles: d.apostille ? apostilleCount(d.apostille) : 0 }, tariff)
+      : null;
+    const agreedOk = agreed !== null && canIssue(agreed.cents, ownCost()).ok;
+    if (agreed && !agreedOk) warnings.push({ documentId: d.id, label, detail: `precio pactado del cliente (${formatEuros(agreed.cents)}) por debajo del coste o del margen: se deja la tarifa estándar` });
+    if (agreed && agreedOk) tariffWhy.push(`precio pactado del cliente: ${formatEuros(agreed.cents)}${agreed.note ? ` (${agreed.note})` : ""}`);
+    const unit = d.manualPriceCents ?? (agreed && agreedOk ? agreed.cents : tariffCents);
     if (unit === null) {
       blockers.push({ documentId: d.id, label, detail: learned ? `sin tarifa aprendida (${tariffWhy[0]}): a mano` : tariff ? `sin tarifa francesa (${tariffWhy[0]}): pon el precio a mano` : "sin tarifa automática: pon el precio a mano" });
       continue;
@@ -105,11 +116,7 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
       blockers.push({ documentId: d.id, label, detail: "precio 0: no se presupuesta gratis" });
       continue;
     }
-    const cost =
-      learned?.kind === "priced" ? costFromStoredBase(learned.costCents)
-      : isFrEs(d.sourceLang, target) && d.manualCostCents === null ? OWN_WORK
-      : d.manualCostCents === null ? UNKNOWN_COST
-      : costFromStoredBase(d.manualCostCents);
+    const cost = learned?.kind === "priced" ? costFromStoredBase(learned.costCents) : ownCost();
     if (learned?.kind === "priced" && unit < minSaleCents(learned.costCents)) {
       blockers.push({ documentId: d.id, label, detail: `venta ${formatEuros(unit)} por debajo del 25 % sobre la venta (coste ${formatEuros(learned.costCents)}, mínimo ${formatEuros(minSaleCents(learned.costCents))}): a mano` });
       continue;
@@ -123,7 +130,8 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
       documentId: d.id,
       description: tariff?.kind === "priced" && "rule" in tariff && tariff.rule === "regularization" && d.manualPriceCents === null ? `${label}${REGULARIZATION_LABEL}` : label,
       unitPriceCents: unit,
-      priceSource: d.manualPriceCents !== null ? "manual" : learned ? "learned_rate" : "fr_tariff",
+      priceSource: d.manualPriceCents !== null ? "manual" : learned ? "learned_rate" : agreed && agreedOk ? "customer_rate" : "fr_tariff",
+      verify: [],
       tariffCents,
       tariffWhy,
       cost,
@@ -149,6 +157,10 @@ export type QuoteLinePayload = {
   pageStart?: number;
   pageEnd?: number;
   docKind: string;
+  /** De dónde salió el precio propuesto: base del aprendizaje (propuesto vs enviado). */
+  priceSource?: DraftLine["priceSource"];
+  /** Motivos de verificación de la línea; ausente = sin marca. */
+  verify?: string[];
 };
 
 export type QuotePayload = {
@@ -176,8 +188,17 @@ export function quotePayload(result: LinesResult): QuotePayload | null {
       ...(l.pageStart !== null ? { pageStart: l.pageStart } : {}),
       ...(l.pageEnd !== null ? { pageEnd: l.pageEnd } : {}),
       docKind: l.docKind,
+      priceSource: l.priceSource,
+      ...(l.verify.length ? { verify: l.verify } : {}),
     })),
   };
+}
+
+/** Marca las líneas con las dudas de su documento (documentId) y con las del par entero (documentId null). Nunca quita líneas. */
+export function markLines(result: LinesResult, issues: readonly LineIssue[]): LinesResult {
+  if (issues.length === 0) return result;
+  const of = (documentId: string) => issues.filter((i) => i.documentId === null || i.documentId === documentId).map((i) => i.detail);
+  return { ...result, lines: result.lines.map((l) => ({ ...l, verify: [...new Set([...l.verify, ...of(l.documentId)])] })) };
 }
 
 export type LinesView = {
