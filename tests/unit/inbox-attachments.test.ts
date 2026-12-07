@@ -56,3 +56,26 @@ test("ráfaga de WhatsApp: fotos encadenadas van juntas; un mensaje de horas ant
   assert.equal(rafagaAbierta(rows.slice(1, 4), at(22).getTime()), true);
   assert.equal(rafagaAbierta(rows.slice(1, 4), at(24).getTime()), false);
 });
+
+test("ráfaga de WhatsApp: el corte es a más de 20 min exactos y la espera de 2 min cuenta desde el ÚLTIMO mensaje", async () => {
+  const { rafagaWhatsapp, rafagaAbierta, WA_RAFAGA_GAP_MS, WA_SETTLE_MS } = await import("../../lib/inbox-attachments.ts");
+  const t0 = Date.UTC(2026, 11, 7, 10, 0);
+  const rows = [{ id: "a", receivedAt: new Date(t0) }, { id: "b", receivedAt: new Date(t0 + WA_RAFAGA_GAP_MS) }, { id: "c", receivedAt: new Date(t0 + 2 * WA_RAFAGA_GAP_MS + 1) }];
+  assert.deepEqual(rafagaWhatsapp(rows, "a").map((r) => r.id), ["a", "b"]);
+  assert.deepEqual(rafagaWhatsapp(rows, "c").map((r) => r.id), ["c"]);
+  // Una cadena larga (cada foto a 19 min de la anterior) sigue siendo una sola petición, se mire desde donde se mire.
+  const cadena = [0, 19, 38, 57].map((m, i) => ({ id: `f${i}`, receivedAt: new Date(t0 + m * 60_000) }));
+  for (const r of cadena) assert.deepEqual(rafagaWhatsapp(cadena, r.id).map((x) => x.id), ["f0", "f1", "f2", "f3"]);
+  // La primera foto es vieja pero la última acaba de llegar: sigue abierta; se cierra justo a los 2 min de la última.
+  const ultima = cadena[3].receivedAt.getTime();
+  assert.equal(rafagaAbierta(cadena, ultima + WA_SETTLE_MS - 1), true);
+  assert.equal(rafagaAbierta(cadena, ultima + WA_SETTLE_MS), false);
+  assert.equal(rafagaAbierta([], ultima), false);
+});
+
+test("WhatsApp sin texto ni archivo guardado (descarga de Twilio fallida): se cuenta para no presupuestar un lote corto", async () => {
+  const { whatsappsVacios } = await import("../../lib/inbox-attachments.ts");
+  const foto = { bodyText: null, mediaJson: [{ url: "https://x/a.jpg" }] };
+  assert.equal(whatsappsVacios([foto, { bodyText: "hola", mediaJson: null }]), 0);
+  assert.equal(whatsappsVacios([foto, { bodyText: null, mediaJson: null }, { bodyText: "  ", mediaJson: [] }, { bodyText: null }]), 3);
+});

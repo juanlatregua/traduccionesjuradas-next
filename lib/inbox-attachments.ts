@@ -63,3 +63,8 @@ export function rafagaWhatsapp<T extends { id: string; receivedAt: Date }>(rows:
 export function rafagaAbierta(rows: readonly { receivedAt: Date }[], nowMs: number, settleMs = WA_SETTLE_MS): boolean {
   return rows.some((r) => nowMs - r.receivedAt.getTime() < settleMs);
 }
+
+/** WhatsApp sin texto ni adjunto guardado: su archivo se perdió al bajarlo de Twilio, y el lote queda corto. */
+export function whatsappsVacios(rows: readonly { bodyText?: string | null; mediaJson?: unknown }[]): number {
+  return rows.filter((r) => !String(r.bodyText || "").trim() && !(Array.isArray(r.mediaJson) && r.mediaJson.length > 0)).length;
+}

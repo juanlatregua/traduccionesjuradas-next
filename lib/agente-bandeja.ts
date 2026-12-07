@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { buildExpedientesDe, hermanosDeRafaga, isIgnoredSender, matchClientContext } from "@/lib/inbox";
-import { rafagaAbierta } from "@/lib/inbox-attachments";
+import { rafagaAbierta, whatsappsVacios } from "@/lib/inbox-attachments";
 import { analyzeExpedienteDocument } from "@/lib/expediente-analyze";
 import { autoQuoteFromPuertaSession, isLearnedAutosendOn } from "@/lib/learned-rates";
 import { quoteFr, evaluateCapped } from "@/lib/quote-fr";
@@ -88,11 +88,15 @@ async function flagStaleClaims() {
   const stale = await prisma.inboundEmail.findMany({
     where: { status: "DRAFTED", draftSubject: CLAIM_SUBJECT, draftedAt: { lt: new Date(Date.now() - STALE_CLAIM_MINUTES * 60_000) } },
     select: { id: true, fromEmail: true, quoteId: true },
-    take: 20,
+    orderBy: [{ quoteId: { sort: "asc", nulls: "last" } }, { receivedAt: "asc" }],
+    take: 60,
   });
+  // Una ráfaga de WhatsApp interrumpida son N filas del mismo remitente: un solo SMS.
+  const avisados = new Set<string>();
   for (const r of stale) {
     const marked = await prisma.inboundEmail.updateMany({ where: { id: r.id, draftSubject: CLAIM_SUBJECT }, data: { draftSubject: STALE_SUBJECT } });
-    if (marked.count === 0) continue;
+    if (marked.count === 0 || avisados.has(r.fromEmail)) continue;
+    avisados.add(r.fromEmail);
     await sms(
       `Agente bandeja: el email de ${r.fromEmail} quedó a medias${r.quoteId ? " (con presupuesto en borrador)" : ""}. Revísalo a mano en ${abs(hrefBandeja(), SITE)}`,
       `agente_bandeja_interrumpido ${r.id}`
@@ -328,6 +332,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   // Caso Paulette 2026-00406: un ZIP descartado en silencio dio un presupuesto de 1 de 14 documentos.
   const unread = unreadAttachmentsReason(exp.skipped);
   if (unread) return manual(unread, false);
+  const vacios = isWa ? whatsappsVacios(mensajes) : 0;
+  if (vacios) return manual(`${vacios} WhatsApp sin texto ni archivo guardado (falló la descarga del adjunto): presupuestar solo el resto se queda corto`, false);
 
   // 2. Presupuesto ya existente para este expediente (builder o pasada anterior): no se crea otro.
   const previo = await prisma.quote.findFirst({
@@ -337,6 +343,8 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   if (previo) return holding(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`, "Sin solicitud a lavori (ya hay presupuesto).");
 
   const viejo = async (): Promise<BandejaOutcome> => {
+    // El camino viejo lee un solo expediente: una ráfaga de varios mensajes con adjuntos daría un presupuesto de 1 de N.
+    if (sesiones.length > 1) return manual(`ráfaga de ${sesiones.length} WhatsApp con adjuntos: el camino viejo no los junta`, false);
     // 3. Leer los documentos (sin repetidos: el mismo archivo adjunto dos veces cuenta una).
     const allDocs = await prisma.documentAnalysis.findMany({
       where: { sessionToken: `exp:${ref}` },

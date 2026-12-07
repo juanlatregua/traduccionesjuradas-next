@@ -24,3 +24,11 @@ test("montar desde la bandeja: el constructor nuevo del caso; el antiguo solo si
   assert.equal(hrefMontarDeBandeja({ ...base, fichaOn: false }), "/zona-traductor/presupuesto?inbox=m1&exp=EXP-ABC234");
   assert.equal(hrefMontarDeBandeja({ ...base, exp: null }), "/zona-traductor/presupuesto?inbox=m1");
 });
+
+test("ficha del caso para montar: CASO_PRESUPUESTO=on y la mesa sin apagar (MESA_V2=off manda a la ficha antigua, sin constructor)", async () => {
+  const { fichaPresupuestoOn } = await import("../../lib/lectura-constructor/flag.ts");
+  assert.equal(fichaPresupuestoOn({ CASO_PRESUPUESTO: "on", MESA_V2: "on" }), true);
+  assert.equal(fichaPresupuestoOn({ CASO_PRESUPUESTO: "on" }), true);
+  assert.equal(fichaPresupuestoOn({ CASO_PRESUPUESTO: "on", MESA_V2: "off" }), false);
+  assert.equal(fichaPresupuestoOn({ MESA_V2: "on" }), false);
+});
