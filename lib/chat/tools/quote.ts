@@ -153,7 +153,7 @@ export function getQuoteEstimate(
   } else if (quote.pagePricing) {
     note =
       language === "fr" && quote.pagePricing.pages <= 2 && isFrPerDocType(documentType)
-        ? "Tarifa por documento: 30 € (1 página) o 35 € (2 páginas), + IVA; 55 € si pasa de 900 palabras; +5 € con apostilla."
+        ? "Tarifa por documento: 30 € (1 página) o 40 € (2 páginas), + IVA; 55 € si pasa de 900 palabras; +5 € con apostilla."
         : `Tarifa por página del original: ${quote.pagePricing.pricePerPage} € + IVA por página.`;
   } else if (partialInfo) {
     note =

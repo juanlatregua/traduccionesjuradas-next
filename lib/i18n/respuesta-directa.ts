@@ -15,11 +15,11 @@ type RespuestaDirecta = {
 
 export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> = {
   fr: {
-    lead: "Une traduction assermentée est la traduction officielle d'un document, signée et cachetée par un traducteur assermenté habilité par le Ministère espagnol des Affaires étrangères (MAEC), avec valeur officielle devant les administrations et tribunaux espagnols. Pour le français-espagnol, elle est réalisée par Juan Silva Moreno, traducteur assermenté MAEC n° 3850 : 30 € HT le document d'une page et 35 € HT deux pages (actes, certificats, diplômes, casier), +5 € si le document est apostillé ; pour l'allemand-espagnol, le prix ferme est confirmé dans le devis, en général le jour même, à partir de 35 € HT par document. Livraison en 24 h (1 à 2 pages) ou 48 h (3 pages ou plus) à compter du paiement. Pour les autres langues, le prix et le délai fermes sont confirmés dans le devis, en général le jour même.",
+    lead: "Une traduction assermentée est la traduction officielle d'un document, signée et cachetée par un traducteur assermenté habilité par le Ministère espagnol des Affaires étrangères (MAEC), avec valeur officielle devant les administrations et tribunaux espagnols. Pour le français-espagnol, elle est réalisée par Juan Silva Moreno, traducteur assermenté MAEC n° 3850 : 30 € HT le document d'une page et 40 € HT deux pages (actes, certificats, diplômes, casier), +5 € si le document est apostillé ; pour l'allemand-espagnol, le prix ferme est confirmé dans le devis, en général le jour même, à partir de 35 € HT par document. Livraison en 24 h (1 à 2 pages) ou 48 h (3 pages ou plus) à compter du paiement. Pour les autres langues, le prix et le délai fermes sont confirmés dans le devis, en général le jour même.",
     updated: "Mis à jour le",
     head: ["Document", "Prix HT", "Délai"],
     rows: [
-      ["Français → espagnol, par document (acte, certificat, diplôme, casier…)", "30 € (1 page) · 35 € (2 pages) · +5 € si apostillé", "24 h (1-2 p.) · 48 h (3 p. ou plus)"],
+      ["Français → espagnol, par document (acte, certificat, diplôme, casier…)", "30 € (1 page) · 40 € (2 pages) · +5 € si apostillé", "24 h (1-2 p.) · 48 h (3 p. ou plus)"],
       ["Espagnol → français, 1 page", "à partir de 35 €", "24 h"],
       ["Espagnol → français, 2 pages ou plus", "à partir de 55 €", "24 h"],
       ["Contrats, actes notariés et textes longs en français", "au mot, minimum 35 €", "48 h"],
@@ -48,7 +48,7 @@ export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> 
     head: ["Dokument", "Preis zzgl. MwSt.", "Lieferzeit"],
     rows: [
       ["Deutsch → Spanisch, pro Dokument (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "ab 35 € zzgl. MwSt. pro Dokument, am selben Tag bestätigt", "im Angebot bestätigt"],
-      ["Französisch → Spanisch, pro Dokument (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "30 € (1 Seite) · 35 € (2 Seiten) · +5 € mit Apostille", "24 Std. (1–2 S.) · 48 Std. (ab 3 S.)"],
+      ["Französisch → Spanisch, pro Dokument (Urkunde, Zeugnis, Führungszeugnis, Apostille…)", "30 € (1 Seite) · 40 € (2 Seiten) · +5 € mit Apostille", "24 Std. (1–2 S.) · 48 Std. (ab 3 S.)"],
       ["Italienisch, Englisch, Niederländisch, Portugiesisch, Rumänisch… ↔ Spanisch, pro Dokument", "ab 40 €", "im Angebot bestätigt"],
       ["Spanisch → Französisch, 1 Seite", "ab 35 €", "24 Std."],
       ["Spanisch → Französisch, ab 2 Seiten", "ab 55 €", "24 Std."],
@@ -56,13 +56,13 @@ export const RESPUESTA_DIRECTA: Record<Exclude<Locale, "es">, RespuestaDirecta> 
     source: "Quelle: MAEC, vereidigte Übersetzer und Dolmetscher",
   },
   pt: {
-    lead: "Uma tradução certificada é a tradução oficial de um documento, assinada e carimbada por um tradutor jurado habilitado pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC), com carácter oficial perante os órgãos administrativos e judiciais espanhóis. Para português ↔ espanhol, o tradutor confirma no orçamento o preço fechado e o prazo, normalmente no mesmo dia, desde 40 € + IVA por documento. Francês → espanhol custa 30 € + IVA por documento de 1 página (35 € o de 2) (+5 € se apostilado), com entrega em 24 h (1 a 2 páginas) ou 48 h (3 ou mais páginas) após o pagamento.",
+    lead: "Uma tradução certificada é a tradução oficial de um documento, assinada e carimbada por um tradutor jurado habilitado pelo Ministério dos Negócios Estrangeiros de Espanha (MAEC), com carácter oficial perante os órgãos administrativos e judiciais espanhóis. Para português ↔ espanhol, o tradutor confirma no orçamento o preço fechado e o prazo, normalmente no mesmo dia, desde 40 € + IVA por documento. Francês → espanhol custa 30 € + IVA por documento de 1 página (40 € o de 2) (+5 € se apostilado), com entrega em 24 h (1 a 2 páginas) ou 48 h (3 ou mais páginas) após o pagamento.",
     updated: "Atualizado em",
     head: ["Documento", "Preço sem IVA", "Prazo"],
     rows: [
       ["Alemão ↔ espanhol, por documento", "desde 35 €", "confirmado no orçamento"],
       ["Italiano, português, inglês, neerlandês, romeno… ↔ espanhol, por documento", "desde 40 €", "confirmado no orçamento"],
-      ["Francês → espanhol, por documento (certidão, diploma, registo criminal, apostila…)", "30 € (1 página) · 35 € (2 páginas) · +5 € se apostilado", "24 h (1-2 p.) · 48 h (3 p. ou mais)"],
+      ["Francês → espanhol, por documento (certidão, diploma, registo criminal, apostila…)", "30 € (1 página) · 40 € (2 páginas) · +5 € se apostilado", "24 h (1-2 p.) · 48 h (3 p. ou mais)"],
       ["Espanhol → francês, 1 página", "desde 35 €", "24 h"],
       ["Espanhol → francês, 2 ou mais páginas", "desde 55 €", "24 h"],
       ["Contratos, escrituras e textos longos em francês", "à palavra, mínimo 35 €", "48 h"],

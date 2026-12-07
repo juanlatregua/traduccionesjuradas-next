@@ -3,7 +3,7 @@ import { formatEuros } from "./format.ts";
 
 // Published French → Spanish tariff (the owner translates: own work, cost 0). Net amounts, no VAT.
 export const FR_PAGE_CENTS = 3000;
-export const FR_DOC_2_PAGES_CENTS = 3500;
+export const FR_DOC_2_PAGES_CENTS = 4000;
 export const FR_DOC_LONG_CENTS = 5500;
 export const FR_DOC_MAX_PAGES = 2;
 export const FR_DOC_LONG_WORDS = 900;

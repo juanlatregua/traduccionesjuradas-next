@@ -79,7 +79,7 @@ export default function TraduccionesJuradasBaratas() {
         </h2>
         <p className="mt-3 font-medium text-encre">
           Una traducción jurada de francés a español cuesta 30 € + IVA
-          el documento de 1 página y 35 € + IVA el de 2 (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
+          el documento de 1 página y 40 € + IVA el de 2 (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
           otros idiomas desde 40 € + IVA por documento. La firma un traductor jurado nombrado por
           el MAEC, así que ese es el suelo real de una traducción válida.
         </p>
@@ -99,7 +99,7 @@ export default function TraduccionesJuradasBaratas() {
             <tbody className="text-sepia">
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Francés → español, certificado, acta, título, expediente o antecedentes</td>
-                <td className="px-4 py-3">30 € el documento de 1 página · 35 € el de 2</td>
+                <td className="px-4 py-3">30 € el documento de 1 página · 40 € el de 2</td>
               </tr>
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Alemán → español, mismos documentos</td>

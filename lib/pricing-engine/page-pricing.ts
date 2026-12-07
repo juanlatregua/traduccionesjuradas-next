@@ -5,7 +5,7 @@
 //
 //  · FR→ES: por DOCUMENTO (decisión Juan, 22-oct-2026), cualquier tipo salvo RC y
 //    extractos (tarifa propia) y los «por palabra» (FR_WORD_PRICED_TYPES): hasta
-//    2 páginas, 1 pág. 30 €, 2 pág. 35 €, y 55 € si pasa de 900 palabras. Desde 3
+//    2 páginas, 1 pág. 30 €, 2 pág. 40 €, y 55 € si pasa de 900 palabras. Desde 3
 //    páginas Juan precio a mano: los certificados siguen a 30 €/página y el resto
 //    cae al motor por palabra. El traductor es Juan: coste 0, motor propio.
 //  · DE→ES y ES→DE (Juan, 10-nov-2026): 30 € + IVA por página; con TABLAS (notas,
@@ -57,11 +57,11 @@ export const FR_BANK_BULK_MIN = 5;
 export const FR_BANK_BULK_1P_EUR = 15;
 export const FR_BANK_BULK_EXTRA_PAGE_EUR = 5;
 
-/** FR→ES por documento (22-oct): hasta FR_DOC_MAX_PAGES páginas, 1 pág. 30 €, 2 pág. 35 €,
+/** FR→ES por documento (22-oct): hasta FR_DOC_MAX_PAGES páginas, 1 pág. 30 €, 2 pág. 40 €,
  * y 55 € si el documento pasa de FR_DOC_LONG_WORDS palabras. Sin palabras: ≤ 900. */
 export const FR_DOC_MAX_PAGES = 2;
 export const FR_DOC_LONG_WORDS = 900;
-export const FR_DOC_2P_EUR = 35;
+export const FR_DOC_2P_EUR = 40;
 export const FR_DOC_LONG_EUR = 55;
 
 /** Tipos FR que NO entran en el precio por documento: se cobran por palabra por

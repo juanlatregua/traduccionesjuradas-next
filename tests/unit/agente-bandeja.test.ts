@@ -126,7 +126,7 @@ test("sin askHowKnown no pregunta cómo nos conoció (puerta FR automática)", (
 test("precio FR: 2 páginas 35 €, apostilla +5 €, varios documentos suman", () => {
   const r = priceFrSegments([seg({ pages: 2 }), seg({ specificType: "birth_certificate", hasApostille: true })]);
   assert.equal(r.ok, true);
-  if (r.ok) assert.equal(r.netEur, 70);
+  if (r.ok) assert.equal(r.netEur, 75);
 });
 
 test("precio FR: a mano desde 3 páginas, ES→FR y apostilla suelta; contrato suelto 1 pág. 30 € (4-dic)", () => {

@@ -129,7 +129,7 @@ export default function TraductorJuradoFrancesPage() {
         {
           question: "¿Cuánto cuesta traducir un certificado en francés?",
           answer:
-            "Un documento de 1 página (acta de nacimiento, matrimonio, antecedentes penales, título) cuesta 30 € + IVA y uno de 2 páginas, 35 € + IVA; si lleva apostilla, +5 €. Los contratos, poderes, sentencias y textos largos se presupuestan por palabra, desde 0,08 €. Sube tu documento y recibes el precio cerrado al instante.",
+            "Un documento de 1 página (acta de nacimiento, matrimonio, antecedentes penales, título) cuesta 30 € + IVA y uno de 2 páginas, 40 € + IVA; si lleva apostilla, +5 €. Los contratos, poderes, sentencias y textos largos se presupuestan por palabra, desde 0,08 €. Sube tu documento y recibes el precio cerrado al instante.",
         },
         {
           question: "¿En cuánto tiempo se entrega una traducción jurada de francés?",

@@ -86,7 +86,7 @@ test("presupuesto con contrato → borrador aunque el modo sea autoenvío", () =
 test("otros tipos FR sin cambio (30/35/55, poder y sentencia siguen sin tarifa)", () => {
   const other = (o: Partial<Segment>) => seg({ specificType: "employment_certificate", labelEs: "certificado", category: "laboral", ...o });
   assert.equal(net([other({ pages: 1, words: 200 })]).netEur, 30);
-  assert.equal(net([other({ pages: 2, words: 500 })]).netEur, 35);
+  assert.equal(net([other({ pages: 2, words: 500 })]).netEur, 40);
   assert.equal(net([other({ pages: 2, words: 1200 })]).netEur, 55);
   assert.equal(net([other({ pages: 1 })]).forceDraft, null);
   for (const t of ["power_of_attorney", "divorce_decree", "apostille"]) {

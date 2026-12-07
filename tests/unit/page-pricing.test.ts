@@ -66,7 +66,7 @@ const price = (a: any) => calculatePrice(a).basePrice;
 test("FR→ES: 1 página = 30 €, 3 páginas = 90 € (por página del original)", () => {
   assert.equal(price(analysis({ pages: 1 })), 30);
   assert.equal(price(analysis({ pages: 3 })), 90);
-  assert.equal(price(analysis({ pages: 2, type: "degree" })), 35); // FR ≤ 2 pág.: 35 € por documento (22-oct)
+  assert.equal(price(analysis({ pages: 2, type: "degree" })), 40); // FR ≤ 2 pág.: 40 € por documento (22-oct)
   assert.equal(price(analysis({ pages: 4, type: "degree" })), 120);
 });
 
@@ -78,7 +78,7 @@ test("mínimo 1 página: pages 0 / null / NaN cobran 30 €", () => {
 
 test("FR→ES: coste 0 (Juan) y las tablas no suben el precio", () => {
   const p = computePagePricing({ specificType: "transcript", foreignLang: "fr", inbound: true, pages: 2, hasTables: true });
-  assert.equal(p?.priceEur, 35);
+  assert.equal(p?.priceEur, 40);
   assert.equal(p?.costEur, 0);
   assert.equal(p?.tables, false);
 });
@@ -107,7 +107,7 @@ test("apostilla: 3 páginas + apostilla en hoja aparte (4 hojas, confirmado) = 9
 });
 
 test("apostilla sin confirmar hoja aparte: se cobran TODAS las páginas + 5 € (DE 2 páginas = 65 €; FR ≤ 2 pág. = 40 €)", () => {
-  assert.equal(price(analysis({ pages: 2, apostille: true })), 40); // FR ≤ 2 pág.: 35 + 5
+  assert.equal(price(analysis({ pages: 2, apostille: true })), 45); // FR ≤ 2 pág.: 40 + 5
   assert.equal(price(analysis({ pages: 4, apostille: true })), 125);
 });
 
@@ -153,7 +153,7 @@ test("FR: el Bulletin n°3 de 3+ páginas conserva el paquete de 61,98 € (pend
   assert.equal(price(analysis({ type: "criminal_record", pages: 5 })), 61.98);
   assert.equal(price(analysis({ type: "criminal_record", pages: 3, country: "MA" })), 61.98);
   assert.equal(price(analysis({ type: "criminal_record", pages: 1 })), 30);
-  assert.equal(price(analysis({ type: "criminal_record", pages: 2 })), 35);
+  assert.equal(price(analysis({ type: "criminal_record", pages: 2 })), 40);
 });
 
 test("Marruecos (fr) va a tarifa por página, sin paquete 40/40/45", () => {
@@ -353,9 +353,9 @@ test("FR→ES por documento: 'other' y certificados hasta 2 páginas, 55 € si 
   const fr = (specificType: string, pages: number, words?: number, hasApostille?: boolean) =>
     computePagePricing({ specificType, foreignLang: "fr", inbound: true, pages, words, hasApostille })?.priceEur ?? null;
   assert.equal(fr("other", 1, 207), 30);
-  assert.equal(fr("other", 2, 560), 35);
+  assert.equal(fr("other", 2, 560), 40);
   assert.equal(fr("other", 2, 1244), 55);
-  assert.equal(fr("criminal_record", 2, 102), 35);
+  assert.equal(fr("criminal_record", 2, 102), 40);
   assert.equal(fr("birth_certificate", 1, undefined, true), 35);
   assert.equal(fr("birth_certificate", 4), 120);
   assert.equal(fr("other", 3, 500), null);

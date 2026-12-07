@@ -88,11 +88,11 @@ test("margin: una definición, cuatro clases", () => {
 
 test("tariff-fr: por documento ≤ 2 páginas, apostilla +5, largo 55", () => {
   assert.equal(cents(fr()), 3000);
-  assert.equal(cents(fr({ pages: 2 })), 3500);
+  assert.equal(cents(fr({ pages: 2 })), 4000);
   assert.equal(cents(fr({ pages: 2, words: 901 })), 5500);
   assert.equal(cents(fr({ pages: 1, words: 900 })), 3000);
   assert.equal(cents(fr({ apostille: true })), 3500);
-  assert.equal(cents(fr({ pages: 3, apostille: true, apostilleOnSeparatePage: true })), 4000); // 2 páginas + 5
+  assert.equal(cents(fr({ pages: 3, apostille: true, apostilleOnSeparatePage: true })), 4500); // 2 páginas (40) + 5
   assert.equal(cents(fr({ pages: 3, apostille: true })), 9500); // la hoja de apostilla se cobra en la duda
   assert.equal(cents(fr({ docType: "other", pages: 1, words: null })), 3000);
   assert.equal(cents(fr({ pages: 0 })), 3000);
@@ -104,7 +104,7 @@ test("tariff-fr: certificados por página, penales, RC, extractos, regularizaci�
   assert.equal(cents(fr({ pages: 4 })), 12000);
   assert.equal(cents(fr({ docType: "criminal_record", pages: 5 })), 6198);
   assert.equal(cents(fr({ docType: "criminal_record", pages: 3, apostille: true })), 6698);
-  assert.equal(cents(fr({ docType: "criminal_record", pages: 2 })), 3500);
+  assert.equal(cents(fr({ docType: "criminal_record", pages: 2 })), 4000);
   assert.equal(cents(fr({ docType: "company_registration", pages: 1 })), 3000);
   assert.equal(cents(fr({ docType: "company_registration", pages: 5 })), 5000);
   assert.equal(cents(fr({ docType: "company_registration", pages: 12 })), 19000);
