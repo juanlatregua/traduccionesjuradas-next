@@ -5,7 +5,10 @@ export const MAX_TEXTO = 2000;
 export const MAX_CUERPO_BYTES = 256 * 1024;
 const MAX_URL = 4096;
 const MAX_NOMBRE = 200;
-const MIEMBRO = /^[A-Za-z0-9_.:@-]{1,128}$/;
+const MIEMBRO = /^[a-f0-9]{32}$/;
+const HOSTS_POR_DEFECTO = ["wn84khe0mbw27abc.private.blob.vercel-storage.com"];
+export const hostsPermitidos = (env = process.env.MOTOR_ASISTENTE_HOSTS) =>
+  new Set((env ? env.split(",") : HOSTS_POR_DEFECTO).map((h) => h.trim().toLowerCase()).filter(Boolean));
 const CLAVE = /^[A-Za-z0-9_.:-]{8,128}$/;
 const IDIOMA = /^[a-z]{2}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -24,11 +27,16 @@ const rechazo = (status: number, error: string, extra: Partial<Rechazo> = {}): R
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
-export function checkAuth(header: string | null, secret: string | undefined): Rechazo | null {
-  if (!secret) return rechazo(503, "Servicio no configurado.");
-  const ok = timingSafeEqual(digest(header ?? ""), digest(`Bearer ${secret}`));
+/** Two secrets at once (current and next) so lavori can rotate without cutting the service. */
+export function checkAuth(header: string | null, secrets: string | undefined | (string | undefined)[]): Rechazo | null {
+  const validos = (Array.isArray(secrets) ? secrets : [secrets]).filter((s): s is string => !!s);
+  if (!validos.length) return rechazo(503, "Servicio no configurado.");
+  const h = digest(header ?? "");
+  const ok = validos.map((s) => timingSafeEqual(h, digest(`Bearer ${s}`))).some(Boolean);
   return ok ? null : rechazo(401, "No autorizado.");
 }
+
+export const secretosAsistente = () => [process.env.MOTOR_ASISTENTE_SECRET, process.env.MOTOR_ASISTENTE_SECRET_NEXT];
 
 export function checkHeaders(get: (name: string) => string | null, { idempotencia = true } = {}): { miembroId: string; idempotencyKey: string } | Rechazo {
   const miembroId = (get("x-lavori-miembro") ?? "").trim();
@@ -44,7 +52,7 @@ function traeTarifa(x: unknown, depth = 0): boolean {
   return Object.entries(x).some(([k, v]) => k.toLowerCase() === "tarifa" || traeTarifa(v, depth + 1));
 }
 
-function urlValida(raw: string): boolean {
+function urlValida(raw: string, hosts = hostsPermitidos()): boolean {
   if (raw.length > MAX_URL) return false;
   let u: URL;
   try {
@@ -54,8 +62,7 @@ function urlValida(raw: string): boolean {
   }
   if (u.protocol !== "https:" || u.username || u.password) return false;
   const host = u.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.startsWith("[")) return false;
-  return !/^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  return hosts.has(host);
 }
 
 const nombreDeUrl = (url: string) => {
@@ -104,7 +111,7 @@ export function parseBody(raw: string): Peticion | Rechazo {
   for (const [i, a] of b.archivos.entries()) {
     if (!a || typeof a !== "object") return rechazo(400, `archivos[${i}] no es un objeto.`);
     const { url, nombre, tipo, sha256 } = a as Record<string, unknown>;
-    if (typeof url !== "string" || !urlValida(url)) return rechazo(400, `archivos[${i}].url debe ser una URL https pública.`);
+    if (typeof url !== "string" || !urlValida(url)) return rechazo(400, `archivos[${i}].url debe ser una URL https del almacenamiento autorizado.`);
     if (nombre !== undefined && nombre !== null && typeof nombre !== "string") return rechazo(400, `archivos[${i}].nombre debe ser texto.`);
     if (tipo !== undefined && tipo !== null && (typeof tipo !== "string" || tipo.length > 100)) return rechazo(400, `archivos[${i}].tipo debe ser un tipo MIME.`);
     if (sha256 !== undefined && sha256 !== null && (typeof sha256 !== "string" || !SHA256.test(sha256.toLowerCase()))) return rechazo(400, `archivos[${i}].sha256 debe ser un SHA-256 en hexadecimal.`);
@@ -138,4 +145,13 @@ export function bodyHash(p: Peticion): string {
     return { ...a, url: `${u.origin}${u.pathname}` };
   });
   return createHash("sha256").update(JSON.stringify({ ...p, archivos })).digest("hex");
+}
+
+/** T1: no response of the service may be cached (they carry holder names). */
+export function sinCache<A extends unknown[]>(h: (...a: A) => Promise<Response>): (...a: A) => Promise<Response> {
+  return async (...a) => {
+    const res = await h(...a);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  };
 }

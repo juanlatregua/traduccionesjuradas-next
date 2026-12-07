@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { sinCache } from "@/lib/motor-asistente/peticion.ts";
 import { prisma } from "@/lib/prisma";
-import { bodyHash, checkAuth, checkHeaders, esRechazo, parseBody, type Rechazo } from "@/lib/motor-asistente/peticion.ts";
+import { bodyHash, checkAuth, secretosAsistente, checkHeaders, esRechazo, parseBody, type Rechazo } from "@/lib/motor-asistente/peticion.ts";
 import { decidirCupo } from "@/lib/motor-asistente/cupos.ts";
 import { caducaEn } from "@/lib/motor-asistente/cifrado.ts";
 import { DescargaError, descargarTodo, enSegundoPlano, motorListo, procesar, usoDe } from "@/lib/motor-asistente/server.ts";
@@ -17,9 +18,9 @@ const fail = (r: Rechazo, headers?: Record<string, string>) => {
 
 const isUniqueViolation = (err: unknown) => String((err as { code?: string })?.code ?? "") === "P2002";
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   const receivedAt = Date.now();
-  const auth = checkAuth(req.headers.get("authorization"), process.env.MOTOR_ASISTENTE_SECRET);
+  const auth = checkAuth(req.headers.get("authorization"), secretosAsistente());
   if (auth) return fail(auth);
   const headers = checkHeaders((n) => req.headers.get(n));
   if (esRechazo(headers)) return fail(headers);
@@ -69,3 +70,5 @@ export async function POST(req: Request) {
   if (!enSegundoPlano(job) && process.env.VERCEL) await job;
   return NextResponse.json({ id, estado: "en_cola" }, { status: 202 });
 }
+
+export const POST = sinCache(postHandler);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { sinCache } from "@/lib/motor-asistente/peticion.ts";
 import { prisma } from "@/lib/prisma";
-import { checkAuth, checkHeaders, esRechazo } from "@/lib/motor-asistente/peticion.ts";
+import { checkAuth, checkHeaders, esRechazo, secretosAsistente } from "@/lib/motor-asistente/peticion.ts";
 import { consultar } from "@/lib/motor-asistente/server.ts";
 
 export const runtime = "nodejs";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string } };
 
 function miembroDe(req: Request): string | NextResponse {
-  const auth = checkAuth(req.headers.get("authorization"), process.env.MOTOR_ASISTENTE_SECRET);
+  const auth = checkAuth(req.headers.get("authorization"), secretosAsistente());
   if (auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const h = checkHeaders((n) => req.headers.get(n), { idempotencia: false });
   if (esRechazo(h)) return NextResponse.json({ error: h.error }, { status: h.status });
@@ -20,7 +21,7 @@ function miembroDe(req: Request): string | NextResponse {
 
 const NO_EXISTE = () => NextResponse.json({ error: "No existe esa lectura." }, { status: 404 });
 
-export async function GET(req: Request, { params }: Ctx) {
+async function getHandler(req: Request, { params }: Ctx) {
   const miembroId = miembroDe(req);
   if (typeof miembroId !== "string") return miembroId;
   const fila = await prisma.asistenteLectura.findFirst({
@@ -32,7 +33,7 @@ export async function GET(req: Request, { params }: Ctx) {
   return NextResponse.json(r.body, { status: r.status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function DELETE(req: Request, { params }: Ctx) {
+async function deleteHandler(req: Request, { params }: Ctx) {
   const miembroId = miembroDe(req);
   if (typeof miembroId !== "string") return miembroId;
   const now = new Date();
@@ -44,3 +45,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   });
   return new NextResponse(null, { status: 204 });
 }
+
+export const GET = sinCache(getHandler);
+
+export const DELETE = sinCache(deleteHandler);

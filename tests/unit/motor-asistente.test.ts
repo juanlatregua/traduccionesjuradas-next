@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bodyHash, checkAuth, checkHeaders, esRechazo, parseBody, type Peticion } from "../../lib/motor-asistente/peticion.ts";
+import { bodyHash, checkAuth, checkHeaders, esRechazo, hostsPermitidos, parseBody, type Peticion } from "../../lib/motor-asistente/peticion.ts";
 import { caducaEn, caducada, cifrar, claveResultado, descifrar, RESULTADO_TTL_MS } from "../../lib/motor-asistente/cifrado.ts";
 import { CUPO, decidirCupo, inicioDelDia, segundosHastaMañana } from "../../lib/motor-asistente/cupos.ts";
 import { errorDeLectura, origenDeArchivos, respuestaCliente, resumenDe, salidaDeLectura } from "../../lib/motor-asistente/salida.ts";
 
+process.env.MOTOR_ASISTENTE_HOSTS = "blob.lavori.es,x.es";
+const M = "0123456789abcdef0123456789abcdef";
 const URL_OK = "https://blob.lavori.es/privado/acta.pdf?firma=abc";
 const body = (extra: Record<string, unknown> = {}) => JSON.stringify({ archivos: [{ url: URL_OK, nombre: "acta.pdf", tipo: "application/pdf" }], par: { destino: "es" }, idiomaCliente: "fr", agenda: null, ...extra });
 const ok = (raw: string) => {
@@ -23,15 +25,29 @@ test("auth: sin secreto 503, bearer distinto 401, bearer correcto pasa", () => {
   assert.equal(checkAuth("Bearer otro", "s3cr3t")?.status, 401);
   assert.equal(checkAuth("s3cr3t", "s3cr3t")?.status, 401);
   assert.equal(checkAuth("Bearer s3cr3t", "s3cr3t"), null);
+  assert.equal(checkAuth("Bearer nuevo", ["s3cr3t", "nuevo"]), null);
+  assert.equal(checkAuth("Bearer s3cr3t", ["s3cr3t", undefined]), null);
+  assert.equal(checkAuth("Bearer x", [undefined, undefined])?.status, 503);
+});
+
+test("hosts: por defecto solo el blob privado de lavori en fra1", () => {
+  const env = process.env.MOTOR_ASISTENTE_HOSTS;
+  delete process.env.MOTOR_ASISTENTE_HOSTS;
+  assert.deepEqual([...hostsPermitidos()], ["wn84khe0mbw27abc.private.blob.vercel-storage.com"]);
+  process.env.MOTOR_ASISTENTE_HOSTS = env;
+  assert.deepEqual([...hostsPermitidos("a.es, B.es")], ["a.es", "b.es"]);
+  assert.equal(status(JSON.stringify({ archivos: [{ url: "https://otro.example/a.pdf" }] })), 400);
 });
 
 test("cabeceras: X-Lavori-Miembro e Idempotency-Key obligatorias", () => {
   const h = (m: Record<string, string>) => (n: string) => m[n] ?? null;
   assert.equal((checkHeaders(h({ "idempotency-key": "1234567890" })) as { status: number }).status, 400);
-  assert.equal((checkHeaders(h({ "x-lavori-miembro": "m1" })) as { status: number }).status, 400);
+  assert.equal((checkHeaders(h({ "x-lavori-miembro": M })) as { status: number }).status, 400);
+  assert.equal((checkHeaders(h({ "x-lavori-miembro": "m1", "idempotency-key": "1234567890" })) as { status: number }).status, 400);
+  assert.equal((checkHeaders(h({ "x-lavori-miembro": M.toUpperCase(), "idempotency-key": "1234567890" })) as { status: number }).status, 400);
   assert.equal((checkHeaders(h({ "x-lavori-miembro": "m 1", "idempotency-key": "1234567890" })) as { status: number }).status, 400);
-  assert.deepEqual(checkHeaders(h({ "x-lavori-miembro": "m1", "idempotency-key": "6f1c2d3e-aaaa" })), { miembroId: "m1", idempotencyKey: "6f1c2d3e-aaaa" });
-  assert.deepEqual(checkHeaders(h({ "x-lavori-miembro": "m1" }), { idempotencia: false }), { miembroId: "m1", idempotencyKey: "" });
+  assert.deepEqual(checkHeaders(h({ "x-lavori-miembro": M, "idempotency-key": "6f1c2d3e-aaaa" })), { miembroId: M, idempotencyKey: "6f1c2d3e-aaaa" });
+  assert.deepEqual(checkHeaders(h({ "x-lavori-miembro": M }), { idempotencia: false }), { miembroId: M, idempotencyKey: "" });
 });
 
 test("cuerpo: un campo tarifa, en cualquier nivel, es 400", () => {

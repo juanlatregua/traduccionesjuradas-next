@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:cr
 export const RESULTADO_TTL_MS = 60 * 60 * 1000;
 const VERSION = 1;
 
-/** AES-256 key derived (HKDF-SHA256) from MOTOR_ASISTENTE_SECRET: rotating the secret also makes pending results unreadable. */
+/** AES-256 key derived (HKDF-SHA256) from MOTOR_ASISTENTE_RESULT_KEY (own key, so rotating the Bearer does not touch it). */
 export function claveResultado(secret: string): Buffer {
   return Buffer.from(hkdfSync("sha256", secret, "tjnet-motor-asistente", "resultado-v1", 32));
 }

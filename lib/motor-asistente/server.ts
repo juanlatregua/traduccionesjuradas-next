@@ -114,7 +114,7 @@ function conTope<T>(p: Promise<T>, ms: number): Promise<T | "timeout"> {
 
 /** Background part of the POST: read, store usage (no names, no content) and the encrypted result. */
 export async function procesar(id: string, files: SourceFile[], p: Peticion, receivedAt: number): Promise<void> {
-  const key = claveResultado(process.env.MOTOR_ASISTENTE_SECRET!);
+  const key = claveResultado(process.env.MOTOR_ASISTENTE_RESULT_KEY || process.env.MOTOR_ASISTENTE_SECRET!);
   await prisma.asistenteLectura.update({ where: { id }, data: { estado: "leyendo" } });
 
   let estado: Estado;
@@ -171,7 +171,7 @@ export async function consultar(fila: Fila, now: Date): Promise<Respuesta> {
   if (!fila.resultadoCifrado) return CADUCADO;
   let guardado: Guardado;
   try {
-    guardado = descifrar<Guardado>(fila.resultadoCifrado, claveResultado(process.env.MOTOR_ASISTENTE_SECRET!), fila.id);
+    guardado = descifrar<Guardado>(fila.resultadoCifrado, claveResultado(process.env.MOTOR_ASISTENTE_RESULT_KEY || process.env.MOTOR_ASISTENTE_SECRET!), fila.id);
   } catch {
     return CADUCADO;
   }
