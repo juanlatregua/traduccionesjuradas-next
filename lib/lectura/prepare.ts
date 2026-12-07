@@ -219,6 +219,9 @@ async function expandZip(file: RawEntry, limits: BatchLimits, budget: Budget, he
         continue;
       }
       bytes = r.bytes;
+      if (bytes.length / Math.max(1, e.data.length) > limits.maxZipRatio) {
+        return { status: "too_large", limit: "bytes", max: limits.maxZipExpandedBytes, actual: bytes.length, reasonEs: `El ZIP «${file.name}» tiene una compresión anómala (posible bomba ZIP): no se abre.` };
+      }
     } else {
       skipped.push({ name, reasonEs: `entrada del ZIP con un método de compresión no admitido (${e.method})` });
       continue;

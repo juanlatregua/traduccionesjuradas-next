@@ -45,6 +45,13 @@ test("ZIP whose header lies about the size: inflation is cut at the batch cap", 
   if (r.status === "too_large") assert.equal(r.limit, "bytes");
 });
 
+test("ZIP that declares 0/0: the real ratio is checked after inflating, and entry names are only labels", async () => {
+  const bomb = lieAboutSizes(await zipOf({ "../../etc/ceros.pdf": new Uint8Array(5 * 1024 * 1024) }), 0);
+  const r = await prepareBatch([{ name: "cero.zip", bytes: bomb }]);
+  assert.equal(r.status, "too_large");
+  if (r.status === "too_large") assert.match(r.reasonEs, /bomba ZIP/);
+});
+
 test("ZIP volume cap is per batch, not per ZIP; entry count is checked before reading", async () => {
   const part = new Uint8Array(700 * 1024).map((_, i) => (i * 31) % 251);
   const a = await zipOf({ "a.bin": part });
