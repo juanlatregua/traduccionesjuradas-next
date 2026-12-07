@@ -13,7 +13,7 @@ const lang = (s: string | null | undefined) => (s || "").trim().toLowerCase();
  * `needsReview` carries the batch-level reasons and this document's own: only an empty list may ever price unattended.
  */
 export function priceHint(
-  document: Pick<ReadDocumentRaw, "id" | "type" | "category" | "sourceLang" | "parts" | "apostille"> & { annexes?: ReadDocumentRaw["annexes"]; words?: number | null; estimatedWords?: number },
+  document: Pick<ReadDocumentRaw, "id" | "type" | "category" | "sourceLang" | "parts" | "apostille" | "twoSided"> & { annexes?: ReadDocumentRaw["annexes"]; words?: number | null; estimatedWords?: number },
   targetLang: string,
   assessment?: Assessment,
 ): PriceHint {
@@ -32,6 +32,7 @@ export function priceHint(
       apostille: document.apostille !== null,
       // The apostille sheets are already outside `parts`: nothing to discount.
       apostilleOnSeparatePage: false,
+      twoSided: document.twoSided === true && (document.annexes ?? []).length === 0,
     }),
   };
 }

@@ -43,6 +43,7 @@ export function doc(id: string, parts: [number, number][], extra: Partial<ReadDo
     hasTables: false,
     hasHandwriting: false,
     isBilingualDuplicate: false,
+    twoSided: false,
     confidence: 0.9,
     groupingReason: "mismo titular y numeración",
     ...extra,

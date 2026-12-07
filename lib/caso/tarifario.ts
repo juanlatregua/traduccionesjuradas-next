@@ -11,7 +11,7 @@ const code = (s: string | null | undefined) => String(s || "").trim().toLowerCas
 const RIESGO_TIPOS = new Set(["tax_return", "payslip", "company_registration", "apostille"]);
 
 /** Lo único que la lectura objeta a todo par no-FR (no hay tarifa francesa): no es una duda del documento. */
-const SIN_TARIFA_FR = new Set(["pair_without_tariff", "no_tariff"]);
+const SIN_TARIFA_FR = new Set(["pair_without_tariff", "no_tariff", "two_sided"]);
 
 export type ClaveDoc = { ok: true; clave: ClaveTarifa } | { ok: false; reason: string };
 

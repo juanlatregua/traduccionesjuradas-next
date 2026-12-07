@@ -7,7 +7,7 @@ import { minSaleCents } from "../dinero/suggest.ts";
 import { formatEuros } from "../dinero/format.ts";
 import { priceFrToEs, type FrPrice } from "../dinero/tariff-fr.ts";
 import { customerRateFor, type CustomerRate } from "../dinero/customer-rate.ts";
-import { apostilleCount, labelOf, type WorkingDocument } from "./documents.ts";
+import { apostilleCount, isTwoSided, labelOf, type WorkingDocument } from "./documents.ts";
 
 export type LectureFile = { position: number | null; url: string | null; pageCount: number | null; name: string };
 
@@ -62,6 +62,7 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
       apostille: doc.apostille !== null,
       ...(doc.apostille ? { apostilles: apostilleCount(doc.apostille) } : {}),
       apostilleOnSeparatePage: false,
+      twoSided: isTwoSided(doc),
       bankStatementsInQuote,
       // Campaña después del tipo: una apostilla suelta no es un documento de 25 € (como apostille_only en la puerta vieja).
       regularization: regularization && String(doc.type).trim().toLowerCase() !== "apostille",
