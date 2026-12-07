@@ -1,3 +1,22 @@
+import { isZipDocument } from "./zip-entries.ts";
+
+const EXPEDIENTE_ALLOWED_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/heic",
+  "image/tiff",
+  "image/webp",
+  // Un zip se registra y se abre en el acto: cada PDF/imagen queda como documento propio (Elsa, 6-dic).
+  "application/zip",
+  "application/x-zip-compressed",
+]);
+
+/** ¿Entra este adjunto en el expediente? Graph a veces da los zip como application/octet-stream: el nombre .zip basta. */
+export const expedienteAdmite = (contentType: string, name?: string | null) =>
+  EXPEDIENTE_ALLOWED_TYPES.has(String(contentType || "").toLowerCase()) || isZipDocument({ fileName: name, mimeType: null });
+
 const MIN_IMAGE_BYTES = 30 * 1024;
 
 /** Firma/logo: imagen pequeña, inline o no. Una foto pegada en el cuerpo (iPhone la marca inline) cuenta como adjunto. */

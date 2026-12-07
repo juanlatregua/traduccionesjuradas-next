@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { cleanSha256 } from "@/lib/vigia-dup-hash";
 import { putDoc } from "@/lib/blob-store";
+import { expandZipDocument, isZipDocument } from "@/lib/expediente-unzip";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { casoIdEnSombra, quoteVivoComoAncla } from "@/lib/caso/sombra";
@@ -17,7 +18,7 @@ import {
   listSentMessages,
 } from "@/lib/azure-mail-read";
 import { isStaffEmail } from "@/lib/staff-access";
-import { isSignatureLike, isSignatureImage } from "@/lib/inbox-attachments";
+import { expedienteAdmite, isSignatureLike, isSignatureImage } from "@/lib/inbox-attachments";
 
 const FIRST_SYNC_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const RESYNC_OVERLAP_MS = 2 * 24 * 60 * 60 * 1000;
@@ -335,17 +336,23 @@ export async function syncInboxEmails(): Promise<InboxSyncResult> {
 // así que /zona-traductor/presupuesto?exp=REF los analiza y tarifica igual.
 // Sin IA aquí: el análisis se difiere al builder (coste solo cuando Juan actúa).
 
-const EXPEDIENTE_ALLOWED_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/heic",
-  "image/tiff",
-  "image/webp",
-]);
+
 const EXPEDIENTE_MAX_FILE_BYTES = 20 * 1024 * 1024; // mismo tope que /api/documents/upload
 const EXPEDIENTE_MAX_DOCS = 40;
+
+async function expandZips(sessionToken: string, skipped: string[]): Promise<number> {
+  const zips = (await prisma.documentAnalysis.findMany({ where: { sessionToken }, select: { id: true, fileName: true, mimeType: true } })).filter(isZipDocument);
+  for (const z of zips) {
+    try {
+      const r = await expandZipDocument(z.id);
+      skipped.push(...r.skipped.map((n) => `${z.fileName} › ${n}`));
+    } catch (err) {
+      console.error("[inbox] zip no abierto", z.fileName, err);
+      skipped.push(`${z.fileName} (zip no se pudo abrir)`);
+    }
+  }
+  return prisma.documentAnalysis.count({ where: { sessionToken } });
+}
 
 /** EXP-XXXXXX determinista a partir del email: repetir el botón no duplica. */
 export function expedienteRefForInbound(inboundId: string): string {
@@ -405,7 +412,7 @@ export async function buildExpedienteFromInbound(inbound: {
     const rowsWa = media
       .filter((m) => {
         const ct = String(m?.contentType || "").toLowerCase();
-        if (!EXPEDIENTE_ALLOWED_TYPES.has(ct)) {
+        if (!expedienteAdmite(ct, m?.name)) {
           skippedWa.push(`${m?.name || "archivo"} (${ct || "?"})`);
           return false;
         }
@@ -434,14 +441,14 @@ export async function buildExpedienteFromInbound(inbound: {
         status: "UPLOADED" as const,
       })),
     });
-    return { ref, docs: rowsWa.length, skipped: skippedWa, reused: false };
+    return { ref, docs: await expandZips(sessionToken, skippedWa), skipped: skippedWa, reused: false };
   }
 
   const attachments = await listInboxAttachments(inbound.graphId);
   const skipped: string[] = [];
   const usable = attachments.filter((a) => {
     if (isSignatureLike(a)) return false;
-    if (!EXPEDIENTE_ALLOWED_TYPES.has(a.contentType)) {
+    if (!expedienteAdmite(a.contentType, a.name)) {
       skipped.push(`${a.name} (${a.contentType})`);
       return false;
     }
@@ -482,7 +489,7 @@ export async function buildExpedienteFromInbound(inbound: {
       status: "UPLOADED" as const,
     })),
   });
-  return { ref, docs: rows.length, skipped, reused: false };
+  return { ref, docs: await expandZips(sessionToken, skipped), skipped, reused: false };
 }
 
 /**

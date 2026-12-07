@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSignatureLike } from "../../lib/inbox-attachments.ts";
+import { expedienteAdmite, isSignatureLike } from "../../lib/inbox-attachments.ts";
 
 test("justificante de Aline: foto inline de 212 KB (iPhone) cuenta como adjunto", () => {
   assert.equal(isSignatureLike({ contentType: "image/jpeg", size: 212362, isInline: true }), false);
@@ -37,4 +37,11 @@ test("isSignatureImage: sin dimensiones no descarta; adjunto no inline nunca por
   assert.equal(img({ isInline: false, width: 100, height: 100 }), false);
   assert.equal(img({ size: 1000, isInline: false }), true);
   assert.equal(img({ contentType: "application/pdf", isInline: true }), true);
+});
+
+test("expediente de la bandeja: el zip entra (también como octet-stream); un .exe no", () => {
+  assert.equal(expedienteAdmite("application/x-zip-compressed", "Traducción.zip"), true);
+  assert.equal(expedienteAdmite("application/octet-stream", "docs.ZIP"), true);
+  assert.equal(expedienteAdmite("application/pdf", "a.pdf"), true);
+  assert.equal(expedienteAdmite("application/octet-stream", "setup.exe"), false);
 });
