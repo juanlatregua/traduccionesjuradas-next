@@ -41,7 +41,7 @@ export class DescargaError extends Error {
 async function descargar(url: string, nombre: string, room: number): Promise<Uint8Array> {
   let res: Response;
   try {
-    res = await fetch(url, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(DESCARGA_MS) });
+    res = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(DESCARGA_MS) });
   } catch {
     throw new DescargaError(422, `«${nombre}»: no se pudo descargar (tiempo agotado o URL inalcanzable).`);
   }
