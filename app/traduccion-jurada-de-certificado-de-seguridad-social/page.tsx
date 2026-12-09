@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title:
     "Traducción Jurada Certificado Seguridad Social · Francés↔Español · MAEC",
   description:
-    "Traducción jurada de certificados de Seguridad Social: nóminas CNSS, cotizaciones, vida laboral y prestaciones. Traductor jurado oficial MAEC nº 3850. Presupuesto gratis.",
+    "Traducción jurada de certificados de Seguridad Social: nóminas CNSS, cotizaciones, vida laboral y prestaciones. Traductores jurados oficiales nombrados por el MAEC. Presupuesto gratis.",
   alternates: {
     canonical:
       "https://www.traduccionesjuradas.net/traduccion-jurada-de-certificado-de-seguridad-social",
@@ -48,11 +48,6 @@ export default function TraduccionJuradaCertificadoSeguridadSocialPage() {
         serviceDescription="Traducción jurada oficial de certificados de Seguridad Social extranjeros: cotizaciones, nóminas, vidas laborales y prestaciones."
         serviceUrl="https://www.traduccionesjuradas.net/traduccion-jurada-de-certificado-de-seguridad-social"
         brand={{ "@type": "Brand", name: "HBTJ Consultores Lingüísticos" }}
-        provider={{
-          "@type": "Person",
-          name: "Juan Silva Moreno",
-          jobTitle: "Traductor Jurado Oficial MAEC nº 3850",
-        }}
       />
       <SchemaBreadcrumbs
         id="breadcrumbs-seguridad-social"
@@ -78,7 +73,7 @@ export default function TraduccionJuradaCertificadoSeguridadSocialPage() {
           vidas laborales, prestaciones — necesitan{" "}
           <strong>traducción jurada</strong> para muchos trámites de extranjería,
           residencia y trabajo en España. Traducción firmada por traductor jurado
-          oficial MAEC nº 3850.
+          oficial nombrado por el MAEC.
         </p>
       </header>
 

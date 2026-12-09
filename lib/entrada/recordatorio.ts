@@ -60,45 +60,45 @@ export function selectRecordatorios(entradas: EntradaAMedias[], now: Date, skip:
   );
 }
 
-const T: Record<EntradaLang, { subject: string; body(url: string): string }> = {
+const T: Record<EntradaLang, { subject: string; body(url: string, french: boolean): string }> = {
   es: {
     subject: "Tus documentos siguen guardados — traduccionesjuradas.net",
-    body: (url) =>
+    body: (url, fr) =>
       "Hola:\nSubiste tus documentos pero aún no nos has pedido el presupuesto. Siguen guardados.\n" +
-      `Para recibirlo, vuelve a ${url} desde el mismo dispositivo y pulsa «Pedir mi presupuesto». Si te resulta más cómodo, responde a este correo y Juan te lo prepara con lo que ya subiste.\n` +
-      "Si ya no lo necesitas, no hace falta que hagas nada: no te escribiremos más por esto.\nJuan Silva Moreno · Traductor jurado MAEC nº 3850",
+      `Para recibirlo, vuelve a ${url} desde el mismo dispositivo y pulsa «Pedir mi presupuesto». Si te resulta más cómodo, responde a este correo y ${fr ? "Juan" : "el equipo"} te lo prepara con lo que ya subiste.\n` +
+      "Si ya no lo necesitas, no hace falta que hagas nada: no te escribiremos más por esto.\n" + (fr ? "Juan Silva Moreno · Traductor jurado MAEC nº 3850" : "El equipo de traductores jurados oficiales de traduccionesjuradas.net"),
   },
   fr: {
     subject: "Vos documents sont toujours enregistrés — traduccionesjuradas.net",
-    body: (url) =>
+    body: (url, fr) =>
       "Bonjour,\nVous avez envoyé vos documents mais vous ne nous avez pas encore demandé le devis. Ils sont toujours enregistrés.\n" +
-      `Pour le recevoir, revenez sur ${url} depuis le même appareil et appuyez sur « Demander mon devis ». Si c'est plus simple, répondez à ce message et Juan vous le prépare avec ce que vous avez déjà envoyé.\n` +
-      "Si vous n'en avez plus besoin, vous n'avez rien à faire : nous ne vous écrirons plus à ce sujet.\nJuan Silva Moreno · Traducteur assermenté MAEC nº 3850",
+      `Pour le recevoir, revenez sur ${url} depuis le même appareil et appuyez sur « Demander mon devis ». Si c'est plus simple, répondez à ce message et ${fr ? "Juan" : "notre équipe"} vous le prépare avec ce que vous avez déjà envoyé.\n` +
+      "Si vous n'en avez plus besoin, vous n'avez rien à faire : nous ne vous écrirons plus à ce sujet.\n" + (fr ? "Juan Silva Moreno · Traducteur assermenté MAEC nº 3850" : "L'équipe de traducteurs assermentés officiels de traduccionesjuradas.net"),
   },
   en: {
     subject: "Your documents are still saved — traduccionesjuradas.net",
-    body: (url) =>
+    body: (url, fr) =>
       "Hello,\nYou uploaded your documents but have not asked for your quote yet. They are still saved.\n" +
-      `To get it, go back to ${url} on the same device and press «Request my quote». If it is easier, just reply to this email and Juan will prepare it with what you already uploaded.\n` +
-      "If you no longer need it, there is nothing to do: we will not write to you about this again.\nJuan Silva Moreno · Sworn translator MAEC no. 3850",
+      `To get it, go back to ${url} on the same device and press «Request my quote». If it is easier, just reply to this email and ${fr ? "Juan" : "our team"} will prepare it with what you already uploaded.\n` +
+      "If you no longer need it, there is nothing to do: we will not write to you about this again.\n" + (fr ? "Juan Silva Moreno · Sworn translator MAEC no. 3850" : "The team of official sworn translators at traduccionesjuradas.net"),
   },
   de: {
     subject: "Ihre Unterlagen sind weiterhin gespeichert — traduccionesjuradas.net",
-    body: (url) =>
+    body: (url, fr) =>
       "Guten Tag,\nSie haben Ihre Unterlagen hochgeladen, aber noch kein Angebot angefordert. Sie sind weiterhin gespeichert.\n" +
-      `Um es zu erhalten, öffnen Sie ${url} auf demselben Gerät und tippen Sie auf «Mein Angebot anfordern». Wenn es Ihnen lieber ist, antworten Sie einfach auf diese E-Mail, und Juan erstellt es mit dem, was Sie bereits hochgeladen haben.\n` +
-      "Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun: Wir schreiben Ihnen deswegen nicht mehr.\nJuan Silva Moreno · Vereidigter Übersetzer MAEC Nr. 3850",
+      `Um es zu erhalten, öffnen Sie ${url} auf demselben Gerät und tippen Sie auf «Mein Angebot anfordern». Wenn es Ihnen lieber ist, antworten Sie einfach auf diese E-Mail, und ${fr ? "Juan" : "unser Team"} erstellt es mit dem, was Sie bereits hochgeladen haben.\n` +
+      "Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun: Wir schreiben Ihnen deswegen nicht mehr.\n" + (fr ? "Juan Silva Moreno · Vereidigter Übersetzer MAEC Nr. 3850" : "Das Team der offiziell vereidigten Übersetzer von traduccionesjuradas.net"),
   },
   pt: {
     subject: "Os seus documentos continuam guardados — traduccionesjuradas.net",
-    body: (url) =>
+    body: (url, fr) =>
       "Olá,\nEnviou os seus documentos mas ainda não nos pediu o orçamento. Continuam guardados.\n" +
-      `Para o receber, volte a ${url} no mesmo dispositivo e carregue em «Pedir meu orçamento». Se for mais prático, responda a este e-mail e o Juan prepara-o com o que já enviou.\n` +
-      "Se já não precisar, não tem de fazer nada: não voltaremos a escrever-lhe sobre isto.\nJuan Silva Moreno · Tradutor juramentado MAEC nº 3850",
+      `Para o receber, volte a ${url} no mesmo dispositivo e carregue em «Pedir meu orçamento». Se for mais prático, responda a este e-mail e ${fr ? "o Juan" : "a equipe"} prepara-o com o que já enviou.\n` +
+      "Se já não precisar, não tem de fazer nada: não voltaremos a escrever-lhe sobre isto.\n" + (fr ? "Juan Silva Moreno · Tradutor juramentado MAEC nº 3850" : "A equipe de tradutores juramentados oficiais de traduccionesjuradas.net"),
   },
 };
 
-export function recordatorioEmail(lang: string | null, url: string) {
+export function recordatorioEmail(lang: string | null, url: string, french = false) {
   const l = (lang && lang in T ? lang : "es") as EntradaLang;
-  return { subject: T[l].subject, text: `${T[l].body(`${url}?l=${l}`)}\n\n${BAJA[l]}` };
+  return { subject: T[l].subject, text: `${T[l].body(`${url}?l=${l}`, french)}\n\n${BAJA[l]}` };
 }

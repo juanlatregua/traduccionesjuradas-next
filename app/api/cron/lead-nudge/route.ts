@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendLeadNudgeEmail } from "@/lib/email";
+import { includesFrench } from "@/lib/price-request-ack";
 import { getLanguageName, isPublicAutoPriceable } from "@/lib/pricing-engine/languages";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isPlaceholderEmail } from "@/lib/azure-mail";
@@ -124,6 +125,7 @@ export async function GET(req: Request) {
         toEmail: g.email,
         clientName: g.clientName,
         locale,
+        french: includesFrench(...g.rows.flatMap((l) => [l.sourceLanguage, l.targetLanguage])),
         docs: g.rows.map((l) => {
           const src = (l.sourceLanguage || "").toLowerCase();
           const tgt = (l.targetLanguage || "").toLowerCase();

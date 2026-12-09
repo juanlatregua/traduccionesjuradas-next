@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { includesFrench } from "@/lib/price-request-ack";
 import { hasCronSecret } from "@/lib/cron-auth";
 import { sendMail } from "@/lib/azure-mail";
 import { renderSimpleEmailHtml } from "@/lib/quote-messages";
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
       updatedAt: { lte: new Date(now.getTime() - RECORDATORIO_TRAS_MS), gte: new Date(now.getTime() - RECORDATORIO_HASTA_MS) },
     },
     take: 100,
-    select: { id: true, estado: true, canal: true, email: true, emailVerifiedAt: true, marketingConsentAt: true, updatedAt: true, lang: true, casoId: true },
+    select: { id: true, estado: true, canal: true, email: true, emailVerifiedAt: true, marketingConsentAt: true, updatedAt: true, lang: true, casoId: true, sourceLang: true, targetLang: true, targetLangs: true },
   });
   if (rows.length === 0) return Response.json({ ok: true, sent: 0 });
 
@@ -77,7 +78,8 @@ export async function GET(req: Request) {
       .then(() => true)
       .catch(() => false);
     if (!claimed) continue;
-    const { subject, text } = recordatorioEmail(rows.find((r) => r.id === e.id)?.lang ?? null, URL_PUERTA);
+    const row = rows.find((r) => r.id === e.id);
+    const { subject, text } = recordatorioEmail(row?.lang ?? null, URL_PUERTA, row ? includesFrench(row.sourceLang, row.targetLang, ...row.targetLangs) : false);
     try {
       await sendMail({ to: e.email!, subject, html: renderSimpleEmailHtml(text), text });
       sent++;

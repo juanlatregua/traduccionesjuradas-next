@@ -7,9 +7,9 @@ import { WHATSAPP_LINK } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title:
-    "Traducción Jurada de Sentencia Judicial · Francés↔Español · MAEC nº 3850",
+    "Traducción Jurada de Sentencia Judicial · Francés↔Español",
   description:
-    "Traducción jurada de sentencias judiciales extranjeras para su reconocimiento en España. Traductor jurado oficial MAEC nº 3850. Francés, inglés, alemán. Presupuesto personalizado.",
+    "Traducción jurada de sentencias judiciales extranjeras para su reconocimiento en España. Traductores jurados oficiales nombrados por el MAEC. Francés, inglés, alemán. Presupuesto personalizado.",
   alternates: {
     canonical:
       "https://www.traduccionesjuradas.net/traduccion-jurada-sentencia-judicial",
@@ -48,11 +48,6 @@ export default function TraduccionJuradaSentenciaJudicialPage() {
         serviceDescription="Traducción jurada oficial de sentencias judiciales extranjeras para procedimientos de exequátur y reconocimiento en España."
         serviceUrl="https://www.traduccionesjuradas.net/traduccion-jurada-sentencia-judicial"
         brand={{ "@type": "Brand", name: "HBTJ Consultores Lingüísticos" }}
-        provider={{
-          "@type": "Person",
-          name: "Juan Silva Moreno",
-          jobTitle: "Traductor Jurado Oficial MAEC nº 3850",
-        }}
       />
       <SchemaBreadcrumbs
         id="breadcrumbs-sentencia-judicial"

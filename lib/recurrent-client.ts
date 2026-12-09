@@ -81,9 +81,12 @@ export function recurrentClientLine(m: RecurrentMatch, lang: "es" | "fr"): strin
 }
 
 /** Línea de confianza del email de confirmación. Sin cifra de reseñas, se omite esa parte. */
-export function trustLine(lang: "es" | "fr", reviews?: number | null): string {
+export function trustLine(lang: "es" | "fr", reviews?: number | null, french = false): string {
   const reviewsPart = reviews && reviews > 0 ? ` · ${reviews} ${lang === "fr" ? "avis sur Google" : "reseñas en Google"}` : "";
-  return `${lang === "fr" ? "Traducteur assermenté MAEC nº 3850" : "Traductor jurado MAEC nº 3850"}${reviewsPart}`;
+  const base = french
+    ? lang === "fr" ? "Traducteur assermenté MAEC nº 3850" : "Traductor jurado MAEC nº 3850"
+    : lang === "fr" ? "Traducteurs assermentés officiels nommés par le MAEC" : "Traductores jurados oficiales nombrados por el MAEC";
+  return `${base}${reviewsPart}`;
 }
 
 export type BillingRow = { fiscalName: string; nif: string; address: string; city: string; postalCode: string; country: string };

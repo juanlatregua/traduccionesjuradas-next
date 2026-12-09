@@ -448,8 +448,8 @@ export default async function PaginaCiudad({
               desc: "Ministerio de Asuntos Exteriores, Unión Europea y Cooperación",
             },
             {
-              title: "Número de acreditación N.3850",
-              desc: "Registro oficial de Traductores-Intérpretes Jurados",
+              title: "Traductores jurados oficiales nombrados por el MAEC",
+              desc: "El equipo de HBTJ: profesionales inscritos en el registro oficial de Traductores-Intérpretes Jurados",
             },
             {
               title: "Validez oficial en toda España",

@@ -1084,6 +1084,7 @@ export async function sendLeadNudgeEmail(data: {
   docs: { label: string; priceEur: number | null }[];
   reviewUrl: string;
   askDeadline?: boolean;
+  french?: boolean;
 }) {
   const t = NUDGE_COPY[data.locale && NUDGE_COPY[data.locale] ? data.locale : "es"];
   const resumeUrl = `${SITE_BASE_URL}/presupuesto-instantaneo`;
@@ -1107,7 +1108,7 @@ export async function sendLeadNudgeEmail(data: {
     ${data.askDeadline ? `<p>${t.askDeadline}</p>` : ""}
     <p><a href="https://wa.me/34951333614" style="color:#059669; font-weight:600;">${t.whatsapp}</a></p>
     <p style="font-size:13px; color:#6b7280;">${t.ignore}</p>
-    <p>${t.signature}</p>
+    <p>${data.french ? t.signature : t.teamSignature}</p>
   `;
   await sendMail({ to: data.toEmail, subject: t.subject, html: wrapClientEmailHtml(html) });
 }

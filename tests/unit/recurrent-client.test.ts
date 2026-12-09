@@ -53,9 +53,9 @@ test("línea al cliente solo si recurrente, en su idioma", () => {
 });
 
 test("línea de confianza: con y sin cifra de reseñas", () => {
-  assert.equal(trustLine("es", 49), "Traductor jurado MAEC nº 3850 · 49 reseñas en Google");
-  assert.equal(trustLine("es", null), "Traductor jurado MAEC nº 3850");
-  assert.equal(trustLine("fr", 49), "Traducteur assermenté MAEC nº 3850 · 49 avis sur Google");
+  assert.equal(trustLine("es", 49, true), "Traductor jurado MAEC nº 3850 · 49 reseñas en Google");
+  assert.equal(trustLine("es", null, true), "Traductor jurado MAEC nº 3850");
+  assert.equal(trustLine("fr", 49, true), "Traducteur assermenté MAEC nº 3850 · 49 avis sur Google");
 });
 
 const fila = (fiscalName: string, nif: string): BillingRow => ({ fiscalName, nif, address: "C/ Mayor 1", city: "Málaga", postalCode: "29001", country: "España" });

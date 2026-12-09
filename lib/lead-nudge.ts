@@ -141,6 +141,7 @@ export type NudgeCopy = {
   askDeadline: string;
   ignore: string;
   signature: string;
+  teamSignature: string;
   pageTitle: string;
   pageBody: string;
   pageInvalid: string;
@@ -163,6 +164,7 @@ export const NUDGE_COPY: Record<NudgeLocale, NudgeCopy> = {
     askDeadline: "¿Tiene una fecha límite? Respóndanos a este correo con ella y ajustamos el plazo.",
     ignore: "Si ya no lo necesita, ignore este correo.",
     signature: SIGN,
+    teamSignature: "El equipo de traductores jurados oficiales de traduccionesjuradas.net",
     pageTitle: "Recibido",
     pageBody: "Un traductor jurado revisa su presupuesto y le escribe hoy.",
     pageInvalid: "Este enlace no es válido o ha caducado. Escríbanos por WhatsApp al 951 333 614.",
@@ -181,6 +183,7 @@ export const NUDGE_COPY: Record<NudgeLocale, NudgeCopy> = {
     askDeadline: "Avez-vous une date limite ? Répondez-nous à ce message en l'indiquant et nous adapterons le délai.",
     ignore: "Si vous n'en avez plus besoin, ignorez simplement ce message.",
     signature: "Juan Silva Moreno<br/>Traducteur-Interprète Juré (MAEC n° 3850)",
+    teamSignature: "L'équipe de traducteurs assermentés officiels de traduccionesjuradas.net",
     pageTitle: "Bien reçu",
     pageBody: "Un traducteur assermenté examine votre devis et vous écrit aujourd'hui.",
     pageInvalid: "Ce lien n'est pas valide ou a expiré. Écrivez-nous sur WhatsApp au +34 951 333 614.",
@@ -199,6 +202,7 @@ export const NUDGE_COPY: Record<NudgeLocale, NudgeCopy> = {
     askDeadline: "Do you have a deadline? Reply to this email with it and we will adjust the turnaround.",
     ignore: "If you no longer need it, simply ignore this email.",
     signature: "Juan Silva Moreno<br/>Sworn Translator-Interpreter (MAEC no. 3850)",
+    teamSignature: "The team of official sworn translators at traduccionesjuradas.net",
     pageTitle: "Received",
     pageBody: "A sworn translator is reviewing your quote and will write to you today.",
     pageInvalid: "This link is invalid or has expired. Message us on WhatsApp at +34 951 333 614.",
@@ -217,6 +221,7 @@ export const NUDGE_COPY: Record<NudgeLocale, NudgeCopy> = {
     askDeadline: "Haben Sie eine Frist? Antworten Sie uns einfach auf diese E-Mail mit dem Datum, und wir passen die Lieferzeit an.",
     ignore: "Wenn Sie es nicht mehr benötigen, ignorieren Sie diese E-Mail einfach.",
     signature: "Juan Silva Moreno<br/>Vereidigter Übersetzer und Dolmetscher (MAEC Nr. 3850)",
+    teamSignature: "Das Team der offiziell vereidigten Übersetzer von traduccionesjuradas.net",
     pageTitle: "Eingegangen",
     pageBody: "Ein vereidigter Übersetzer prüft Ihr Angebot und schreibt Ihnen heute.",
     pageInvalid: "Dieser Link ist ungültig oder abgelaufen. Schreiben Sie uns per WhatsApp: +34 951 333 614.",
@@ -235,6 +240,7 @@ export const NUDGE_COPY: Record<NudgeLocale, NudgeCopy> = {
     askDeadline: "Tem uma data limite? Responda a este email com ela e ajustamos o prazo.",
     ignore: "Se já não precisar, ignore simplesmente este email.",
     signature: "Juan Silva Moreno<br/>Tradutor-Intérprete Juramentado (MAEC n.º 3850)",
+    teamSignature: "A equipe de tradutores juramentados oficiais de traduccionesjuradas.net",
     pageTitle: "Recebido",
     pageBody: "Um tradutor juramentado está a rever o seu orçamento e escreve-lhe hoje.",
     pageInvalid: "Esta ligação não é válida ou expirou. Escreva-nos por WhatsApp: +34 951 333 614.",

@@ -7,7 +7,7 @@ import { WHATSAPP_LINK } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title:
-    "Traducción Jurada de Estatutos Sociales · MAEC nº 3850",
+    "Traducción Jurada de Estatutos Sociales",
   description:
     "Traducción jurada de estatutos sociales para el Registro Mercantil, constitución de sucursales y trámites notariales. Traductor jurado oficial acreditado por el MAEC. Francés: desde 0,08 € por palabra. Presupuesto cerrado antes de pagar.",
   alternates: {
@@ -48,11 +48,6 @@ export default function TraduccionJuradaEstatutosSocialesPage() {
         serviceDescription="Traducción jurada oficial de estatutos sociales y documentación mercantil para Registro Mercantil, notaría y tribunales en España."
         serviceUrl="https://www.traduccionesjuradas.net/traduccion-jurada-de-estatutos-sociales"
         brand={{ "@type": "Brand", name: "HBTJ Consultores Lingüísticos" }}
-        provider={{
-          "@type": "Person",
-          name: "Juan Silva Moreno",
-          jobTitle: "Traductor Jurado Oficial MAEC nº 3850",
-        }}
       />
       <SchemaBreadcrumbs
         id="breadcrumbs-estatutos-sociales"
@@ -77,7 +72,7 @@ export default function TraduccionJuradaEstatutosSocialesPage() {
         <p className="mt-3 text-base font-medium text-encre">
           Los estatutos sociales son el documento que fija el nombre, el objeto, el
           capital y el funcionamiento de una sociedad. Su traducción jurada, firmada
-          por traductor jurado oficial MAEC nº 3850, se presupuesta por palabras:
+          por traductor jurado oficial nombrado por el MAEC, se presupuesta por palabras:
           en francés, desde 0,08 € por palabra más IVA.
         </p>
         <p className="mt-3 text-sm text-sepia sm:text-base">
