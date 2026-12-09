@@ -55,6 +55,7 @@ import {
   type Segment,
   unreadAttachmentsReason,
 } from "@/lib/agente-bandeja-math";
+import { cargarNoClientes, esNoCliente } from "@/lib/no-cliente";
 import { ALIANZAS_DOMINIOS, ALIANZAS_EMAILS } from "./alianzas-contactos.ts";
 import { abs, hrefBandeja, hrefMontarDeBandeja, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
@@ -127,6 +128,7 @@ export async function runAgenteBandeja(opts: { deadlineAt: number }): Promise<{ 
     orderBy: { receivedAt: "asc" },
     take: 30,
   });
+  const noClientes = await cargarNoClientes();
   const colabRows = await prisma.collaborator.findMany({ select: { email: true, phone: true } });
   const collaborators = new Set(colabRows.map((c) => String(c.email || "").trim().toLowerCase()).filter(Boolean));
   // WhatsApp: casa, staff y colaboradores se filtran por teléfono (el email es un marcador).
@@ -143,6 +145,7 @@ export async function runAgenteBandeja(opts: { deadlineAt: number }): Promise<{ 
         !looksAutomated({ fromEmail: r.fromEmail, subject: r.subject, body: r.bodyText || r.bodyPreview }) &&
         !looksLikePaymentOrInvoice({ subject: r.subject, body: r.bodyText || r.bodyPreview, proofJson: r.proofJson }) &&
         !looksLikeVendorPitch({ subject: r.subject, body: r.bodyText || r.bodyPreview }) &&
+        !esNoCliente(noClientes, { email: r.fromEmail, phone: r.fromPhone, casoId: r.casoId }) &&
         // Respuesta a nuestra presentación (alianzas): solo entra si en su texto pide una traducción.
         !(isAlianzaContact(r.fromEmail, ALIANZAS_EMAILS, ALIANZAS_DOMINIOS) && !pideTraduccion(r.bodyText || r.bodyPreview, Array.isArray(r.mediaJson) && r.mediaJson.length > 0))
     )

@@ -88,6 +88,7 @@ function EmailCard({
   const [sending, setSending] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [building, setBuilding] = useState(false);
+  const [marcando, setMarcando] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const replied = row.status === "REPLIED";
@@ -160,6 +161,28 @@ function EmailCard({
       setFeedback({ ok: false, text: `✗ ${err?.message || "Error al archivar."}` });
     } finally {
       setArchiving(false);
+    }
+  }
+
+  async function noEsCliente() {
+    if (!window.confirm("¿Marcar a este remitente como NO CLIENTE?\n\nSe archivan sus emails, se borran sus presupuestos en borrador (los enviados no se tocan), se cancela su caso y deja de salir en «recuperar» del vigía y en el agente de bandeja.")) return;
+    setMarcando(true);
+    setFeedback({ ok: true, text: "Marcando como no cliente…" });
+    try {
+      const res = await fetch(`/api/admin/inbox/${row.id}/no-cliente`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo marcar.");
+      onUpdate(row.id, { status: "ARCHIVED" });
+      const partes = [
+        `${data.archivados} email(s) archivado(s)`,
+        data.borrados?.length ? `borrados ${data.borrados.join(", ")}` : "ningún borrador que borrar",
+        data.enviadosIntactos?.length ? `enviados sin tocar: ${data.enviadosIntactos.join(", ")}` : "",
+      ].filter(Boolean);
+      setFeedback({ ok: true, text: `✓ No es cliente: ${partes.join(" · ")}. Ya no sale en el vigía.` });
+    } catch (err: any) {
+      setFeedback({ ok: false, text: `✗ ${err?.message || "Error al marcar."}` });
+    } finally {
+      setMarcando(false);
     }
   }
 
@@ -268,6 +291,15 @@ function EmailCard({
               className={`rounded-md border border-slate-300 px-2 py-0.5 font-semibold text-[#52606D] hover:bg-slate-50 disabled:opacity-50`}
             >
               {row.status === "ARCHIVED" ? "Desarchivar" : "Archivar"}
+            </button>
+            <button
+              type="button"
+              onClick={noEsCliente}
+              disabled={marcando}
+              className="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              title="Medio, agencia, proveedor o alianza: lo saca del vigía y del agente para siempre"
+            >
+              {marcando ? "Marcando…" : "No es cliente"}
             </button>
           </div>
 

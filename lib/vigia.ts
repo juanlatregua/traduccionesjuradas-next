@@ -17,6 +17,7 @@ import { linkedExpenseFor } from "@/lib/cierre-math";
 import { cierreLostReasonUrl } from "@/lib/cierre-token";
 import { QUOTE_LOST_REASONS, QUOTE_LOST_REASON_LABELS, effectiveLostReasonLabel } from "@/lib/quote-lost-reasons";
 import { abs, hrefCliente, hrefConstructor, hrefPedido, hrefPresupuesto, hrefVigia } from "./staff-links.ts";
+import { cargarNoClientes, esNoCliente } from "@/lib/no-cliente";
 
 const SITE = "https://www.traduccionesjuradas.net";
 const MARGIN_PCT = 12; // horquilla de Juan 10-15 % sobre el coste del jurado (24-ago-2026)
@@ -93,7 +94,9 @@ export async function buildVigia(days = 7): Promise<Vigia> {
   const act = (stake: number, urgencia: number, que: string, link: string, extra: Partial<RawAction> = {}) => actions.push({ stake: Math.round(stake), urgencia, que, link, ...extra });
 
   /* ───────── 0. Datos y grafo de PERSONAS ───────── */
-  const solicitudes = await prisma.lavoriPriceRequest.findMany({ where: { createdAt: { gte: SINCE } }, orderBy: { createdAt: "desc" } });
+  // «No es cliente» (bandeja): ni sus leads, ni sus presupuestos, ni sus solicitudes generan avisos.
+  const noClientes = await cargarNoClientes();
+  const solicitudes = (await prisma.lavoriPriceRequest.findMany({ where: { createdAt: { gte: SINCE } }, orderBy: { createdAt: "desc" } })).filter((s) => !esNoCliente(noClientes, { casoId: s.casoId }));
   const quoteIds = solicitudes.map((s) => s.quoteId).filter((x): x is string => !!x);
   const quotesOfSolicitudes = quoteIds.length
     ? await prisma.quote.findMany({ where: { id: { in: quoteIds } }, select: { id: true, quoteNumber: true, status: true, total: true } })
@@ -107,7 +110,7 @@ export async function buildVigia(days = 7): Promise<Vigia> {
     where: { paymentStatus: "PAID", paidAt: { gte: SINCE } },
     select: { reference: true, status: true, clientEmail: true, clientName: true, clientPhone: true, langPair: true, paidAt: true, casoId: true },
   });
-  const [docLeads, windowQuotes, openQuotes, marcasDb, entradaLeadDocs] = await Promise.all([
+  const [docLeadsAll, windowQuotesAll, openQuotesAll, marcasDb, entradaLeadDocsAll] = await Promise.all([
     prisma.documentAnalysis.findMany({
       // El Lector de requerimientos pide email (24-sep) pero no es un lead de traducción.
       where: { createdAt: { gte: SINCE }, clientEmail: { not: null }, orderId: null, NOT: [{ sessionToken: { startsWith: "exp:" } }, { sessionToken: { startsWith: "staff:" } }, { sessionToken: { startsWith: ENTRADA_SESSION_PREFIX } }], AND: [{ OR: [{ source: null }, { source: { notIn: ["lector", "prueba"] } }] }] },
@@ -125,6 +128,12 @@ export async function buildVigia(days = 7): Promise<Vigia> {
     prisma.funnelEvent.findMany({ where: { step: { in: ["vigia_tratado", "vigia_posponer"] }, createdAt: { gte: new Date(NOW.getTime() - 8 * 864e5) } }, select: { sessionId: true, step: true, createdAt: true, metadata: true } }).catch(() => []),
     loadEntradaLeads(SINCE),
   ]);
+  const fueraLead = (d: { clientEmail?: string | null; clientPhone?: string | null; casoId?: string | null }) => !esNoCliente(noClientes, { email: d.clientEmail, phone: d.clientPhone, casoId: d.casoId });
+  const fueraQuote = (q: { customerEmail: string; customerPhone?: string | null; casoId: string | null }) => !esNoCliente(noClientes, { email: q.customerEmail, phone: q.customerPhone, casoId: q.casoId });
+  const docLeads = docLeadsAll.filter(fueraLead);
+  const entradaLeadDocs = entradaLeadDocsAll.filter(fueraLead);
+  const windowQuotes = windowQuotesAll.filter(fueraQuote);
+  const openQuotes = openQuotesAll.filter(fueraQuote);
   const leadDocs: ((typeof docLeads)[number] & { link?: string })[] = [...docLeads, ...entradaLeadDocs];
   type QLite = { holder: string | null; name: string; id: string; email: string; phone: string | null; numero: string; status: string; par: string; expRef: string | null; createdAt: Date; cerradoSinRespuesta?: boolean; casoId: string | null };
   const quoteMap = new Map<string, QLite>();
