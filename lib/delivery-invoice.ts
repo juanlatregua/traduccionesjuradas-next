@@ -14,6 +14,7 @@ import { buildIssuedInvoiceAttachment } from "@/lib/delivery-attachments";
 import { composeInvoiceOnlyEmail, sendInvoiceOnlyEmail } from "@/lib/email";
 import { sendEmailWithRetry } from "@/lib/email-retry";
 import { getReviewUrl, greetingName, toDeliveryLang } from "@/lib/delivery-message";
+import { includesFrench } from "@/lib/price-request-ack";
 import {
   ANONYMOUS_CLIENT_NAME,
   billingDataMissing,
@@ -229,6 +230,7 @@ export async function sendInvoiceAfterClientBilling(orderId: string, actorEmail:
       lang: toDeliveryLang(order.clientLocale),
       clientName: greetingName(order.clientName, order.clientEmail),
       reviewUrl: getReviewUrl(),
+      house: !includesFrench(order.langPair),
     }
   );
   if (!result.ok) {

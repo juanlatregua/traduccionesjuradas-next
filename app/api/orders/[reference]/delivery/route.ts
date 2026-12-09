@@ -194,6 +194,7 @@ export async function POST(req: Request, { params }: Params) {
           reviewUrl: getReviewUrl(),
           message: body.message,
           subject: typeof body.subject === "string" ? body.subject : undefined,
+          house: !includesFrench(order.langPair),
         }
       );
       if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: 400 });

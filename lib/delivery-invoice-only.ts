@@ -20,6 +20,7 @@ export async function runInvoiceOnly<A>(
     reviewUrl: string;
     message?: string | null;
     subject?: string | null;
+    house?: boolean;
   }
 ): Promise<{ ok: true; invoiceNumber: string; warnings: string[] } | { ok: false; error: string }> {
   const warnings: string[] = [];
@@ -43,6 +44,7 @@ export async function runInvoiceOnly<A>(
       reference: input.reference,
       invoiceNumber,
       reviewUrl: input.reviewUrl,
+      house: input.house,
     });
   const subject =
     resolveInvoicePlaceholder((input.subject || "").trim(), invoiceNumber).trim() ||

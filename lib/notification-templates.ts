@@ -65,6 +65,7 @@ export function buildDeliveryResendMessage(input: {
   reviewUrl: string;
   name?: string | null;
   lang?: DeliveryLang;
+  house?: boolean;
 }) {
   return buildDeliveryWhatsappText(input);
 }

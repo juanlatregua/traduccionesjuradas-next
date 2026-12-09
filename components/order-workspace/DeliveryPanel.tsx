@@ -22,6 +22,7 @@ import {
   buildDeliveryAiInstruction,
   buildDeliveryText,
   buildInvoiceOnlyText,
+  deliverySignature,
   invoiceOnlySubject,
   deliverySubject,
   missingRequiredData,
@@ -38,6 +39,7 @@ type Props = {
   clientEmail: string;
   clientName: string | null;
   lang: DeliveryLang;
+  house?: boolean;
   reviewUrl: string;
   amountCents: number;
   files: DeliveryFileRef[];
@@ -123,6 +125,7 @@ export default function DeliveryPanel(props: Props) {
             reference: props.reference,
             invoiceNumber: invoiceRef,
             reviewUrl: props.reviewUrl,
+            house: props.house,
           })
         : buildDeliveryText({
             lang: props.lang,
@@ -131,8 +134,9 @@ export default function DeliveryPanel(props: Props) {
             invoiceNumber: invoiceRef,
             correction,
             reviewUrl: props.reviewUrl,
+            house: props.house,
           }),
-    [props.lang, props.clientName, props.reference, props.reviewUrl, invoiceRef, correction, invoiceOnly]
+    [props.lang, props.clientName, props.reference, props.reviewUrl, invoiceRef, correction, invoiceOnly, props.house]
   );
   const text = message ?? defaultMessage;
   const requiredInvoice = requiredInvoiceNumber(invoiceRef, correction);
@@ -298,6 +302,7 @@ export default function DeliveryPanel(props: Props) {
             reference: props.reference,
             invoiceNumber: requiredInvoice,
             reviewUrl: props.reviewUrl,
+            signature: deliverySignature(props.house),
           }),
           orderReference: props.reference,
         }),
@@ -309,6 +314,7 @@ export default function DeliveryPanel(props: Props) {
         reference: props.reference,
         invoiceNumber: requiredInvoice,
         reviewUrl: props.reviewUrl,
+        signature: deliverySignature(props.house),
       });
       if (missing.length > 0) {
         setAiFeedback({ ok: false, text: `${AI_REQUIRED_DATA_ERROR} (${missing.join(", ")}).` });

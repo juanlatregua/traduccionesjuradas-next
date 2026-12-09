@@ -1,3 +1,4 @@
+import { includesFrench } from "@/lib/price-request-ack";
 import { deadlineLine, isUrgentDeadline } from "@/lib/needed-by";
 import { hrefCaso } from "@/lib/staff-links";
 import type { Metadata } from "next";
@@ -437,6 +438,7 @@ export default async function PedidoWorkspacePage({ params }: Params) {
     reviewUrl,
     name: order.clientName,
     lang: deliveryLang,
+    house: !includesFrench(order.langPair),
   });
   // Una factura ya emitida es la verdad fiscal: manda sobre BillingData en el prefill.
   const issuedInvoice =
@@ -762,6 +764,7 @@ export default async function PedidoWorkspacePage({ params }: Params) {
             clientEmail={order.clientEmail}
             clientName={greetingName(order.clientName, order.clientEmail)}
             lang={deliveryLang}
+            house={!includesFrench(order.langPair)}
             reviewUrl={reviewUrl}
             amountCents={order.amountCents}
             files={deliveredFiles.filter((f) => f.url).map((f) => ({ name: f.name, url: f.url as string }))}

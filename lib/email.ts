@@ -271,6 +271,7 @@ export function buildTranslationReadyEmail(data: {
       invoiceNumber: data.invoiceNumber,
       correction: data.correction,
       reviewUrl,
+      house: data.houseSignature,
     });
   const text = appendBillingRequest(base, lang, data.correction ? null : data.billingRequestUrl);
   return {

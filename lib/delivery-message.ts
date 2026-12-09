@@ -39,6 +39,9 @@ export function resolveInvoicePlaceholder(message: string, invoiceNumber: string
 }
 
 export const DELIVERY_SIGNATURE = "Juan Silva — TraduccionesJuradas.net";
+// Pares sin francés: firma la casa, sin el nombre de Juan (feedback 1-dic).
+export const HOUSE_DELIVERY_SIGNATURE = "El equipo de TraduccionesJuradas.net";
+export const deliverySignature = (house?: boolean) => (house ? HOUSE_DELIVERY_SIGNATURE : DELIVERY_SIGNATURE);
 
 // «Buenas tardes» a partir de las 13:00 hora de Madrid (Juan, 28-oct-2026).
 export function spanishGreeting(now: Date = new Date()): string {
@@ -98,6 +101,7 @@ export function buildDeliveryText(input: {
   correction?: boolean;
   reviewUrl: string;
   now?: Date;
+  house?: boolean;
 }): string {
   const c = COPY[input.lang];
   const inv = input.correction ? "" : (input.invoiceNumber || "").trim();
@@ -106,7 +110,7 @@ export function buildDeliveryText(input: {
     input.correction ? c.corrected(input.reference) : c.attached(input.reference, inv),
     c.verify,
     c.review(input.reviewUrl),
-    `${c.bye}\n${DELIVERY_SIGNATURE}`,
+    `${c.bye}\n${deliverySignature(input.house)}`,
   ].join("\n\n");
 }
 
@@ -118,6 +122,7 @@ export function buildDeliveryWhatsappText(input: {
   files: { name: string; url?: string }[];
   reviewUrl: string;
   now?: Date;
+  house?: boolean;
 }): string {
   if (input.files.length === 0) return "";
   const c = COPY[input.lang || "es"];
@@ -125,7 +130,7 @@ export function buildDeliveryWhatsappText(input: {
     input.files.length === 1
       ? `${c.here(input.reference)}: ${input.files[0].url || ""}`
       : `${c.here(input.reference)}:\n${input.files.map((f) => `• ${f.name}: ${f.url || ""}`).join("\n")}`;
-  return [c.hello(greetingName(input.name), input.now), links, c.verify, c.review(input.reviewUrl), `${c.bye}\n${DELIVERY_SIGNATURE}`].join("\n\n");
+  return [c.hello(greetingName(input.name), input.now), links, c.verify, c.review(input.reviewUrl), `${c.bye}\n${deliverySignature(input.house)}`].join("\n\n");
 }
 
 const BILLING_REQUEST = {
@@ -197,6 +202,7 @@ export type RequiredDeliveryData = {
   reference: string;
   invoiceNumber: string | null;
   reviewUrl: string;
+  signature?: string;
 };
 
 // Datos que la IA no puede tocar al reescribir el mensaje de entrega.
@@ -205,7 +211,7 @@ export function missingRequiredData(text: string, req: RequiredDeliveryData): st
   if (!text.includes(req.reference)) missing.push("número de pedido");
   if (req.invoiceNumber && !text.includes(req.invoiceNumber)) missing.push("número de factura");
   if (!text.includes(req.reviewUrl)) missing.push("enlace de reseña");
-  if (!text.includes(DELIVERY_SIGNATURE)) missing.push("firma");
+  if (!text.includes(req.signature ?? DELIVERY_SIGNATURE)) missing.push("firma");
   return missing;
 }
 
@@ -217,7 +223,7 @@ export function buildDeliveryAiInstruction(instruction: string, req: RequiredDel
     `el número de pedido ${req.reference}`,
     req.invoiceNumber ? `el número de factura ${req.invoiceNumber}` : "",
     `la URL de reseña de Google ${req.reviewUrl}`,
-    `la firma «${DELIVERY_SIGNATURE}»`,
+    `la firma «${req.signature ?? DELIVERY_SIGNATURE}»`,
   ].filter(Boolean);
   return `${instruction.trim() || "Mejora el texto manteniéndolo breve y cordial."}\n\nConserva SIN CAMBIOS, tal cual: ${keep.join("; ")}. No inventes datos ni añadas enlaces.${req.invoiceNumber ? "" : " No menciones ninguna factura."}`;
 }
@@ -251,13 +257,14 @@ export function buildInvoiceOnlyText(input: {
   invoiceNumber: string;
   reviewUrl: string;
   now?: Date;
+  house?: boolean;
 }): string {
   const c = COPY[input.lang];
   return [
     c.hello(greetingName(input.name), input.now),
     INVOICE_ONLY[input.lang].line(input.reference, input.invoiceNumber),
     c.review(input.reviewUrl),
-    `${c.bye}\n${DELIVERY_SIGNATURE}`,
+    `${c.bye}\n${deliverySignature(input.house)}`,
   ].join("\n\n");
 }
 
