@@ -69,7 +69,7 @@ export const funnelT: Record<FunnelLang, FunnelDict> = {
       subtitle: "Completa los pasos en orden. El sistema conserva tu sesión y evita pagos sin documento original.",
     },
     checkout: {
-      regularizacionTitle: "Tarifa especial regularización 2026 · 25 € / documento",
+      regularizacionTitle: "Tarifa especial regularización 2026 · 30 € + IVA / documento",
       regularizacionBody: "RD 316/2026: plazo de solicitud cerrado el 30 de junio de 2026, ahora en fase de subsanación de expedientes. Entrega de la traducción jurada en PDF firmado digitalmente, 24h. Métodos de pago: Bizum, tarjeta, PayPal o transferencia.",
     },
     confirmation: {
@@ -126,7 +126,7 @@ export const funnelT: Record<FunnelLang, FunnelDict> = {
       subtitle: "Suivez les étapes dans l'ordre. Le système conserve votre session et empêche tout paiement sans document original.",
     },
     checkout: {
-      regularizacionTitle: "Tarif spécial régularisation 2026 · 25 € / document",
+      regularizacionTitle: "Tarif spécial régularisation 2026 · 30 € HT / document",
       regularizacionBody: "Délai du dossier : 30 juin 2026 (RD 316/2026). Livraison de la traduction assermentée en PDF signé numériquement, 24h. Moyens de paiement : Bizum, carte, PayPal ou virement.",
     },
     confirmation: {
@@ -183,7 +183,7 @@ export const funnelT: Record<FunnelLang, FunnelDict> = {
       subtitle: "Complete the steps in order. The system keeps your session and prevents payments without the original document.",
     },
     checkout: {
-      regularizacionTitle: "Special 2026 regularisation rate · €25 / document",
+      regularizacionTitle: "Special 2026 regularisation rate · €30 + VAT / document",
       regularizacionBody: "File deadline: 30 June 2026 (RD 316/2026). Sworn translation delivered as a digitally signed PDF, 24h. Payment methods: Bizum, card, PayPal or bank transfer.",
     },
     confirmation: {
@@ -240,7 +240,7 @@ export const funnelT: Record<FunnelLang, FunnelDict> = {
       subtitle: "Führen Sie die Schritte der Reihe nach aus. Das System bewahrt Ihre Sitzung und verhindert Zahlungen ohne Originaldokument.",
     },
     checkout: {
-      regularizacionTitle: "Sondertarif Regularisierung 2026 · 25 € / Dokument",
+      regularizacionTitle: "Sondertarif Regularisierung 2026 · 30 € zzgl. MwSt. / Dokument",
       regularizacionBody: "Frist der Akte: 30. Juni 2026 (RD 316/2026). Lieferung der beglaubigten Übersetzung als digital signiertes PDF, 24 Std. Zahlungsmethoden: Bizum, Karte, PayPal oder Überweisung.",
     },
     confirmation: {
@@ -297,7 +297,7 @@ export const funnelT: Record<FunnelLang, FunnelDict> = {
       subtitle: "Conclua os passos por ordem. O sistema conserva a sua sessão e evita pagamentos sem documento original.",
     },
     checkout: {
-      regularizacionTitle: "Tarifa especial regularização 2026 · 25 € / documento",
+      regularizacionTitle: "Tarifa especial regularização 2026 · 30 € + IVA / documento",
       regularizacionBody: "Prazo do processo: 30 de junho de 2026 (RD 316/2026). Entrega da tradução certificada em PDF assinado digitalmente, 24h. Métodos de pagamento: Bizum, cartão, PayPal ou transferência.",
     },
     confirmation: {

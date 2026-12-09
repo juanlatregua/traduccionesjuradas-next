@@ -205,7 +205,7 @@ export default function RegularizacionMarruecosPage() {
           <em>Bureau d&apos;état civil</em>). Pide siempre la{" "}
           <strong>versión bilingüe árabe/francés</strong> o el{" "}
           <strong>extrait en francés</strong>: traducimos directamente del
-          francés con plazo de 1 día hábil y precio cerrado: 30 € + IVA por página · 35 € apostillado.
+          francés con plazo de 1 día hábil y precio cerrado: 30 € + IVA por documento.
         </p>
         <p className="text-xs">
           Si el documento que tienes está exclusivamente en árabe, deriva a
@@ -246,7 +246,7 @@ export default function RegularizacionMarruecosPage() {
 
       <section className="mt-10 rounded-2xl border border-cream bg-card p-5 text-sm text-encre shadow-sm">
         <h2 className="text-lg font-semibold text-encre">
-          Tarifa regularización 2026 · 25 € por documento
+          Tarifa regularización 2026 · 30 € + IVA por documento
         </h2>
         <p className="mt-2 text-sepia">
           Tarifa especial para expedientes de regularización extraordinaria 2026.
@@ -255,15 +255,15 @@ export default function RegularizacionMarruecosPage() {
         </p>
         <ul className="mt-3 space-y-2 text-sepia">
           <li>
-            <strong>Casier judiciaire bulletin nº 3 (francés):</strong> 25 € —
+            <strong>Casier judiciaire bulletin nº 3 (francés):</strong> 30 € + IVA —
             entrega en 1 día hábil
           </li>
           <li>
-            <strong>Acta de nacimiento bilingüe árabe/francés:</strong> 25 € —
+            <strong>Acta de nacimiento bilingüe árabe/francés:</strong> 30 € + IVA —
             entrega en 1 día hábil
           </li>
           <li>
-            <strong>Acta de matrimonio (francés o bilingüe):</strong> 25 € —
+            <strong>Acta de matrimonio (francés o bilingüe):</strong> 30 € + IVA —
             entrega en 1 día hábil
           </li>
           <li>

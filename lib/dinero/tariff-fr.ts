@@ -11,7 +11,7 @@ export const FR_DOC_LONG_WORDS = 900;
 export const FR_APOSTILLE_EXTRA_CENTS = 500;
 export const FR_CRIMINAL_RECORD_CENTS = 4000; // Bulletin n°3 with EU annex (≥3 pages): 40 € + VAT (Juan, 7-dic-2026)
 export const FR_CRIMINAL_RECORD_MIN_PAGES = 3;
-export const FR_REGULARIZATION_DOC_CENTS = 2500;
+export const FR_REGULARIZATION_DOC_CENTS = 3000; // 30 € + VAT per document (Juan, 9-dic-2026)
 export const FR_CONTRACT_1_PAGE_CENTS = 3000;
 export const FR_CONTRACT_2_PAGES_CENTS = 4000;
 export const FR_REGULARIZATION_MAX_PAGES = 2;
@@ -66,7 +66,7 @@ export type FrDocInput = {
   apostilleOnSeparatePage?: boolean;
   /** Bank statements in the same quote (bulk price from 5). */
   bankStatementsInQuote?: number;
-  /** Purpose «regularización 2026»: flat 25 € per document up to 2 pages. */
+  /** Purpose «regularización 2026»: flat 30 € + VAT per document up to 2 pages. */
   regularization?: boolean;
   /** Contract up to 2 pages by page (Juan, 4-dic-2026): 30 € / 40 €; only the inbox lane, never the builder. */
   contractBand?: boolean;

@@ -12,7 +12,7 @@ export type { SessionPricingSnapshot };
 export const PURPOSE_REGULARIZACION_2026 = "REGULARIZACION_2026";
 
 // Sesiones de la puerta (v2): cada documento trae su precio del pricing-engine,
-// calculado por idioma (el 25 € de campaña solo se aplica a documentos FR, en
+// calculado por idioma (el 30 € + IVA de campaña solo se aplica a documentos FR, en
 // checkout/route.ts). Si algún documento no lo trae (sesiones legacy del funnel
 // viejo, o un camino futuro que se cuele sin tarificar), lanza
 // UnpricedSessionError: NO existe ya el precio plano de 40 €/doc — quien llama

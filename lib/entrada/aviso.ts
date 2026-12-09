@@ -49,7 +49,7 @@ export function entradaResumen(e: EntradaRow, x: { casoRef: string | null; docum
     ...(e.notas ? [`El cliente añade: «${e.notas}»`] : []),
     ...(x.excluidos.length ? [`⚠ ${x.excluidos.length} documento(s) fuera del presupuesto (${x.excluidos.join("; ").slice(0, 300)}): sus archivos siguen en la lista de abajo, no los presupuestes.`] : []),
     ...(targets.length > 1 ? [`⚠ Pide ${targets.length} idiomas de destino: este aviso sigue solo ${langName(targets[0])}; los demás, a mano.`] : []),
-    ...(isRegularizacion(e) ? ["Campaña: regularización 2026 (25 € por documento francés de hasta 2 páginas)."] : []),
+    ...(isRegularizacion(e) ? ["Campaña: regularización 2026 (30 € + IVA por documento francés de hasta 2 páginas)."] : []),
     ...(e.lang && e.lang !== "es" ? [`Idioma del cliente: ${e.lang}`] : []),
     ...(l.caso ? [`Ficha del caso (archivos y respuestas): ${l.caso}`] : []),
   ];

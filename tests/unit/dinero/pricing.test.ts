@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toBase, fromBase, parseSupplierBasis, costFromStoredBase, costFromSupplierFigure, sumCosts, OWN_WORK, UNKNOWN_COST } from "../../../lib/dinero/supplier.ts";
 import { marginOf, canIssue, pctOverCost, MIN_MARGIN_PCT_OVER_COST } from "../../../lib/dinero/margin.ts";
-import { priceFrToEs, frSameDayCents } from "../../../lib/dinero/tariff-fr.ts";
+import { priceFrToEs, frSameDayCents, FR_REGULARIZATION_DOC_CENTS } from "../../../lib/dinero/tariff-fr.ts";
 import { priceWithRate, fitsDocSize, selectRate, unitFor } from "../../../lib/dinero/rate.ts";
 import { suggestClientPrice, marginPctForCostCents } from "../../../lib/dinero/suggest.ts";
 import { estimateInternalCost } from "../../../lib/dinero/estimate.ts";
@@ -112,8 +112,11 @@ test("tariff-fr: certificados por página, penales, RC, extractos, regularizaci�
   assert.equal(cents(fr({ docType: "bank_statement", pages: 4 })), 3000);
   assert.equal(cents(fr({ docType: "bank_statement", pages: 4, bankStatementsInQuote: 5 })), 3000);
   assert.equal(cents(fr({ docType: "bank_statement", pages: 1, bankStatementsInQuote: 6 })), 1500);
-  assert.equal(cents(fr({ docType: "contract", pages: 1, words: 300, regularization: true })), 2500);
+  assert.equal(cents(fr({ docType: "contract", pages: 1, words: 300, regularization: true })), 3000);
   assert.equal(cents(fr({ pages: 3, regularization: true })), 9000);
+  assert.equal(FR_REGULARIZATION_DOC_CENTS, 3000, "regularización 2026: 30 € + IVA por documento (Juan, 9-dic-2026)");
+  assert.equal(cents(fr({ pages: 2, regularization: true })), 3000);
+  assert.equal(cents(fr({ pages: 1, apostille: true, regularization: true })), 3000);
   assert.equal(cents(fr({ docType: "birth_certificate", category: "legal", pages: 1 })), 3000); // por página, no por documento
   assert.equal(frSameDayCents(3500), 4900);
   assert.equal(frSameDayCents(6198), 8677); // 8677,2

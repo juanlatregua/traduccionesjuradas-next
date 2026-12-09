@@ -281,24 +281,30 @@ async function frPayload(source: string | null, docs?: ReturnType<typeof working
   return payload as QuotePayload | null;
 }
 
-test("?p=regularizacion-2026 reaches the quote: 25 € per FR document up to 2 pages, labelled; the Bulletin n°3 keeps its price", async () => {
+test("?p=regularizacion-2026 reaches the quote: 30 € + VAT per FR document up to 2 pages, labelled; the Bulletin n°3 keeps its price", async () => {
   const normal = await frPayload(null);
   const regu = await frPayload("regularizacion-2026");
-  assert.notEqual(normal!.lines[0].unitPrice, "25.00");
-  assert.equal(regu!.lines[0].unitPrice, "25.00");
+  assert.doesNotMatch(normal!.lines[0].description, /regularización/);
+  assert.equal(regu!.lines[0].unitPrice, "30.00");
+  const twoPages = [working("D1", [[1, 1], [1, 2]])];
+  assert.equal((await frPayload(null, twoPages))!.lines[0].unitPrice, "40.00");
+  assert.equal((await frPayload("regularizacion-2026", twoPages))!.lines[0].unitPrice, "30.00", "2 pages: the campaign 30 € flat, not the 40 €");
   assert.match(regu!.lines[0].description, /\(regularización 2026\)$/);
   const penal = await frPayload("regularizacion-2026", [working("D1", [[1, 1], [1, 2], [1, 3]], { type: "criminal_record" })]);
   assert.equal(penal!.lines[0].unitPrice, "40.00");
   assert.doesNotMatch(penal!.lines[0].description, /regularización/);
   assert.equal(buildLines([working("D1", [[1, 1]])], frFiles as never, "es").lines[0].priceSource, "fr_tariff", "without the flag nothing changes");
   const apostilla = await frPayload("regularizacion-2026", [working("D1", [[1, 1]], { type: "apostille" })]);
-  assert.notEqual(apostilla?.lines[0].unitPrice, "25.00", "a loose apostille is not a 25 € campaign document");
+  assert.notEqual(apostilla?.lines[0].unitPrice, "30.00", "a loose apostille is not a 30 € campaign document");
 });
 
 test("the constructor sees the campaign too (viewOf with the entrada's regularization)", () => {
   const data = frData();
-  assert.equal(viewOf(data as never, { regularization: true }).lines.lines[0].unitPriceCents, 2500);
-  assert.notEqual(viewOf(data as never).lines.lines[0].unitPriceCents, 2500);
+  assert.equal(viewOf(data as never, { regularization: true }).lines.lines[0].unitPriceCents, 3000);
+  assert.doesNotMatch(viewOf(data as never).lines.lines[0].description, /regularización/);
+  const two = frData([working("D1", [[1, 1], [1, 2]])]);
+  assert.equal(viewOf(two as never, { regularization: true }).lines.lines[0].unitPriceCents, 3000);
+  assert.equal(viewOf(two as never).lines.lines[0].unitPriceCents, 4000);
 });
 
 test("FR automatic quote never goes out alone when the client answered, noted or corrected something", async () => {

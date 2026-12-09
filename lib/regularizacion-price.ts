@@ -1,4 +1,4 @@
-export const REGULARIZACION_FR_DOC_CENTS = 2500;
+export const REGULARIZACION_FR_DOC_CENTS = 3000;
 export const REGULARIZACION_MAX_PAGES = 2;
 
 export function regularizacionFlatApplies(input: {

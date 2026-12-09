@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title:
     "Regularización 2026 Guinea-Conakry: traducción jurada francés-español",
   description:
-    "Documentos de Guinea-Conakry traducidos al español para la regularización extraordinaria 2026 (RD 316/2026). Casier judiciaire, extrait d'acte de naissance, legalización consular. 25 €/doc. Pago con Bizum.",
+    "Documentos de Guinea-Conakry traducidos al español para la regularización extraordinaria 2026 (RD 316/2026). Casier judiciaire, extrait d'acte de naissance, legalización consular. 30 € + IVA/doc. Pago con Bizum.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/regularizacion-2026/guinea",
   },
@@ -29,7 +29,7 @@ const FAQ_ITEMS = [
   {
     question: "¿Cuánto cuesta la traducción jurada de mis documentos guineanos?",
     answer:
-      "25 € por documento (tarifa especial regularización 2026). Incluye PDF firmado digitalmente. Plazo de entrega en 1 día hábil una vez tenemos el documento legalizado consularmente. Pago con tarjeta, transferencia o Bizum.",
+      "30 € + IVA por documento (tarifa especial regularización 2026). Incluye PDF firmado digitalmente. Plazo de entrega en 1 día hábil una vez tenemos el documento legalizado consularmente. Pago con tarjeta, transferencia o Bizum.",
   },
   {
     question: "¿Cuánto tarda la legalización consular?",
@@ -49,7 +49,7 @@ export default function RegularizacionGuineaPage() {
       <SchemaService
         id="service-regularizacion-2026-guinea"
         serviceName="Traducción jurada francés-español de documentos guineanos para la regularización 2026"
-        serviceDescription="Traducción jurada francés-español de casier judiciaire, extrait d'acte de naissance y otros documentos de Guinea-Conakry para expedientes de la regularización extraordinaria (RD 316/2026; plazo de solicitud cerrado el 30 de junio de 2026, ahora en fase de subsanación). 25 € por documento. Entrega en 1 día hábil."
+        serviceDescription="Traducción jurada francés-español de casier judiciaire, extrait d'acte de naissance y otros documentos de Guinea-Conakry para expedientes de la regularización extraordinaria (RD 316/2026; plazo de solicitud cerrado el 30 de junio de 2026, ahora en fase de subsanación). 30 € + IVA por documento. Entrega en 1 día hábil."
         serviceUrl="https://www.traduccionesjuradas.net/regularizacion-2026/guinea"
         brand={{ "@type": "Brand", name: "HBTJ Consultores Lingüísticos" }}
         provider={{
@@ -215,7 +215,7 @@ export default function RegularizacionGuineaPage() {
 
       <section className="mt-10 rounded-2xl border border-cream bg-card p-5 text-sm text-encre shadow-sm">
         <h2 className="text-lg font-semibold text-encre">
-          Tarifa regularización 2026 · 25 € por documento
+          Tarifa regularización 2026 · 30 € + IVA por documento
         </h2>
         <p className="mt-2 text-sepia">
           Tarifa especial para expedientes de regularización extraordinaria 2026
@@ -223,13 +223,13 @@ export default function RegularizacionGuineaPage() {
         </p>
         <ul className="mt-3 space-y-2 text-sepia">
           <li>
-            <strong>Casier judiciaire (francés):</strong> 25 € — entrega en 1 día hábil
+            <strong>Casier judiciaire (francés):</strong> 30 € + IVA — entrega en 1 día hábil
           </li>
           <li>
-            <strong>Extrait d&apos;acte de naissance:</strong> 25 € — entrega en 1 día hábil
+            <strong>Extrait d&apos;acte de naissance:</strong> 30 € + IVA — entrega en 1 día hábil
           </li>
           <li>
-            <strong>Acte de mariage:</strong> 25 € — entrega en 1 día hábil
+            <strong>Acte de mariage:</strong> 30 € + IVA — entrega en 1 día hábil
           </li>
           <li>
             <strong>Pack expediente</strong> (varios documentos): mismo precio

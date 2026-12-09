@@ -19,9 +19,9 @@ test("paidAmountMatches: solo importe exacto", () => {
   assert.equal(paidAmountMatches(0, 0), false);
 });
 
-test("regularizacionFlatApplies: 25 € solo FR salvo 3+ páginas", () => {
+test("regularizacionFlatApplies: 30 € + IVA solo FR salvo 3+ páginas", () => {
   const base = { purposeIsRegularizacion: true, foreignLang: "fr", pages: 1, isFrenchCriminalRecord: false };
-  assert.equal(REGULARIZACION_FR_DOC_CENTS, 2500);
+  assert.equal(REGULARIZACION_FR_DOC_CENTS, 3000);
   assert.equal(regularizacionFlatApplies(base), true);
   assert.equal(regularizacionFlatApplies({ ...base, pages: 2 }), true);
   assert.equal(regularizacionFlatApplies({ ...base, pages: 3 }), false);

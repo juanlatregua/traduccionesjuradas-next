@@ -34,7 +34,7 @@ test("tarifa FR: 2 caras con apostilla suma el suplemento; 1 página marcada «2
 
 test("tarifa FR: las reglas que no son la banda por documento no cambian con 2 caras", () => {
   assert.equal(cents(fr({ pages: 2, twoSided: true, words: 1200 })), 5500, "más de 900 palabras: banda larga");
-  assert.equal(cents(fr({ pages: 2, twoSided: true, regularization: true })), 2500);
+  assert.equal(cents(fr({ pages: 2, twoSided: true, regularization: true })), 3000);
   assert.equal(cents(fr({ docType: "contract", category: "legal", pages: 2, twoSided: true, contractBand: true })), 4000);
   assert.equal(cents(fr({ docType: "company_registration", category: "legal", pages: 2, twoSided: true })), 4000);
 });

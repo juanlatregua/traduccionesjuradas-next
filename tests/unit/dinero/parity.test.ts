@@ -8,7 +8,7 @@ import { autoClientPriceCentsFromCost, computeQuoteTotals } from "../../../lib/q
 import { priceDocWithRate, fitsDocSize as oldFitsDocSize, canAutoQuote, evaluateLinesMargin } from "../../../lib/learned-rates-math.ts";
 import { channelPriceToBaseCents, baseToChannelPriceCents, spreadCents } from "../../../lib/lavori-directo-math.ts";
 import { computeLineTotals, totalsFromGross } from "../../../lib/invoice-math.ts";
-import { regularizacionFlatApplies } from "../../../lib/regularizacion-price.ts";
+import { regularizacionFlatApplies, REGULARIZACION_FR_DOC_CENTS } from "../../../lib/regularizacion-price.ts";
 import { priceFrToEs, frSameDayCents } from "../../../lib/dinero/tariff-fr.ts";
 import { estimateInternalCost } from "../../../lib/dinero/estimate.ts";
 import { priceWithRate, fitsDocSize } from "../../../lib/dinero/rate.ts";
@@ -88,7 +88,7 @@ test("paridad regularización ↔ regularizacionFlatApplies", () => {
     const old = regularizacionFlatApplies({ purposeIsRegularizacion: true, foreignLang: "fr", pages, isFrenchCriminalRecord: t === "criminal_record" && pages >= 3 });
     const nw = priceFrToEs({ docType: t, pages, words: 300, apostille: false, regularization: true });
     assert.equal(old, nw.kind === "priced" && nw.rule === "regularization", `${t} ${pages}`);
-    if (old) assert.ok(nw.kind === "priced" && nw.cents === 2500);
+    if (old) assert.ok(nw.kind === "priced" && nw.cents === REGULARIZACION_FR_DOC_CENTS && REGULARIZACION_FR_DOC_CENTS === 3000);
   }
 });
 

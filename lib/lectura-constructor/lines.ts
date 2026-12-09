@@ -64,7 +64,7 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
       apostilleOnSeparatePage: false,
       twoSided: isTwoSided(doc),
       bankStatementsInQuote,
-      // Campaña después del tipo: una apostilla suelta no es un documento de 25 € (como apostille_only en la puerta vieja).
+      // Campaña después del tipo: una apostilla suelta no es un documento de campaña (como apostille_only en la puerta vieja).
       regularization: regularization && String(doc.type).trim().toLowerCase() !== "apostille",
       contractBand,
     });

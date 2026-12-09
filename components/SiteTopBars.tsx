@@ -40,7 +40,7 @@ export default function SiteTopBars() {
             Regularización 2026
           </span>
           <span className="text-sepia">
-            ¿Te ha llegado un requerimiento de subsanación? Responde en el plazo que indica la notificación · 25 €/doc · entrega 24h
+            ¿Te ha llegado un requerimiento de subsanación? Responde en el plazo que indica la notificación · 30 € + IVA/doc · entrega 24h
           </span>
           <Link href="/regularizacion-2026" className="font-semibold text-bleu underline-offset-2 hover:underline">
             Ver guía →

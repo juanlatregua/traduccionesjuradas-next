@@ -34,7 +34,7 @@ export type FrAutoResult = { action: "none" | "drafted" | "sent"; detail: string
 const FISCAL_TYPES = new Set(["tax_return", "payslip", "company_registration", "bank_statement"]);
 const none = (detail: string): FrAutoResult => ({ action: "none", detail });
 
-/** ?p=regularizacion-2026 reaches the entrada as its source: the campaign tariff of lib/dinero (25 € per document up to 2 pages). */
+/** ?p=regularizacion-2026 reaches the entrada as its source: the campaign tariff of lib/dinero (30 € + VAT per document up to 2 pages). */
 export const REGULARIZACION_SOURCE = "regularizacion-2026";
 export const isRegularizacion = (e: Pick<EntradaRow, "source">) => e.source === REGULARIZACION_SOURCE;
 
