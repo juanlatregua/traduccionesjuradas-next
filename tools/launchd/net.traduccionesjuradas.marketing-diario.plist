@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Agente de marketing diario: L-V 08:15 (docs/marketing/protocolo-diario.md).
+     Instalar:    cp tools/launchd/net.traduccionesjuradas.marketing-diario.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/net.traduccionesjuradas.marketing-diario.plist
+     Desinstalar: launchctl bootout gui/$(id -u)/net.traduccionesjuradas.marketing-diario -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>net.traduccionesjuradas.marketing-diario</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/juan/Code/HBTJ/traduccionesjuradas-net/scripts/marketing-diario.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array><dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict><dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict><dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict><dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict><dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict></array>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/Users/nip/Library/Logs/marketing-diario.log</string>
+  <key>StandardErrorPath</key><string>/Users/nip/Library/Logs/marketing-diario.log</string>
+</dict>
+</plist>
