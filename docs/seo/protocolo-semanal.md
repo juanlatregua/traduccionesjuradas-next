@@ -52,8 +52,9 @@ Cada mes (primer lunes), con cifra y frente al mes anterior:
 5. **Autoridad:** dominios de referencia independientes (export «Enlaces» de GSC que pide a Juan; 2026-12-09: ≈3, objetivo 13 en 2027-03), impresiones de marca y menciones nuevas. Objetivo y responsable, no «tarea para Juan» sin número.
 6. **Reseñas:** número, fecha de la última y respuestas, frente a tres rivales de Málaga.
 7. **IA:** cuota en el informe de IA generativa de Search Console y las 12 consultas de la línea base.
+8. **Enlaces rotos y enlazado interno:** `npx tsx scripts/seo-enlaces.ts` — internos rotos y redirecciones, huérfanas, profundidad > 3, anclas pobres, y enlaces externos a URLs nuestras que dan 404 (autoridad perdida: proponer 301 a Juan). Comprobaciones tomadas del plugin SearchFit SEO (revisado el 9-dic-2026, no instalado: sin datos reales y con publicidad propia).
 
 Cada trimestre:
-8. **Prueba del intercambio** en las ciudades: texto propio ≥ 60 % por página (2026-12-09: mediana 26 %).
-9. **Repetir la auditoría** contra los mismos cinco competidores (próxima 2027-03-09).
-10. Cada criterio nuevo cita documentación de Google o de las directrices de evaluadores; las heurísticas de terceros se etiquetan como tales.
+9. **Prueba del intercambio** en las ciudades: texto propio ≥ 60 % por página (2026-12-09: mediana 26 %).
+10. **Repetir la auditoría** contra los mismos cinco competidores (próxima 2027-03-09).
+11. Cada criterio nuevo cita documentación de Google o de las directrices de evaluadores; las heurísticas de terceros se etiquetan como tales.
