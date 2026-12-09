@@ -89,7 +89,7 @@ export async function POST(req: Request) {
   if (evento === "encargo_lo_llevo_yo") {
     return handleLoLlevoYo({ reference, datos });
   }
-  const orderSelect = { id: true, reference: true, casoId: true, langPair: true, paymentStatus: true, amountCents: true, quoteId: true, assignedTo: true } as const;
+  const orderSelect = { id: true, reference: true, casoId: true, langPair: true, paymentStatus: true, amountCents: true, quoteId: true, assignedTo: true, deliveryState: true } as const;
   let order = await prisma.order.findUnique({ where: { reference }, select: orderSelect });
   // Solicitud de un LEAD cuyo presupuesto ya es pedido: el evento cae en el pedido,
   // pero la solicitud tiene que seguir el mismo camino (Gabriel 26_17203A, 25-sep:
@@ -504,6 +504,19 @@ export async function POST(req: Request) {
         data: { translatorDeliveredAt: new Date() },
       });
       const miembro = String(datos.miembroNombre || datos.miembroId || "el traductor");
+      // Corrección tras la entrega (Protto 26_22622D, 4-dic): con el mismo asunto que la
+      // primera entrega pasó por repetida y el pedido ya entregado no sale en ninguna lista.
+      // Solo cuenta si lavori la marca o si ESTE encargo ya entregó hace >10 min (la primera
+      // entrega de otro encargo del mismo pedido no es corrección). Un SMS por tanda.
+      const entregasPrevias = await prisma.orderEvent.findMany({
+        where: { orderId: order.id, type: eventType, payload: { path: ["encargoId"], equals: encargoId } },
+        select: { createdAt: true },
+      });
+      const haceDiezMin = Date.now() - 10 * 60_000;
+      const esCorreccion =
+        datos.correccion === true ||
+        (order.deliveryState === "TRADUCIDO" && entregasPrevias.some((e) => e.createdAt.getTime() < haceDiezMin));
+      const smsYaEnviado = entregasPrevias.some((e) => e.createdAt.getTime() >= haceDiezMin);
       // Adenda papel (13-ago-2026): datos.recogida = texto libre con dirección y
       // día/horario de disponibilidad para que la mensajería recoja el original.
       const recogida = datos.recogida ? String(datos.recogida).slice(0, 500) : null;
@@ -531,14 +544,25 @@ export async function POST(req: Request) {
         revisarEntregaRecibida({ orderId: order.id, casoId: order.casoId, langPair: order.langPair, url: blob.url, nombre, contentType }),
         new Promise<null>((r) => setTimeout(() => r(null), 25_000)),
       ]);
-      await staffMail(`📦 Entrega de ${miembro} (${order.reference}) — revisar en la ficha`, [
-        `${miembro} ha subido la traducción del encargo ${encargoId} (pedido ${order.reference}): ${nombre}.`,
+      if (esCorreccion && !smsYaEnviado) {
+        sendStaffAlertSMS(
+          `tj.net: CORRECCIÓN de ${miembro} en ${order.reference} (${nombre}). El cliente aún tiene la versión anterior: revisar y enviar en la ficha.`,
+          `correccion ${order.reference}`
+        ).catch(console.error);
+      }
+      await staffMail(
+        esCorreccion
+          ? `✏️ CORRECCIÓN de ${miembro} (${order.reference}) — el cliente aún tiene la versión anterior`
+          : `📦 Entrega de ${miembro} (${order.reference}) — revisar en la ficha`,
+        [
+        `${miembro} ha subido ${esCorreccion ? "una CORRECCIÓN de la" : "la"} traducción del encargo ${encargoId} (pedido ${order.reference}): ${nombre}.`,
         ...(dictamen ? dictamenEnLineas(dictamen) : []),
         `NO se ha enviado nada al cliente. Revísala en la ficha (envío por email o carril papel según el pedido).`,
         recogida ? `Recogida por mensajería: ${recogida}` : "",
         `Archivo: ${staffFileLink(blob.url)}`,
         `Ficha: ${ficha}`,
-      ].filter(Boolean));
+      ].filter(Boolean)
+      );
     }
 
     if (evento === "pago_marcado") {

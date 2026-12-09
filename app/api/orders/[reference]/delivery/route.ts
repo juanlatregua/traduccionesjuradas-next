@@ -342,6 +342,11 @@ export async function POST(req: Request, { params }: Params) {
                 deliveryFiles.map((f) => (f.filename || "").trim().toLowerCase()).filter(Boolean)
               );
               const newUrls = new Set(deliveryFiles.map((f) => f.url));
+              // Si la selección trae alguna entrega anterior, es el juego completo que
+              // verá el cliente: lo que se desmarcó sale (Protto 26_22622D, 9-dic: la
+              // corrección «tj alemania 2 liam» no se llamaba como la v1 y la v1 siguió visible).
+              const fullSet = existingDelivered.some((f) => newUrls.has(f.url));
+              if (fullSet) return deliveryFiles;
               const kept = existingDelivered.filter(
                 (f) => !newUrls.has(f.url) && !newNames.has((f.filename || "").trim().toLowerCase())
               );
