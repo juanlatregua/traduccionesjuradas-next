@@ -313,4 +313,5 @@ test("alianzas: la respuesta a nuestra presentación no es un pedido salvo que p
   assert.equal(pideTraduccion("Bonjour, un client a besoin de la traduction de l'acte ci-joint." + cita, true), true);
   assert.equal(pideTraduccion("¿Cuánto cuesta un acta de nacimiento?", false), true);
   assert.equal(looksLikeVendorPitch({ subject: "RE: Traductions", body: "Je vous prie de trouver en pièce jointe notre kit média et nos formats publicitaires." }), true);
+  assert.equal(looksLikeVendorPitch({ subject: 'Traducciones Juradas Net is not on page 1 for "traducción jurada"', body: "Shall I send you the three changes I would make to your page?" }), true);
 });
