@@ -1,5 +1,5 @@
 // actualizar a mano cuando cambie la ficha de Google
-export const GOOGLE_RATING = { stars: 4.9, reviews: 56 } as const;
+export const GOOGLE_RATING = { stars: 4.9, reviews: 59 } as const;
 
 const REVIEWS_WORD: Record<string, string> = {
   es: "reseñas en Google",
