@@ -33,6 +33,7 @@ export function SchemaLocalBusiness({ id }: Props) {
     priceRange: "€€",
     sameAs: [
       "https://wa.me/34607356273",
+      "https://www.facebook.com/2184757568445935",
     ],
   };
   return (
