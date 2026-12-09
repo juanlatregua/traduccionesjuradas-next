@@ -72,6 +72,7 @@ export default function CookiesPage() {
 
       <ul className="mt-4 space-y-2 list-disc pl-5">
         <li><strong>Vercel Analytics</strong> – Estadísticas (anónimas, sin cookies persistentes)</li>
+        <li><strong>tj_origen</strong> – Técnica propia, 90 días: guarda solo de qué web llegaste (dominio), la página de entrada y la campaña (utm), sin datos personales; se usa al pedir presupuesto para saber qué canal funciona. No se crea si eliges «Solo necesarias».</li>
         <li><strong>Vercel Speed Insights</strong> – Rendimiento (anónimo)</li>
         <li><strong>Google Analytics</strong> – Estadísticas</li>
         <li><strong>Stripe</strong> – Funcional (procesamiento de pagos con tarjeta)</li>

@@ -1,7 +1,9 @@
-export type Procedencia = { referrer: string; landing?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string };
+type Toque = { referrer: string; landing?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_term?: string; utm_content?: string; clic?: "gclid" | "msclkid" | "fbclid"; dia?: string };
+export type Procedencia = Toque & { primera?: Toque };
 
 const OWN_HOSTS = ["traduccionesjuradas.net"];
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+const CLICS = ["gclid", "msclkid", "fbclid"] as const;
 
 const cut = (v: unknown, max: number): string | undefined => {
   if (typeof v !== "string") return undefined;
@@ -23,14 +25,24 @@ function hostOf(v: unknown): string {
   return host;
 }
 
-export function sanearProcedencia(raw: unknown): Procedencia | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>;
+function sanearToque(r: Record<string, unknown>): Toque {
   const landing = cut(r.landing, 200);
-  const out: Procedencia = { referrer: hostOf(r.referrer), ...(landing?.startsWith("/") ? { landing } : {}) };
+  const out: Toque = { referrer: hostOf(r.referrer), ...(landing?.startsWith("/") ? { landing } : {}) };
   for (const k of UTM_KEYS) {
     const v = cut(r[k], 60);
     if (v && !v.includes("@")) out[k] = v;
   }
+  if (CLICS.includes(r.clic as never)) out.clic = r.clic as Toque["clic"];
+  const dia = cut(r.dia, 10);
+  if (dia && /^\d{4}-\d{2}-\d{2}$/.test(dia)) out.dia = dia;
+  return out;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function sanearProcedencia(raw: unknown): Procedencia | null {
+  if (!isObj(raw)) return null;
+  const out: Procedencia = sanearToque(raw);
+  if (isObj(raw.primera)) out.primera = sanearToque(raw.primera);
   return out;
 }
