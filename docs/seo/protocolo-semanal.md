@@ -8,7 +8,7 @@ Lo lanza `scripts/seo-semanal.sh` cada lunes en el Mac de Juan. Trabaja en una c
 2. **Primero medir, luego juzgar lo anterior.** Antes de proponer nada, cada hipótesis abierta de `docs/seo/bitacora.md` cuya fecha de medición haya llegado se marca CONFIRMADA, REFUTADA o SIN DATOS, con las cifras.
 3. **Una acción por semana como máximo.** Y solo si hay datos que la justifiquen. «Esta semana no toca nada» es una respuesta válida y frecuente.
 4. **60 días sin tocar una página** desde su último cambio en la bitácora (o en `git log`), salvo errores de datos (precio, plazo, norma o schema que contradicen lo visible o el código): esos se arreglan siempre.
-5. **No hacer:** canonical de ciudades a idiomas, landings nuevas que compitan con una existente, tocar `robots`, borrar páginas indexadas, cambiar precios de cálculo, culpar a la ficha de Google (está verificada).
+5. **No hacer:** canonical de ciudades a idiomas, landings nuevas que compitan con una existente, tocar `robots`, borrar páginas indexadas (excepción: **error estructural probado con Search Console —dos URLs para una intención— y aprobado por Juan**: se consolida con 301 sin esperar los 60 días de la regla 4), cambiar precios de cálculo, culpar a la ficha de Google (está verificada).
 6. **Decide y publica.** Si la acción cumple las reglas 1-5 y los tests pasan, el script la publica en `main` (despliegue automático). Sin `vercel`, sin tocar la BD, el env ni los precios de cálculo.
 7. **Lo que no puede hacer él** (enlaces y menciones externas, crear o borrar páginas, cambiar precios, nada que dependa de Juan) va en el resumen como «TAREA PARA JUAN» con el porqué y el dato, nunca como cambio de código.
 
@@ -37,3 +37,23 @@ Hipótesis juzgadas: H… CONFIRMADA/REFUTADA/SIN DATOS — cifras
 Acción: ninguna | H<n>: <cambio> en <ficheros> — por qué (dato) — medir el <fecha> con <métrica>
 Fuentes: <URLs oficiales citadas>
 ```
+
+## Marco y comprobaciones (desde 2026-12-09)
+
+El marco de lo que pesa en Google es `qa/seo/auditoria-2026-12/marco.md` (Google Search Central + directrices de evaluadores + repos de auditoría) y el último dictamen `qa/seo/auditoria-*/dictamen.md`. Las acciones se eligen por peso del marco, no por lo fácil de cambiar. **No cuentan como avance:** recuento de caracteres, FAQPage, llms.txt ni «Solicitar indexación» con el sitio ya indexado.
+
+Cada semana:
+1. **Mapa intención → URL** (`docs/seo/mapa-intenciones.md`): cada consulta objetivo con su única URL. Ninguna página nueva sin fila en el mapa; si falta el fichero, crearlo es la acción de la semana.
+2. **Coherencia de datos** en cada cambio de precios: el mismo precio, con o sin IVA dicho igual, en páginas, schema, llms.txt y código.
+3. **Schema:** nunca `aggregateRating` ni `review` sobre nuestra propia entidad; el marcado coincide con lo visible.
+
+Cada mes (primer lunes), con cifra y frente al mes anterior:
+4. **Canibalización:** % de impresiones de consultas con ≥ 30 impresiones cuya URL principal no llega al 80 % (2026-12-09: 47 %; objetivo < 20 %) y qué URL sirve Google para las 8 consultas de cabecera.
+5. **Autoridad:** dominios de referencia independientes (export «Enlaces» de GSC que pide a Juan; 2026-12-09: ≈3, objetivo 13 en 2027-03), impresiones de marca y menciones nuevas. Objetivo y responsable, no «tarea para Juan» sin número.
+6. **Reseñas:** número, fecha de la última y respuestas, frente a tres rivales de Málaga.
+7. **IA:** cuota en el informe de IA generativa de Search Console y las 12 consultas de la línea base.
+
+Cada trimestre:
+8. **Prueba del intercambio** en las ciudades: texto propio ≥ 60 % por página (2026-12-09: mediana 26 %).
+9. **Repetir la auditoría** contra los mismos cinco competidores (próxima 2027-03-09).
+10. Cada criterio nuevo cita documentación de Google o de las directrices de evaluadores; las heurísticas de terceros se etiquetan como tales.
