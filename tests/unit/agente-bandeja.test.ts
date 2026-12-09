@@ -12,6 +12,8 @@ import {
   isHouseAddress,
   looksAutomated,
   looksLikeVendorPitch,
+  isAlianzaContact,
+  pideTraduccion,
   looksLikePaymentOrInvoice,
   splitOrRepeatedReason,
   unreadAttachmentsReason,
@@ -297,4 +299,18 @@ test("unreadAttachmentsReason: un ZIP sin leer frena el envío (caso Paulette 20
   assert.equal(unreadAttachmentsReason([]), null);
   const r = unreadAttachmentsReason(["Diplomes.zip (application/x-zip-compressed)"]);
   assert.ok(r && r.includes("Diplomes.zip"));
+});
+
+test("alianzas: la respuesta a nuestra presentación no es un pedido salvo que pida traducción", () => {
+  const emails = ["vincent.garnier@lepetitjournal.com", "info@costaloc.com"];
+  const dominios = ["lepetitjournal.com", "costaloc.com"];
+  assert.equal(isAlianzaContact("Bernard.Frontero@lepetitjournal.com", emails, dominios), true);
+  assert.equal(isAlianzaContact("cliente@gmail.com", emails, dominios), false);
+  const cita = "\n\nLe lun. 7 déc. 2026, TraduccionesJuradas.Net a écrit :\n> Nous réalisons des traductions assermentées. Demandez un devis.";
+  // Le Petit Journal 9-dic: kit de medios adjunto, ni precio ni traducción en su texto.
+  assert.equal(pideTraduccion("Bonjour, merci pour votre intérêt pour notre journal. Je vous prie de trouver en pièce jointe notre kit média." + cita, true), false);
+  assert.equal(pideTraduccion("Tout ce qui touche à la traduction de document de nos lecteurs est intéressant." + cita, false), false);
+  assert.equal(pideTraduccion("Bonjour, un client a besoin de la traduction de l'acte ci-joint." + cita, true), true);
+  assert.equal(pideTraduccion("¿Cuánto cuesta un acta de nacimiento?", false), true);
+  assert.equal(looksLikeVendorPitch({ subject: "RE: Traductions", body: "Je vous prie de trouver en pièce jointe notre kit média et nos formats publicitaires." }), true);
 });

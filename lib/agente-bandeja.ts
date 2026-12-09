@@ -34,6 +34,8 @@ import {
   looksAutomated,
   looksLikePaymentOrInvoice,
   looksLikeVendorPitch,
+  isAlianzaContact,
+  pideTraduccion,
   mentionsDeadline,
   planBandejaLote,
   replyLang,
@@ -53,6 +55,7 @@ import {
   type Segment,
   unreadAttachmentsReason,
 } from "@/lib/agente-bandeja-math";
+import { ALIANZAS_DOMINIOS, ALIANZAS_EMAILS } from "./alianzas-contactos.ts";
 import { abs, hrefBandeja, hrefMontarDeBandeja, hrefPresupuesto } from "./staff-links.ts";
 import { readBlob } from "./blob-store.ts";
 import { quoteFileLink } from "@/lib/file-links";
@@ -139,7 +142,9 @@ export async function runAgenteBandeja(opts: { deadlineAt: number }): Promise<{ 
         !(r.channel === "WHATSAPP" && isKnownPhone(r.fromPhone, knownPhones)) &&
         !looksAutomated({ fromEmail: r.fromEmail, subject: r.subject, body: r.bodyText || r.bodyPreview }) &&
         !looksLikePaymentOrInvoice({ subject: r.subject, body: r.bodyText || r.bodyPreview, proofJson: r.proofJson }) &&
-        !looksLikeVendorPitch({ subject: r.subject, body: r.bodyText || r.bodyPreview })
+        !looksLikeVendorPitch({ subject: r.subject, body: r.bodyText || r.bodyPreview }) &&
+        // Respuesta a nuestra presentación (alianzas): solo entra si en su texto pide una traducción.
+        !(isAlianzaContact(r.fromEmail, ALIANZAS_EMAILS, ALIANZAS_DOMINIOS) && !pideTraduccion(r.bodyText || r.bodyPreview, Array.isArray(r.mediaJson) && r.mediaJson.length > 0))
     )
     .slice(0, MAX_EMAILS_PER_RUN);
 

@@ -51,7 +51,30 @@ export function looksAutomated(o: { fromEmail: string; subject?: string | null; 
 /** Proveedor ofreciendo servicios (traductor, maquetador, SEO, agencia): no es un cliente. */
 export function looksLikeVendorPitch(o: { subject?: string | null; body?: string | null }): boolean {
   const t = fold(`${o.subject || ""}\n${o.body || ""}`);
-  return /\b(presentacion profesional|presentar(le|les)? (mi|mis|nuestro|nuestros) (trabajo|servicios|perfil|agencia)|ofrecer(le|les)? (mis|nuestros) servicios|ofrezco mis servicios|mis servicios (de|como)|soy (traductora?|interprete|maquetador|disenador|especialista)( freelance| autonom[oa])?|adjunto (mi|nuestro) (portfolio|portafolio)|colaborar con (ustedes|vosotros|su (agencia|empresa|equipo))|bolsa de traductores|offer (you )?my services|i am a (freelance )?(translator|interpreter)|freelance (translator|dtp|designer)|my (cv|resume|portfolio)|je (vous )?propose mes services|je suis traductrice?|guest post|backlinks?|link building|posicionamiento seo para su web|desarrollo web para su)\b/.test(t);
+  return /\b(presentacion profesional|presentar(le|les)? (mi|mis|nuestro|nuestros) (trabajo|servicios|perfil|agencia)|ofrecer(le|les)? (mis|nuestros) servicios|ofrezco mis servicios|mis servicios (de|como)|soy (traductora?|interprete|maquetador|disenador|especialista)( freelance| autonom[oa])?|adjunto (mi|nuestro) (portfolio|portafolio)|colaborar con (ustedes|vosotros|su (agencia|empresa|equipo))|bolsa de traductores|offer (you )?my services|i am a (freelance )?(translator|interpreter)|freelance (translator|dtp|designer)|my (cv|resume|portfolio)|je (vous )?propose mes services|je suis traductrice?|kit (media|presse)|media ?kit|formats? publicitaires?|tarifs? publicitaires?|tarifas publicitarias|advertising rates|guest post|backlinks?|link building|posicionamiento seo para su web|desarrollo web para su)\b/.test(t);
+}
+
+/** Lo que escribió el remitente, sin la cita del hilo (nuestro propio email no cuenta como petición). */
+export function ownText(body: string | null | undefined): string {
+  const lines = String(body || "").split(/\r?\n/);
+  const cut = lines.findIndex((l) =>
+    /^\s*(>|-{2,}\s*(original|mensaje original|message d'origine)|(de|from|von|fra)\s*:|enviado el\s*:|sent\s*:)|(a écrit|escribió|wrote|skrev)\s*:?\s*$/i.test(l)
+  );
+  return (cut >= 0 ? lines.slice(0, cut) : lines).join("\n");
+}
+
+/** Remitente al que escribimos para presentarnos (lista de alianzas): email exacto o dominio propio. */
+export function isAlianzaContact(email: string | null | undefined, emails: readonly string[], dominios: readonly string[]): boolean {
+  const e = String(email || "").trim().toLowerCase();
+  if (!e.includes("@")) return false;
+  return emails.includes(e) || dominios.includes(e.split("@")[1]);
+}
+
+/** El remitente pide un precio en SU texto, o adjunta archivos y habla de traducirlos (la cita de nuestra presentación no cuenta). */
+export function pideTraduccion(body: string | null | undefined, conAdjuntos: boolean): boolean {
+  const t = fold(ownText(body));
+  if (/\b(presupuesto|devis|quote|cuanto (cuesta|costaria|cobra|cobrais|cobran)|combien (coute|couterait|ca coute)|how much)\b/.test(t)) return true;
+  return conAdjuntos && /\b(traduc(ir|cion|ciones|ida|idas)|traduire|traduction|traductions|translat(e|ion|ions))\b/.test(t);
 }
 
 /** Justificante de pago o factura de un proveedor (no un documento a traducir): se salta sin gastar IA. */
