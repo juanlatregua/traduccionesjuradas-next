@@ -21,6 +21,12 @@ export function SchemaService({ id, serviceName, serviceDescription, serviceUrl,
       name: "TraduccionesJuradas.net – HBTJ Consultores Lingüísticos S.L.",
       url: "https://www.traduccionesjuradas.net",
       telephone: "+34951333614",
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        opens: "09:00",
+        closes: "20:00",
+      },
       address: {
         "@type": "PostalAddress",
         streetAddress: "Calle Esperanto, 9",

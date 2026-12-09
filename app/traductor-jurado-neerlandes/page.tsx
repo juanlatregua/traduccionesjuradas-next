@@ -4,7 +4,7 @@ import PaginaIdioma from "@/components/PaginaIdioma";
 export const metadata: Metadata = {
   title: "Traductor jurado de neerlandés",
   description:
-    "Traductor jurado de neerlandés (holandés) acreditado MAEC. Traducción jurada neerlandés-español y español-neerlandés: geboorteakte, strafblad, diploma's, contracten. Válida en España, Países Bajos y Bélgica. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto. Desde 40 € + IVA por documento.",
+    "Traductor jurado de neerlandés (holandés) acreditado MAEC. Traducción jurada neerlandés-español y español-neerlandés: geboorteakte, strafblad, diploma's, contracten. Válida en España, Países Bajos y Bélgica. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto. Desde 45 € + IVA por documento.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/traductor-jurado-neerlandes",
     languages: {
@@ -61,7 +61,7 @@ export default function TraductorJuradoNeerlandesPage() {
         {
           question: "¿Cuánto cuesta una traducción jurada de neerlandés?",
           answer:
-            "Desde 40 € + IVA por documento. El precio depende del tipo de documento y su extensión; el traductor jurado confirma un presupuesto cerrado tras revisar el archivo y solo pagas después de recibirlo.",
+            "Desde 45 € + IVA por documento. El precio depende del tipo de documento y su extensión; el traductor jurado confirma un presupuesto cerrado tras revisar el archivo y solo pagas después de recibirlo.",
         },
         {
           question: "¿En cuánto tiempo se entrega una traducción jurada de neerlandés?",

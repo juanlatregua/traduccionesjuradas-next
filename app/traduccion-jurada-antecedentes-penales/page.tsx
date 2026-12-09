@@ -11,9 +11,9 @@ export const metadata: Metadata = {
   // ambas indexan, pero solo esta apunta al término comercial para que Google no
   // tenga que repartir señales entre dos URLs casi idénticas.
   title:
-    "Traducción jurada de antecedentes penales · Desde 42 € · 1 día hábil · MAEC nº 3850",
+    "Traducción jurada de antecedentes penales · Desde 35 € + IVA con apostilla · 1 día hábil · MAEC nº 3850",
   description:
-    "Encarga la traducción jurada de tus antecedentes penales o casier judiciaire: desde 42 €, francés en 1 día hábil (hasta 5 páginas) y PDF firmado digitalmente. Traductor jurado oficial MAEC nº 3850. Presupuesto al instante.",
+    "Encarga la traducción jurada de tus antecedentes penales o casier judiciaire: desde 35 € + IVA con apostilla, francés en 1 día hábil (hasta 5 páginas) y PDF firmado digitalmente. Traductor jurado oficial MAEC nº 3850. Presupuesto al instante.",
   alternates: {
     canonical:
       "https://www.traduccionesjuradas.net/traduccion-jurada-antecedentes-penales",

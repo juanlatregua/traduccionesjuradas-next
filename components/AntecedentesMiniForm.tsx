@@ -7,7 +7,7 @@ const OPTIONS = [
   { id: "es-fr", label: "Español → Francés", price: "35 € + IVA", plazo: "24 h" },
   { id: "pt-es", label: "Portugués (apostillado) → Español", price: "Desde 40 € + IVA", plazo: "plazo en el presupuesto" },
   { id: "fr-es", label: "Francés → Español", price: "30 € + IVA por documento de 1 página · +5 € si está apostillado", plazo: "24 h" },
-  { id: "de-es", label: "Alemán → Español", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 35 € + IVA por documento", plazo: "48 h" },
+  { id: "de-es", label: "Alemán → Español", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "48 h" },
 ];
 
 export function AntecedentesMiniForm() {

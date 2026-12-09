@@ -52,7 +52,7 @@ export default function DocumentosAcademicosPage() {
         items={[
           {
             question: "¿Cuánto cuesta traducir un título o expediente académico?",
-            answer: "Orientativamente 25-35 € por página; confirmamos el importe exacto al revisar el PDF/imagen.",
+            answer: "30 € + IVA por página; confirmamos el importe exacto al revisar el PDF/imagen.",
           },
           {
             question: "¿Se traduce también la Apostilla de La Haya?",
@@ -113,7 +113,7 @@ export default function DocumentosAcademicosPage() {
                 Precio cerrado
               </p>
               <p className="text-sm font-semibold text-encre">
-                25–35 € por página · plazo según páginas e idioma
+                30 € + IVA por página · plazo según páginas e idioma
               </p>
               <p className="text-xs text-graphite">
                 Confirmamos importe y plazo al revisar el PDF/imagen.

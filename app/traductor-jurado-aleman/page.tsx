@@ -4,7 +4,7 @@ import PaginaIdioma from "@/components/PaginaIdioma";
 export const metadata: Metadata = {
   title: "Traductor jurado de alemán",
   description:
-    "Traducción jurada de alemán por traductor oficial MAEC. Documentos legales, certificados, títulos universitarios. Alemán-español y español-alemán. Precio cerrado en el día, confirmado por el traductor jurado, desde 35 € + IVA por documento.",
+    "Traducción jurada de alemán por traductor oficial MAEC. Documentos legales, certificados, títulos universitarios. Alemán-español y español-alemán. Precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/traductor-jurado-aleman",
   },
@@ -37,7 +37,7 @@ export default function TraductorJuradoAlemanPage() {
         {
           question: "¿Cuánto cuesta una traducción jurada de alemán?",
           answer:
-            "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 35 € + IVA por documento (certificados, actas, títulos, expedientes y antecedentes). Los contratos y textos largos se presupuestan a medida.",
+            "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento (certificados, actas, títulos, expedientes y antecedentes). Los contratos y textos largos se presupuestan a medida.",
         },
         {
           question: "¿En cuánto tiempo se entrega una traducción jurada de alemán?",

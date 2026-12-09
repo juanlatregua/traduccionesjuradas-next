@@ -876,7 +876,7 @@ export const CIUDADES: Ciudad[] = [
       parrafos: [
         "Quien compra o vende una vivienda en Marbella con documentación francesa suele necesitar traducción jurada de su acta de nacimiento, su livret de famille o sus justificantes de ingresos, y del extrait Kbis si la operación se hace a través de una sociedad. Qué documentos pide cada notaría o banco lo decide ella; con el documento a la vista te decimos cuáles hay que traducir y cuáles no.",
         "En la hostelería y el comercio de la zona es habitual traducir contratos de trabajo, nóminas y certificados de empresa de trabajadores que llegan de Francia. Te dejamos a continuación las guías de documentos laborales y de documentos mercantiles.",
-        "Los expedientes de extranjería de la provincia los tramita la Oficina de Extranjería de Málaga. Como estamos en Málaga y el servicio es online, no tienes que desplazarte: envías el documento y recibes el PDF firmado. Francés a español: 30 € + IVA el documento de 1 página y 40 € + IVA el de 2, +5 € si lleva apostilla; alemán, desde 35 € + IVA por documento.",
+        "Los expedientes de extranjería de la provincia los tramita la Oficina de Extranjería de Málaga. Como estamos en Málaga y el servicio es online, no tienes que desplazarte: envías el documento y recibes el PDF firmado. Francés a español: 30 € + IVA el documento de 1 página y 40 € + IVA el de 2, +5 € si lleva apostilla; alemán, desde 40 € + IVA por documento.",
       ],
       enlaces: [
         { href: "/documentos-oficiales/documentos-laborales", label: "Documentos laborales" },

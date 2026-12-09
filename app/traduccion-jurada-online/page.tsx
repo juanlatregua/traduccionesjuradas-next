@@ -14,7 +14,7 @@ const LANG_COMBOS = [
   { pair: "Español ↔ Italiano", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "en el presupuesto" },
   { pair: "Español ↔ Inglés", price: "desde 40 € + IVA", plazo: "en el presupuesto" },
   { pair: "Español ↔ Francés", price: "francés → español: 30 € + IVA el documento de 1 página, 40 € + IVA el de 2 · español → francés: desde 35 € + IVA", plazo: "hasta 5 páginas en 1 día hábil" },
-  { pair: "Español ↔ Alemán", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 35 € + IVA por documento", plazo: "en el presupuesto" },
+  { pair: "Español ↔ Alemán", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "en el presupuesto" },
   { pair: "Español ↔ Italiano", price: "en el presupuesto", plazo: "en el presupuesto" },
   { pair: "Español ↔ Portugués", price: "desde 40 € + IVA", plazo: "en el presupuesto" },
 ];
@@ -59,7 +59,7 @@ export default function TraduccionJuradaOnlinePage() {
           Adjunta tu documento y recibe la traducción jurada en PDF firmado y sellado por el traductor jurado. Francés: hasta 5 páginas en 1 día hábil; en otros idiomas, plazo confirmado en el presupuesto.
         </p>
         <div className="flex flex-wrap gap-3 text-xs text-graphite">
-          <span>Respuesta en &lt; 30 minutos en horario 09:00-19:00 CET</span>
+          <span>Respuesta en &lt; 30 minutos en horario 09:00-20:00 CET</span>
           <span className="h-1 w-1 rounded-full bg-graphite/30" />
           <span>Entrega online; envío en papel opcional</span>
         </div>

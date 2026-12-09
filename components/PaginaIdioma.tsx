@@ -129,7 +129,7 @@ export default async function PaginaIdioma({
           lang === "fr"
             ? "Traducción jurada de francés: 30 € + IVA por documento de 1 página (40 € el de 2) (certificados, actas, títulos, expedientes, antecedentes) · 35 € si está apostillado. Sube el documento y recibes el precio cerrado al instante."
             : lang === "de"
-              ? "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 35 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
+              ? "Traducción jurada de alemán a español y de español a alemán: precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
               : lang === "it"
                 ? "Traducción jurada de italiano a español y de español a italiano: precio cerrado en el día, confirmado por el traductor jurado, desde 40 € + IVA por documento. Sube el documento y te lo confirmamos antes de pagar."
                 : "Depende del documento. Súbelo y tu traductor jurado nombrado por el MAEC te confirma el precio hoy mismo, sin compromiso.",

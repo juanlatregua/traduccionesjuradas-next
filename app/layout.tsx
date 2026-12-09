@@ -138,6 +138,12 @@ export default function RootLayout({
           email: "hola@traduccionesjuradas.net",
           image: "https://www.traduccionesjuradas.net/brand/logo-horizontal.svg",
           priceRange: "€€",
+          openingHoursSpecification: {
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            opens: "09:00",
+            closes: "20:00",
+          },
           areaServed: {
             "@type": "Country",
             name: "España",

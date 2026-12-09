@@ -14,7 +14,7 @@ const HCCH_URL = "https://www.hcch.net/en/instruments/conventions/status-table/?
 export const metadata: Metadata = {
   title: "Beëdigde vertaling Nederlands-Spaans · officieel geldig in Spanje",
   description:
-    "Beëdigde vertaling (traducción jurada) Nederlands-Spaans door een door het Spaanse MAEC benoemde vertaler. Uittreksel BRP, geboorteakte, diploma, VOG. Vanaf € 40 excl. btw per document.",
+    "Beëdigde vertaling (traducción jurada) Nederlands-Spaans door een door het Spaanse MAEC benoemde vertaler. Uittreksel BRP, geboorteakte, diploma, VOG. Vanaf € 45 excl. btw per document.",
   alternates: {
     canonical: URL_NL,
     languages: { nl: URL_NL, "es-ES": URL_ES },
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
     title: "Beëdigde vertaling Nederlands-Spaans",
-    description: "Officieel geldig bij Spaanse instanties. Vaste prijs vóór betaling, vanaf € 40 excl. btw per document.",
+    description: "Officieel geldig bij Spaanse instanties. Vaste prijs vóór betaling, vanaf € 45 excl. btw per document.",
     locale: "nl_NL",
     url: URL_NL,
   },
@@ -37,7 +37,7 @@ const FAQ = [
   {
     question: "Wat kost een beëdigde vertaling Nederlands-Spaans?",
     answer:
-      "Vanaf € 40 exclusief btw per document. De definitieve prijs hangt af van de omvang en het type document; je krijgt een vaste prijs in de offerte en betaalt pas nadat je die hebt ontvangen en geaccepteerd.",
+      "Vanaf € 45 exclusief btw per document. De definitieve prijs hangt af van de omvang en het type document; je krijgt een vaste prijs in de offerte en betaalt pas nadat je die hebt ontvangen en geaccepteerd.",
   },
   {
     question: "Hoe lang duurt een beëdigde vertaling Nederlands-Spaans?",
@@ -102,7 +102,7 @@ export default function BeedigdeVertalingSpanjePage() {
         <p className="mt-3 text-base font-medium leading-relaxed text-encre">
           Een beëdigde vertaling (<em>traducción jurada</em>) is de officiële vertaling van een document, ondertekend en
           gestempeld door een vertaler die door het Spaanse ministerie van Buitenlandse Zaken (MAEC) is benoemd. Voor
-          Nederlands-Spaans betaal je vanaf € 40 excl. btw per document; de beëdigd vertaler bevestigt de definitieve prijs
+          Nederlands-Spaans betaal je vanaf € 45 excl. btw per document; de beëdigd vertaler bevestigt de definitieve prijs
           en de levertijd in de offerte, die je normaal gesproken dezelfde dag ontvangt.
         </p>
         <p className="mt-3 text-xs text-sepia">
@@ -167,7 +167,7 @@ export default function BeedigdeVertalingSpanjePage() {
 
         <h2 className="mt-10 font-baskerville text-2xl font-bold text-encre">Prijs en levertijd</h2>
         <p className="mt-3 text-sepia">
-          Vanaf € 40 excl. btw per document. Je ontvangt een offerte met vaste prijs en levertijd voordat je betaalt. De
+          Vanaf € 45 excl. btw per document. Je ontvangt een offerte met vaste prijs en levertijd voordat je betaalt. De
           vertaling komt als digitaal ondertekende pdf, of op papier per koerier.
         </p>
 

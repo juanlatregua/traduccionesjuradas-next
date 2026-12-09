@@ -61,7 +61,7 @@ function PedidoRecibidoContent() {
             Podras pagar una vez confirmado el precio.
           </p>
           <p className="text-xs text-graphite">
-            Horario de respuesta: <strong>09:00 a 19:00 CET</strong>. Solemos responder en menos de 30 minutos dentro de ese horario.
+            Horario de respuesta: <strong>09:00 a 20:00 CET</strong>. Solemos responder en menos de 30 minutos dentro de ese horario.
           </p>
         </div>
 

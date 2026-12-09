@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const CLOSING_TIME = "19:00";
+const CLOSING_TIME = "20:00";
 const OPENING_TIME = "09:00";
 
 function getMadridDate() {
@@ -22,7 +22,7 @@ export function AvailabilityBadge({ variant = "pill" }: { variant?: "pill" | "in
       const madridNow = getMadridDate();
       const hours = madridNow.getHours();
       const minutes = madridNow.getMinutes();
-      const withinSchedule = hours >= 9 && hours < 19; // 09:00 inclusive, 19:00 exclusive
+      const withinSchedule = hours >= 9 && hours < 20; // 09:00 inclusive, 20:00 exclusive
       setIsOpen(withinSchedule);
       const hh = String(hours).padStart(2, "0");
       const mm = String(minutes).padStart(2, "0");

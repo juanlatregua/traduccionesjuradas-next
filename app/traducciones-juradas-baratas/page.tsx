@@ -15,12 +15,12 @@ const FAQ_ITEMS = [
   {
     question: "¿Cuánto cuesta una traducción jurada en 2026?",
     answer:
-      "En 2026, una traducción jurada de francés a español cuesta 30 € + IVA el documento de 1 página, 40 € + IVA el de 2 páginas y 35 € + IVA la misma hoja por las dos caras (anverso y reverso); si lleva apostilla, +5 € por documento. Del alemán, desde 35 € + IVA por documento, y del inglés, italiano, portugués, neerlandés y rumano, desde 40 € + IVA. El precio cerrado se muestra antes de pagar y el francés se entrega en 1 día hábil hasta 5 páginas.",
+      "En 2026, una traducción jurada de francés a español cuesta 30 € + IVA el documento de 1 página, 40 € + IVA el de 2 páginas y 35 € + IVA la misma hoja por las dos caras (anverso y reverso); si lleva apostilla, +5 € por documento. Del alemán, desde 40 € + IVA por documento, del inglés, italiano, portugués y rumano, desde 40 € + IVA, y del neerlandés, desde 45 € + IVA. El precio cerrado se muestra antes de pagar y el francés se entrega en 1 día hábil hasta 5 páginas.",
   },
   {
     question: "¿Cuál es el precio de una traducción jurada?",
     answer:
-      "El precio mínimo es desde 30 € + IVA por documento de 1 página en francés (a español); en alemán, desde 35 € por documento, y en inglés, italiano, portugués, neerlandés y rumano, desde 40 €, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
+      "El precio mínimo es desde 30 € + IVA por documento de 1 página en francés (a español); en alemán, desde 40 € por documento, en inglés, italiano, portugués y rumano, desde 40 €, y en neerlandés, desde 45 €, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
   },
   {
     question: "¿Una traducción jurada “barata” puede ser válida?",
@@ -84,7 +84,7 @@ export default function TraduccionesJuradasBaratas() {
         </h2>
         <p className="mt-3 font-medium text-encre">
           Una traducción jurada de francés a español cuesta 30 € + IVA
-          el documento de 1 página, 40 € + IVA el de 2 y 35 € + IVA la misma hoja por las dos caras (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
+          el documento de 1 página, 40 € + IVA el de 2 y 35 € + IVA la misma hoja por las dos caras (+5 € si lleva apostilla); en alemán, desde 40 € + IVA, y en
           otros idiomas desde 40 € + IVA por documento. La firma un traductor jurado nombrado por
           el MAEC, así que ese es el suelo real de una traducción válida.
         </p>
@@ -146,11 +146,11 @@ export default function TraduccionesJuradasBaratas() {
               </tr>
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Alemán → español</td>
-                <td className="px-4 py-3">desde 35 € por documento, precio cerrado en el día</td>
+                <td className="px-4 py-3">desde 40 € + IVA por documento, precio cerrado en el día</td>
                 <td className="px-4 py-3">2-3 días hábiles</td>
               </tr>
               <tr className="border-t border-cream">
-                <td className="px-4 py-3">Inglés, italiano, portugués, neerlandés y rumano → español</td>
+                <td className="px-4 py-3">Inglés, italiano, portugués y rumano → español</td>
                 <td className="px-4 py-3">desde 40 € por documento, precio cerrado en el día</td>
                 <td className="px-4 py-3">2-3 días hábiles</td>
               </tr>
