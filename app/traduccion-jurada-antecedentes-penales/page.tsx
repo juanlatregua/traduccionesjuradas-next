@@ -34,7 +34,7 @@ const FAQ_ITEMS = [
   {
     question: "¿Cuánto cuesta traducir antecedentes penales?",
     answer:
-      "El precio habitual es de 40-55 € dependiendo del idioma. El casier judiciaire francés o marroquí suele costar 40-45 €; en francés, hasta 5 páginas se entregan en 1 día hábil.",
+      "El casier judiciaire francés cuesta 30 € + IVA si ocupa 1 página y 40 € + IVA si ocupa 2 o más (por ejemplo, el bulletin n.º 3 con anexo UE), +5 € si lleva apostilla; en francés, hasta 5 páginas se entregan en 1 día hábil. En otros idiomas el precio va en el presupuesto, desde 50 € en inglés.",
   },
   {
     question: "¿Cuánto tardan en caducar los antecedentes penales?",
@@ -127,7 +127,7 @@ export default function TraduccionJuradaAntecedentesPenalesPage() {
         </p>
         <ul className="mt-3 space-y-2 text-sepia">
           <li>
-            <strong>Casier judiciaire (francés):</strong> desde 40 € — 1 día hábil
+            <strong>Casier judiciaire (francés):</strong> 30 € + IVA (1 página) · 40 € + IVA (2 o más) · +5 € con apostilla — 1 día hábil
           </li>
           <li>
             <strong>Criminal Record Certificate (inglés):</strong> desde 50 € —
