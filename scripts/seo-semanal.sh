@@ -23,6 +23,8 @@ ln -s "$REPO/node_modules" "$WT/node_modules"
 ln -s "$REPO/.env.local" "$WT/.env.local"
 cd "$WT" || exit 1
 mkdir -p qa/seo
+for d in "$REPO"/qa/seo/auditoria-*; do [ -d "$d" ] && ln -sfn "$d" "qa/seo/$(basename "$d")"; done
+ls "$REPO"/qa/seo/semana-*.md >/dev/null 2>&1 && cp "$REPO"/qa/seo/semana-*.md qa/seo/ 2>/dev/null
 [ -f "$REPO/qa/seo/indexacion-pedidas.txt" ] && ln -sf "$REPO/qa/seo/indexacion-pedidas.txt" qa/seo/indexacion-pedidas.txt
 npx velite build >/dev/null 2>&1 || echo "velite falló"
 
@@ -33,7 +35,7 @@ env -u ANTHROPIC_API_KEY "$CLAUDE" -p "$PROMPT" \
   --permission-mode acceptEdits \
   --allowedTools "Read" "Edit" "Write" "Grep" "Glob" "WebFetch" "WebSearch" \
     "Bash(npx tsx:*)" "Bash(node:*)" "Bash(npx tsc:*)" "Bash(npm run test:unit:*)" \
-    "Bash(git diff:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" \
+    "Bash(node scripts/gsc-cannibalization.mjs:*)" "Bash(curl:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" \
   --output-format text > "qa/seo/semana-$DATE.log" 2>&1
 echo "claude terminó con código $?"
 

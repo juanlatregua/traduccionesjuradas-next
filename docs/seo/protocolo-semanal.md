@@ -14,10 +14,17 @@ Lo lanza `scripts/seo-semanal.sh` cada lunes en el Mac de Juan. Trabaja en una c
 
 ## Cada semana
 
+0. Si no hay `qa/seo/semana-*.md` de la semana anterior, el lunes pasado no corrió: dilo en la primera línea del resumen.
 1. Leer `docs/seo/bitacora.md`, `.claude/skills/seo-patterns.md` y la memoria del objetivo (francés).
 2. Medir últimos 28 días frente a los 28 anteriores: sitio (clics, impresiones, CTR, posición), consultas objetivo («traductor jurado francés», «traducción jurada francés»), páginas con hipótesis abiertas, y URLs del sitemap no indexadas (`scripts/gsc-indexacion.ts`). Para cifras y oportunidades de CTR sirven `buildSeoDigest` y `buildIndexingReport` de `lib/seo-digest.ts` (el antiguo informe de los lunes, ya apagado).
+2b. **Revisar las páginas, no solo las cifras** (orden de Juan 9-dic: el agente miraba GSC y nunca las páginas). Cada semana, sobre todas las URLs del sitemap de producción:
+   - title > 60 caracteres o description > 155 (Google los corta); H1 ausente o repetido; description ausente o duplicada.
+   - Datos del negocio en JSON-LD de portada y ciudades: address, telephone, openingHours, geo. `AggregateRating` solo si cumple la política de Google para reseñas propias (https://developers.google.com/search/docs/appearance/structured-data/review-snippet), nunca copiando reseñas de la ficha de Google.
+   - Canibalización: `node scripts/gsc-cannibalization.mjs` (dos URLs nuestras que se reparten la misma consulta, p. ej. Málaga: portada / /traductor-jurado/malaga / /traduccion-jurada-frances-malaga).
+   - Comparar con la competencia: si existe `qa/seo/auditoria-*/dictamen.md` o `datos.md`, leerlo y tomar de ahí las acciones pendientes en el orden que marca; si la última comparación tiene más de 90 días, decirlo como TAREA PARA JUAN.
+   Lo que salga va al resumen como lista con cifras («N titles cortados, peores: …»).
 3. Juzgar las hipótesis vencidas (regla 2).
-4. Elegir como mucho UNA acción (regla 3), priorizando: error de datos > página informativa ya en top 10 con CTR bajo > indexación > lo demás. Escribir antes de tocar: hipótesis, cambio exacto, métrica, fecha de medición (≥ 14 días).
+4. Elegir como mucho UNA acción (regla 3), priorizando: error de datos > **snippet cortado o datos del negocio incompletos en páginas comerciales con impresiones** (cuenta como error de datos: se arregla aunque la página esté en los 60 días, salvo la landing FR hasta el 2027-02-02 por H2) > acción del último dictamen de competencia > página informativa ya en top 10 con CTR bajo > indexación > lo demás. Acortar titles/descriptions de varias páginas en un solo cambio cuenta como UNA acción (una hipótesis, medida por CTR del grupo). Escribir antes de tocar: hipótesis, cambio exacto, métrica, fecha de medición (≥ 14 días).
 5. Si hay cambio: aplicarlo, `npx tsc --noEmit --skipLibCheck` y `npm run test:unit` en verde.
 6. Añadir la entrada de la semana al final de `docs/seo/bitacora.md` (formato de abajo) y dejar en `qa/seo/semana-AAAA-MM-DD.md` el resumen para Juan (≤ 25 líneas, en español): cifras clave de la semana, qué se ha DECIDIDO y aplicado (o por qué nada), hipótesis juzgadas, TAREAS PARA JUAN y las URLs para «Solicitar indexación» si las hay.
 
