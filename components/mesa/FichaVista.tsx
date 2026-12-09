@@ -96,6 +96,8 @@ export default function FichaVista({
   const vigente = quoteVigente(caso.id, caso.quotes);
   const hechas = etapasHechas({ entradas: caso.analyses.length + caso.inbound.length + entradas.length, quotes: caso.quotes, pedidos: mesa.pedidos });
   const deadline = caso.urgency || caso.neededBy ? deadlineLine({ urgency: caso.urgency, neededBy: caso.neededBy }, ahora) : null;
+  // Documentos subidos a mano desde la bandeja (WhatsApp/email): viven en «exp:EXP-…», no en una sesión de la puerta.
+  const expediente = [...caso.analyses].reverse().find((a) => a.sessionToken?.startsWith("exp:"))?.sessionToken?.slice(4) ?? null;
   const sesiones = new Map<string, typeof caso.analyses>();
   for (const a of caso.analyses) sesiones.set(a.sessionToken || a.id, [...(sesiones.get(a.sessionToken || a.id) || []), a]);
   const tel = caso.phone9 ? `+34 ${caso.phone9}` : null;
@@ -272,7 +274,11 @@ export default function FichaVista({
               ))}
               {!caso.inbound.length && !caso.analyses.length && !entradas.length && <Vacio>No hay archivos ni mensajes atados a este caso.</Vacio>}
               <div className="mt-3.5 flex flex-wrap gap-2">
-                {mesa.sesion && <MesaEnlace label="Abrir en el constructor" href={`/zona-traductor/presupuesto?session=${encodeURIComponent(mesa.sesion)}`} variante="sec" que="el constructor" />}
+                {mesa.sesion ? (
+                  <MesaEnlace label="Abrir en el constructor" href={`/zona-traductor/presupuesto?session=${encodeURIComponent(mesa.sesion)}`} variante="sec" que="el constructor" />
+                ) : expediente ? (
+                  <MesaEnlace label="Abrir en el constructor" href={hrefConstructor({ exp: expediente })} variante="sec" que="el constructor" />
+                ) : null}
                 {caso.inbound.length > 0 && <MesaEnlace label="Ver en la bandeja" href="/admin/inbox?vista=todos" variante="sec" que="la bandeja" />}
               </div>
             </Tarjeta>
@@ -370,7 +376,7 @@ export default function FichaVista({
                   casoId={caso.id}
                   datos={presupuestoCaso}
                   quotes={caso.quotes}
-                  builderBase={entradas[0] ? builderQuery(entradas[0]) : mesa.sesion ? new URLSearchParams({ session: mesa.sesion }) : null}
+                  builderBase={entradas[0] ? builderQuery(entradas[0]) : mesa.sesion ? new URLSearchParams({ session: mesa.sesion }) : expediente ? new URLSearchParams({ exp: expediente }) : null}
                 />
               )}
             </Tarjeta>
