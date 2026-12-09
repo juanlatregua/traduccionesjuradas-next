@@ -41,6 +41,7 @@ type QuoteData = {
   customerPhone?: string | null;
   sourceLang: string;
   targetLang: string;
+  deliveryTerm?: string | null;
   deliveryType: "DIGITAL_PDF" | "PAPER_SHIP";
   subtotal: number;
   discountAmount: number;
@@ -205,23 +206,35 @@ export default function AdminQuoteDetailPanel({ initialQuote }: Props) {
   const waMsg = useMemo(() => {
     const PAY = quote.paymentMethods && quote.paymentMethods.length ? quote.paymentMethods : ["sabadell", "bizum654"];
     const firstName = (quote.customerName || "").trim().split(/\s+/)[0] || "";
-    // Siempre TODAS las opciones (Juan 26-ago: "las distintas opciones y sobre todo
-    // el link a Stripe y a la página del PDF"); el selector solo decide cuál va primero.
+    // Trato de usted, un solo enlace (la página ofrece tarjeta y Bizum) y las demás vías debajo.
+    // Firma: Juan si el par lleva francés; si no, «el equipo» (feedback 1-dic).
     const manual = PAY.filter((m) => PAYMENT_LABELS[m]);
     const first = payMethod === "BIZUM" ? manual.filter((m) => m.startsWith("bizum")) : payMethod === "TRANSFER" ? manual.filter((m) => !m.startsWith("bizum")) : [];
-    const rest = manual.filter((m) => !first.includes(m));
-    const card = `con tarjeta (pago seguro, Stripe): ${payUrl}?pago=tarjeta`;
-    const options = (payMethod === "STRIPE" ? [card, ...manual.map((m) => PAYMENT_LABELS[m])] : [...first, ...rest].map((m) => PAYMENT_LABELS[m]).concat(card)).map(
-      (t, i) => `${i + 1}) ${t}`
-    );
+    const others = [...first, ...manual.filter((m) => !first.includes(m))].map((m) => `• ${PAYMENT_LABELS[m]}`);
+    const dn = (() => {
+      try {
+        return new Intl.DisplayNames(["es"], { type: "language" });
+      } catch {
+        return null;
+      }
+    })();
+    const lang = (c: string) => (/^[a-z]{2,3}$/i.test(c || "") && dn?.of(c.toLowerCase())) || "";
+    const pair = lang(quote.sourceLang) && lang(quote.targetLang) ? `${lang(quote.sourceLang)} → ${lang(quote.targetLang)}` : "";
+    const term = (quote.deliveryTerm || "").trim();
+    const total = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(Number(quote.total || 0));
+    const fr = [quote.sourceLang, quote.targetLang].some((c) => (c || "").toLowerCase() === "fr");
     return [
-      `Hola ${firstName}: te envío el presupuesto ${quote.quoteNumber} de tu traducción jurada: ${formatMoney(quote.total)} (IVA incluido).`,
-      `Puedes verlo y descargar el PDF aquí: ${payUrl}`,
-      `Formas de pago (titular HBTJ Consultores Lingüísticos S.L.):`,
-      ...options,
-      `En cuanto me confirmes el pago (con tarjeta se registra solo), empiezo con la traducción. Quedo a tu disposición. Un saludo.`,
+      `Hola${firstName ? ` ${firstName}` : ""}: le envío el presupuesto ${quote.quoteNumber} de su traducción jurada${pair ? ` (${pair})` : ""}: ${total} (IVA incluido)${term ? `, ${term.charAt(0).toLowerCase()}${term.slice(1)}` : ""}.`,
+      ``,
+      `👉 Ver y pagar con tarjeta o Bizum: ${payUrl}`,
+      ...(others.length ? [``, `También puede pagar (titular HBTJ Consultores Lingüísticos S.L.):`, ...others] : []),
+      ``,
+      `¿Para qué fecha la necesita? Así se la dejamos lista a tiempo.`,
+      ``,
+      `Un saludo,`,
+      fr ? `Juan Silva` : `El equipo de Traducciones Juradas`,
     ].join("\n");
-  }, [payMethod, quote.paymentMethods, quote.customerName, quote.quoteNumber, quote.total, payUrl]);
+  }, [payMethod, quote.paymentMethods, quote.customerName, quote.quoteNumber, quote.total, quote.sourceLang, quote.targetLang, quote.deliveryTerm, payUrl]);
 
   async function reloadQuote() {
     const res = await fetch(`/api/quotes/${quote.id}`, { cache: "no-store" });

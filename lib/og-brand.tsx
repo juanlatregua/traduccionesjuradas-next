@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-export function brandOgImage(opts: { tag?: string | null; amount?: string | null; amountNote?: string | null; line?: string | null }) {
+export function brandOgImage(opts: { tag?: string | null; amount?: string | null; amountNote?: string | null; line?: string | null; footer?: string | null }) {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 80px", backgroundColor: "#1A2E4A", fontFamily: "serif" }}>
@@ -30,7 +30,8 @@ export function brandOgImage(opts: { tag?: string | null; amount?: string | null
           {opts.amountNote ? <span style={{ fontSize: "30px", color: "#D8CFBE", fontFamily: "sans-serif" }}>{opts.amountNote}</span> : null}
           {opts.line ? <span style={{ fontSize: "34px", color: "#FFFFFF", fontFamily: "sans-serif" }}>{opts.line}</span> : null}
         </div>
-        <div style={{ display: "flex", fontSize: "24px", color: "#D8CFBE", fontFamily: "sans-serif" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "24px", fontSize: "24px", color: "#D8CFBE", fontFamily: "sans-serif" }}>
+          {opts.footer ? <span style={{ display: "flex", borderLeft: "4px solid #B8922A", paddingLeft: "14px" }}>{opts.footer}</span> : null}
           <span>traduccionesjuradas.net</span>
         </div>
       </div>
