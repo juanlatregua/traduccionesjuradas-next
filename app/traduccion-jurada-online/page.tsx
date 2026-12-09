@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const LANG_COMBOS = [
   { pair: "Español ↔ Italiano", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 40 € + IVA por documento", plazo: "en el presupuesto" },
   { pair: "Español ↔ Inglés", price: "desde 40 € + IVA", plazo: "en el presupuesto" },
-  { pair: "Español ↔ Francés", price: "francés → español: 30 € + IVA por página · español → francés: desde 35 € + IVA", plazo: "hasta 5 páginas en 1 día hábil" },
+  { pair: "Español ↔ Francés", price: "francés → español: 30 € + IVA el documento de 1 página, 40 € + IVA el de 2 · español → francés: desde 35 € + IVA", plazo: "hasta 5 páginas en 1 día hábil" },
   { pair: "Español ↔ Alemán", price: "precio cerrado en el día, confirmado por el traductor jurado · desde 35 € + IVA por documento", plazo: "en el presupuesto" },
   { pair: "Español ↔ Italiano", price: "en el presupuesto", plazo: "en el presupuesto" },
   { pair: "Español ↔ Portugués", price: "desde 40 € + IVA", plazo: "en el presupuesto" },
