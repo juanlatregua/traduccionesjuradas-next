@@ -5,17 +5,22 @@ import { WHATSAPP_LINK } from "@/lib/contact";
 import { SchemaFAQ } from "@/components/SchemaFAQ";
 
 export const metadata: Metadata = {
-  title: "Traducciones Juradas Baratas: desde 30 € · Sin Agencia (MAEC)",
+  title: "Traducciones Juradas Baratas 2026: desde 30 € · Tabla de Precios (MAEC)",
   description:
-    "Traducciones juradas baratas y válidas desde 30 € por documento en francés. Traductor jurado nombrado por el MAEC, trato directo: pagas el trabajo del traductor jurado. Presupuesto cerrado al instante.",
+    "Precio de la traducción jurada en 2026: desde 30 € + IVA el documento en francés, con traductor jurado nombrado por el MAEC y trato directo, sin agencia. Tabla de precios por idioma y presupuesto cerrado al instante.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/traducciones-juradas-baratas" },
 };
 
 const FAQ_ITEMS = [
   {
+    question: "¿Cuánto cuesta una traducción jurada en 2026?",
+    answer:
+      "En 2026, una traducción jurada de francés a español cuesta 30 € + IVA el documento de 1 página, 40 € + IVA el de 2 páginas y 35 € + IVA la misma hoja por las dos caras (anverso y reverso); si lleva apostilla, +5 € por documento. Del alemán, desde 35 € + IVA por documento, y del inglés, italiano, portugués, neerlandés y rumano, desde 40 € + IVA. El precio cerrado se muestra antes de pagar y el francés se entrega en 1 día hábil hasta 5 páginas.",
+  },
+  {
     question: "¿Cuál es el precio de una traducción jurada?",
     answer:
-      "El precio mínimo orientativo es desde 30 € por documento de 1 página en francés (a español); en alemán, desde 35 € por documento, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
+      "El precio mínimo es desde 30 € + IVA por documento de 1 página en francés (a español); en alemán, desde 35 € por documento, y en inglés, italiano, portugués, neerlandés y rumano, desde 40 €, con precio cerrado en el día y confirmado por el traductor jurado. El precio exacto depende del idioma, el tipo de documento, la extensión y el plazo de entrega. En algunos casos, como el francés gestionado directamente con el traductor jurado sin intermediarios, el precio puede ser más ajustado.",
   },
   {
     question: "¿Una traducción jurada “barata” puede ser válida?",
@@ -75,11 +80,11 @@ export default function TraduccionesJuradasBaratas() {
       {/* PRECIO */}
       <section id="precios" className="mt-8 scroll-mt-24">
         <h2 className="text-xl font-semibold">
-          ¿Cuál es el precio de una traducción jurada?
+          Precio de la traducción jurada en 2026
         </h2>
         <p className="mt-3 font-medium text-encre">
           Una traducción jurada de francés a español cuesta 30 € + IVA
-          el documento de 1 página y 40 € + IVA el de 2 (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
+          el documento de 1 página, 40 € + IVA el de 2 y 35 € + IVA la misma hoja por las dos caras (+5 € si lleva apostilla); en alemán, desde 35 € + IVA, y en
           otros idiomas desde 40 € + IVA por documento. La firma un traductor jurado nombrado por
           el MAEC, así que ese es el suelo real de una traducción válida.
         </p>
@@ -90,38 +95,70 @@ export default function TraduccionesJuradasBaratas() {
 
         <div className="mt-4 overflow-x-auto rounded-2xl border border-cream">
           <table className="w-full text-left text-sm">
+            <caption className="sr-only">Precios de la traducción jurada en 2026</caption>
             <thead className="bg-parchment text-encre">
               <tr>
-                <th className="px-4 py-3 font-semibold">Caso</th>
-                <th className="px-4 py-3 font-semibold">Precio (IVA no incluido)</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Documento</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Precio (IVA no incluido)</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Plazo</th>
               </tr>
             </thead>
             <tbody className="text-sepia">
               <tr className="border-t border-cream">
-                <td className="px-4 py-3">Francés → español, certificado, acta, título, expediente o antecedentes</td>
-                <td className="px-4 py-3">30 € el documento de 1 página · 40 € el de 2</td>
+                <td className="px-4 py-3">Francés → español, documento de 1 página (certificado, acta, título, antecedentes)</td>
+                <td className="px-4 py-3">30 €</td>
+                <td className="px-4 py-3">1 día hábil (hasta 5 páginas)</td>
               </tr>
               <tr className="border-t border-cream">
-                <td className="px-4 py-3">Alemán → español, mismos documentos</td>
-                <td className="px-4 py-3">30 € por página (35 € si tiene tablas)</td>
+                <td className="px-4 py-3">Francés → español, documento de 2 páginas</td>
+                <td className="px-4 py-3">40 €</td>
+                <td className="px-4 py-3">1 día hábil</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Francés → español, misma hoja por las dos caras (anverso y reverso)</td>
+                <td className="px-4 py-3">35 €</td>
+                <td className="px-4 py-3">1 día hábil</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Francés → español, documento largo (más de 900 palabras)</td>
+                <td className="px-4 py-3">55 €</td>
+                <td className="px-4 py-3">1-2 días hábiles</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Extracto Kbis / registro mercantil francés de 1 página</td>
+                <td className="px-4 py-3">35 €</td>
+                <td className="px-4 py-3">1 día hábil</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Extracto bancario francés</td>
+                <td className="px-4 py-3">30 € por extracto (desde 15 € en lotes de 5 o más)</td>
+                <td className="px-4 py-3">1-2 días hábiles</td>
               </tr>
               <tr className="border-t border-cream">
                 <td className="px-4 py-3">Documento con apostilla</td>
                 <td className="px-4 py-3">+5 € por documento (la apostilla no cuenta como página)</td>
+                <td className="px-4 py-3">—</td>
               </tr>
               <tr className="border-t border-cream">
-                <td className="px-4 py-3">Italiano, inglés, portugués, neerlandés y rumano</td>
-                <td className="px-4 py-3">desde 40 €</td>
-              </tr>
-              <tr className="border-t border-cream">
-                <td className="px-4 py-3">Contratos, escrituras y textos largos en francés</td>
+                <td className="px-4 py-3">Contratos, escrituras, poderes y sentencias en francés</td>
                 <td className="px-4 py-3">por palabras, desde 0,08 € por palabra</td>
+                <td className="px-4 py-3">según extensión</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Alemán → español</td>
+                <td className="px-4 py-3">desde 35 € por documento, precio cerrado en el día</td>
+                <td className="px-4 py-3">2-3 días hábiles</td>
+              </tr>
+              <tr className="border-t border-cream">
+                <td className="px-4 py-3">Inglés, italiano, portugués, neerlandés y rumano → español</td>
+                <td className="px-4 py-3">desde 40 € por documento, precio cerrado en el día</td>
+                <td className="px-4 py-3">2-3 días hábiles</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p className="mt-2 text-xs text-sepia">
-          Cifras de la tarifa vigente de octubre de 2026. El precio cerrado de tu
+          Tarifa vigente en diciembre de 2026. El precio cerrado de tu
           documento se muestra antes de pagar.
         </p>
 

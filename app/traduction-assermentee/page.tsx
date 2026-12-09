@@ -12,15 +12,15 @@ import { HOME_FAQ, HOME_HOWTO } from "@/lib/i18n/home-schema";
 import { LOCALE_ABS, HREFLANG_ALTERNATES, LOCALE_HOME_LABEL } from "@/lib/i18n/locales";
 
 export const metadata: Metadata = {
-  title: "Traduction assermentée français-espagnol en ligne",
+  title: "Traduction assermentée français-espagnol dès 30 € HT · 24 h · MAEC n° 3850",
   description:
-    "Traduction assermentée officielle (traducteur assermenté MAEC n° 3850). Déposez votre document, recevez prix et délai immédiatement, payez en ligne. Spécialiste français ↔ espagnol.",
+    "Traduction assermentée français ↔ espagnol par un traducteur assermenté MAEC (n° 3850) : 30 € HT le document d'une page, 40 € HT deux pages, livraison en 24 h. Prix ferme immédiat, paiement en ligne, PDF signé numériquement.",
   alternates: { canonical: LOCALE_ABS.fr, languages: HREFLANG_ALTERNATES },
   openGraph: {
     images: ["https://www.traduccionesjuradas.net/opengraph-image.png"],
-    title: "Traduction assermentée français-espagnol",
+    title: "Traduction assermentée français-espagnol dès 30 € HT · 24 h",
     description:
-      "Prix fermé et délai immédiats. Traducteur assermenté officiel (MAEC n° 3850) pour vos démarches en Espagne et en France.",
+      "30 € HT le document d'une page, 40 € HT deux pages, livraison en 24 h. Prix ferme immédiat. Traducteur assermenté MAEC n° 3850.",
     locale: "fr_FR",
     url: LOCALE_ABS.fr,
   },
@@ -62,6 +62,12 @@ export default function TraductionAssermenteePage() {
               <h3 className="mt-3 font-baskerville text-lg font-bold text-encre">Vous résidez en Espagne avec un patrimoine en France ?</h3>
               <p className="mt-1 text-sm text-sepia">Loyers, héritage, comptes, pension : découvrez en 3 minutes vos obligations dans les deux pays, vos dates limites et les documents à traduire.</p>
               <p className="mt-3 text-sm font-semibold text-bleu group-hover:underline">Faire le diagnostic fiscal →</p>
+            </Link>
+            <Link href="/fr/casier-judiciaire-espagne" className="group rounded-2xl border border-cream bg-card p-6 shadow-paper transition hover:border-bleu hover:shadow-md sm:col-span-2">
+              <span className="text-2xl" aria-hidden="true">📄</span>
+              <h3 className="mt-3 font-baskerville text-lg font-bold text-encre">Casier judiciaire (Bulletin n°3) pour l’Espagne</h3>
+              <p className="mt-1 text-sm text-sepia">Demande gratuite en ligne, pas d’apostille France-Espagne, et quand la traduction assermentée est exigée.</p>
+              <p className="mt-3 text-sm font-semibold text-bleu group-hover:underline">Voir le guide →</p>
             </Link>
           </div>
         </div>

@@ -108,6 +108,7 @@ const LAST_MODIFIED: Record<string, string> = {
   "/fr/acheter-bien-immobilier-espagne":            "2026-05-29",
   "/fr/declaration-non-resident-espagne":           "2026-05-29",
   "/fr/diagnostic-fiscal":                          "2026-08-14",
+  "/fr/casier-judiciaire-espagne":                  "2026-12-09",
   "/traducciones-juradas-baratas":                  "2026-07-22",
   "/traduccion-jurada-online":                      "2026-07-18",
   "/traduccion-jurada-frances-malaga":              "2026-02-15",
