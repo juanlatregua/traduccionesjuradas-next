@@ -8,6 +8,9 @@ DATE=$(date +%Y-%m-%d)
 CLAUDE=/opt/homebrew/bin/claude
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 mkdir -p "$OUT"
+# Si el Mac estaba apagado a las 8:15, launchd lo lanza al cargar (RunAtLoad): una vez al día, solo L-V.
+[ "$(date +%u)" -le 5 ] || exit 0
+[ -f "$OUT/resumen-$DATE.md" ] && exit 0
 cd "$REPO" || exit 1
 echo "=== $(date) marketing-diario $DATE"
 
