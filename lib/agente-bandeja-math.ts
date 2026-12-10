@@ -6,7 +6,7 @@ import type { DocumentAnalysisResult } from "./ai/analyze-document.ts";
 import { suggestClientLang } from "./client-lang.ts";
 import { APOSTILLE_EXTRA_EUR, billablePages, computePagePricing, FR_DOC_MAX_PAGES } from "./pricing-engine/page-pricing.ts";
 import { computeBase } from "./pricing-engine/calculator.ts";
-import { FR_CONTRACT_1_PAGE_CENTS, FR_CONTRACT_2_PAGES_CENTS } from "./dinero/tariff-fr.ts";
+import { FR_CONTRACT_1_PAGE_CENTS, FR_CONTRACT_2_PAGES_CENTS, FR_PAYSLIP_PACK_CENTS, FR_PAYSLIP_PACK_SIZE, frPayslipPackSplit, isFrPackPayslip } from "./dinero/tariff-fr.ts";
 
 export type AgenteBandejaMode = "off" | "draft" | "fr" | "on";
 export type ReplyLang = "es" | "fr" | "en";
@@ -270,6 +270,9 @@ const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 export function priceFrSegments(segs: Segment[]): FrPricing {
   const bankStatements = segs.filter((s) => s.specificType === "bank_statement").length;
   const lines: FrLine[] = [];
+  const isPack = isPackSeg;
+  const packSplit = frPayslipPackSplit(segs.filter(isPack).length);
+  let packIdx = 0;
   for (const s of segs) {
     if (s.sourceLang !== "fr") return { ok: false, reason: `ES→FR (${s.fileName}): precio a mano` };
     const pages = billablePages(s.pages);
@@ -299,6 +302,8 @@ export function priceFrSegments(segs: Segment[]): FrPricing {
       words: s.words,
       category: s.category,
     });
+    if (p && isPack(s) && packSplit.length >= 2) p.priceEur = packSplit[packIdx] / 100;
+    if (isPack(s)) packIdx++;
     if (!p) return { ok: false, reason: `${s.fileName}: tipo «${s.labelEs || s.specificType}» sin tarifa por documento` };
     const label = cap(s.labelEs || s.specificType.replace(/_/g, " "));
     lines.push({
@@ -314,10 +319,18 @@ export function priceFrSegments(segs: Segment[]): FrPricing {
 
 export type FrQuoteLine = { description: string; quantity: number; unitPrice: number; first: number; label: string; labelFr: string | null; pages: number };
 
+const isPackSeg = (s: Segment) => s.sourceLang === "fr" && isFrPackPayslip({ docType: s.specificType, pages: s.pages, apostille: s.hasApostille });
+
 /** Mismo tipo y mismo precio por página → una línea con cantidad = páginas. El neto no cambia. */
 export function groupFrLines(lines: FrLine[], segs: Segment[]): FrQuoteLine[] {
   const groups = new Map<string, number[]>();
+  const packIdx = lines.map((_, i) => i).filter((i) => isPackSeg(segs[i]) && lines[i].pages === 1);
+  const packed = packIdx.length >= 3;
   lines.forEach((l, i) => {
+    if (packed && packIdx.includes(i)) {
+      groups.set("payslip-pack", [...(groups.get("payslip-pack") || []), i]);
+      return;
+    }
     const cents = Math.round(l.unitPrice * 100);
     const exact = cents % l.pages === 0 && segs[i].specificType !== FR_CONTRACT_TYPE;
     const key = exact ? `${segs[i].specificType}|${segs[i].hasApostille}|${cents / l.pages}` : `solo:${i}`;
@@ -326,6 +339,19 @@ export function groupFrLines(lines: FrLine[], segs: Segment[]): FrQuoteLine[] {
   return [...groups.values()].map((idx) => {
     const i = idx[0];
     const l = lines[i];
+    if (packed && idx.every((x) => packIdx.includes(x))) {
+      const n = idx.length;
+      const cents = idx.reduce((a, x) => a + Math.round(lines[x].unitPrice * 100), 0);
+      return {
+        description: `Traducción jurada francés→español: nóminas (${n} documentos, paquete de hasta ${FR_PAYSLIP_PACK_SIZE} por ${FR_PAYSLIP_PACK_CENTS / 100} €) — ${n} págs.`,
+        quantity: 1,
+        unitPrice: cents / 100,
+        first: i,
+        label: `Nómina (×${n})`,
+        labelFr: segs[i].labelFr ? `Bulletin de salaire (×${n})` : null,
+        pages: n,
+      };
+    }
     if (idx.length === 1) return { description: l.description, quantity: 1, unitPrice: l.unitPrice, first: i, label: l.label, labelFr: segs[i].labelFr, pages: l.pages };
     const n = idx.length;
     const pages = idx.reduce((a, x) => a + lines[x].pages, 0);

@@ -5,7 +5,7 @@ import { OWN_WORK, UNKNOWN_COST, costFromStoredBase, type SupplierCost } from ".
 import { canIssue } from "../dinero/margin.ts";
 import { minSaleCents } from "../dinero/suggest.ts";
 import { formatEuros } from "../dinero/format.ts";
-import { priceFrToEs, type FrPrice } from "../dinero/tariff-fr.ts";
+import { isFrPackPayslip, priceFrToEs, type FrPrice } from "../dinero/tariff-fr.ts";
 import { customerRateFor, type CustomerRate } from "../dinero/customer-rate.ts";
 import { apostilleCount, isTwoSided, labelOf, type WorkingDocument } from "./documents.ts";
 
@@ -51,7 +51,7 @@ function fileRange(doc: WorkingDocument, files: readonly LectureFile[]) {
   return { sourceFileUrl: first.url, pageStart: Math.min(...pages), pageEnd: Math.max(...pages) };
 }
 
-export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatementsInQuote: number, regularization = false, contractBand = false): FrPrice | null {
+export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatementsInQuote: number, regularization = false, contractBand = false, payslip?: { inQuote: number; index: number }): FrPrice | null {
   if (!isFrEs(doc.sourceLang, targetLang)) return null;
   try {
     return priceFrToEs({
@@ -67,6 +67,7 @@ export function tariffFor(doc: WorkingDocument, targetLang: string, bankStatemen
       // Campaña después del tipo: una apostilla suelta no es un documento de campaña (como apostille_only en la puerta vieja).
       regularization: regularization && String(doc.type).trim().toLowerCase() !== "apostille",
       contractBand,
+      ...(payslip ? { payslipsInQuote: payslip.inQuote, payslipIndex: payslip.index } : {}),
     });
   } catch (err) {
     if (err instanceof RangeError) return { kind: "noTariff", reason: err.message };
@@ -94,10 +95,12 @@ export function buildLines(documents: readonly WorkingDocument[], files: readonl
   if (sourceLang && !/^[a-z]{2,3}$/.test(sourceLang)) blockers.push({ documentId: null, label: "Idioma de origen", detail: `«${sourceLang}» no es un idioma: corrige el tipo o sepáralo` });
   const bank = included.filter((d) => d.type === "bank_statement" && isFrEs(d.sourceLang, target)).length;
 
+  const packPayslips = included.filter((d) => d.manualPriceCents === null && isFrEs(d.sourceLang, target) && isFrPackPayslip({ docType: String(d.type), pages: d.pageCount, apostille: d.apostille !== null, regularization: opts.regularization === true }));
   for (const d of included) {
     const label = labelOf(d);
+    const packIndex = packPayslips.indexOf(d);
     const learned = d.manualPriceCents === null && opts.learned && !isFrEs(d.sourceLang, target) ? opts.learned(d) : null;
-    const tariff = learned ?? tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true);
+    const tariff = learned ?? tariffFor(d, target, bank, opts.regularization === true, opts.contractBand === true, packIndex >= 0 ? { inQuote: packPayslips.length, index: packIndex } : undefined);
     const tariffCents = tariff?.kind === "priced" ? tariff.cents : null;
     const tariffWhy = tariff?.kind === "priced" ? tariff.why : tariff ? [tariff.reason] : [];
     const ownCost = (): SupplierCost => (isFrEs(d.sourceLang, target) && d.manualCostCents === null ? OWN_WORK : d.manualCostCents === null ? UNKNOWN_COST : costFromStoredBase(d.manualCostCents));

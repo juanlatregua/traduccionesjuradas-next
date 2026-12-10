@@ -15,6 +15,8 @@ export const FR_REGULARIZATION_DOC_CENTS = 3000; // 30 € + VAT per document (J
 export const FR_CONTRACT_1_PAGE_CENTS = 3000;
 export const FR_CONTRACT_2_PAGES_CENTS = 4000;
 export const FR_REGULARIZATION_MAX_PAGES = 2;
+export const FR_PAYSLIP_PACK_CENTS = 8000; // up to 6 one-page payslips: 80 € + VAT (Juan, 10-dic-2026)
+export const FR_PAYSLIP_PACK_SIZE = 6;
 export const FR_SAME_DAY_FACTOR_PCT = 140;
 export const FR_WORD_CENTS = 8;
 export const FR_WORD_MIN_CENTS = 3500;
@@ -66,6 +68,10 @@ export type FrDocInput = {
   apostilleOnSeparatePage?: boolean;
   /** Bank statements in the same quote (bulk price from 5). */
   bankStatementsInQuote?: number;
+  /** One-page payslips in the same quote that qualify for the pack (see isFrPackPayslip). */
+  payslipsInQuote?: number;
+  /** 0-based position of this payslip among the eligible ones, in quote order. */
+  payslipIndex?: number;
   /** Purpose «regularización 2026»: flat 30 € + VAT per document up to 2 pages. */
   regularization?: boolean;
   /** Contract up to 2 pages by page (Juan, 4-dic-2026): 30 € / 40 €; only the inbox lane, never the builder. */
@@ -108,6 +114,23 @@ function withApostille(cents: Cents, count: number, why: string[]): Cents {
   return cents + FR_APOSTILLE_EXTRA_CENTS * count;
 }
 
+/** Packs of up to 6 payslips cost min(80 €, k × 30 €); each payslip gets an even share, extra cents to the first ones. */
+export function frPayslipPackSplit(n: number): Cents[] {
+  const out: Cents[] = [];
+  for (let left = Math.max(0, Math.floor(n)); left > 0; left -= FR_PAYSLIP_PACK_SIZE) {
+    const k = Math.min(left, FR_PAYSLIP_PACK_SIZE);
+    const total = Math.min(FR_PAYSLIP_PACK_CENTS, k * FR_PAGE_CENTS);
+    const base = Math.floor(total / k);
+    const extra = total - base * k;
+    for (let i = 0; i < k; i++) out.push(base + (i < extra ? 1 : 0));
+  }
+  return out;
+}
+
+export function isFrPackPayslip(input: { docType: string; pages: number; apostille: boolean; regularization?: boolean }): boolean {
+  return String(input.docType || "").trim().toLowerCase() === "payslip" && billablePages(input.pages) === 1 && !input.apostille && !input.regularization;
+}
+
 export function priceFrToEs(doc: FrDocInput): FrPrice {
   const type = String(doc.docType || "").trim().toLowerCase();
   const rawPages = billablePages(doc.pages);
@@ -128,6 +151,20 @@ export function priceFrToEs(doc: FrDocInput): FrPrice {
     const cents = rawPages === 1 ? FR_CONTRACT_1_PAGE_CENTS : FR_CONTRACT_2_PAGES_CENTS;
     why.push(`Contrato de ${rawPages} página${rawPages === 1 ? "" : "s"}: ${formatEuros(cents)}`);
     return { kind: "priced", cents: withApostille(cents, apostilleCount(doc), why), rule: "contract", pages: rawPages, why };
+  }
+
+  const inQuote = Number(doc.payslipsInQuote);
+  const index = doc.payslipIndex;
+  if (isFrPackPayslip({ docType: type, pages: rawPages, apostille: doc.apostille, regularization: doc.regularization }) && Number.isSafeInteger(inQuote) && inQuote >= 2 && Number.isSafeInteger(index) && index! >= 0 && index! < inQuote) {
+    const split = frPayslipPackSplit(inQuote);
+    const k = Math.min(FR_PAYSLIP_PACK_SIZE, inQuote - Math.floor(index! / FR_PAYSLIP_PACK_SIZE) * FR_PAYSLIP_PACK_SIZE);
+    const packTotal = Math.min(FR_PAYSLIP_PACK_CENTS, k * FR_PAGE_CENTS);
+    if (packTotal < k * FR_PAGE_CENTS) {
+      why.push(`Paquete de ${k} nóminas de 1 hoja: ${formatEuros(packTotal)} (${formatEuros(split[index!])} esta)`);
+    } else {
+      why.push(`Documento de 1 página: ${formatEuros(split[index!])}`);
+    }
+    return { kind: "priced", cents: split[index!], rule: "perDocument", pages: 1, why };
   }
 
   // In doubt the apostille sheet is charged as a page; only an explicit «separate page» discounts it.
