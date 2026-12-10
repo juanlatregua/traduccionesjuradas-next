@@ -71,10 +71,10 @@ test("textos: nombre y nº, o «se lo indicamos antes del pago», con el enlace 
 });
 
 test("reseñas: coma decimal salvo en inglés", () => {
-  assert.equal(googleRatingLine("es"), "4,9 ★ · 56 reseñas en Google");
-  assert.equal(googleRatingLine("de"), "4,9 ★ · 56 Google-Bewertungen");
-  assert.equal(googleRatingLine("en"), "4.9 ★ · 56 Google reviews");
-  assert.equal(googleRatingLine("fr", { pdf: true }), "4,9/5 · 56 avis sur Google");
+  assert.equal(googleRatingLine("es"), "4,9 ★ · 59 reseñas en Google");
+  assert.equal(googleRatingLine("de"), "4,9 ★ · 59 Google-Bewertungen");
+  assert.equal(googleRatingLine("en"), "4.9 ★ · 59 Google reviews");
+  assert.equal(googleRatingLine("fr", { pdf: true }), "4,9/5 · 59 avis sur Google");
 });
 
 test("email del presupuesto: sin jurado, frase de espera; el HTML lleva MAEC y reseñas; sin Juan fuera de FR", () => {
@@ -82,14 +82,14 @@ test("email del presupuesto: sin jurado, frase de espera; el HTML lleva MAEC y r
   assert.match(body, /Si desea conocer su nombre y número antes de pagar, respóndanos a este mensaje\./);
   const html = renderPayLinkEmailHtml(body, { lang: "es", houseSignature: true });
   assert.ok(html.includes(MAEC_LISTADO_URL));
-  assert.ok(html.includes("4,9 ★ · 56 reseñas en Google"));
+  assert.ok(html.includes("4,9 ★ · 59 reseñas en Google"));
   assert.ok(!html.includes("Juan Silva") && !html.includes("3850"));
 });
 
 test("acuse: reseñas y la frase del nombre y número, sin botón de reseñas", () => {
   const { body } = priceRequestAckText("es", { name: "Marta" });
   assert.match(body, /En su presupuesto verá el nombre y el número del traductor jurado que firma, verificable en el listado oficial del Ministerio\./);
-  assert.match(body, /4,9 ★ · 56 reseñas en Google — https:\/\//);
+  assert.match(body, /4,9 ★ · 59 reseñas en Google — https:\/\//);
   assert.doesNotMatch(body, /3850/);
 });
 

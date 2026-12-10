@@ -10,7 +10,7 @@ const REVIEWS_WORD: Record<string, string> = {
   de: "Google-Bewertungen",
 };
 
-/** «4,9 ★ · 56 reseñas en Google»; en el PDF (sin ★ en WinAnsi) «4,9/5 · 56 …». */
+/** «4,9 ★ · 59 reseñas en Google»; en el PDF (sin ★ en WinAnsi) «4,9/5 · 59 …». */
 export function googleRatingLine(lang: string | null | undefined, opts: { pdf?: boolean } = {}): string {
   const l = String(lang || "es").trim().toLowerCase().slice(0, 2);
   const key = l in REVIEWS_WORD ? l : "en";
