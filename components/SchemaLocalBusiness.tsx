@@ -34,6 +34,7 @@ export function SchemaLocalBusiness({ id }: Props) {
     sameAs: [
       "https://wa.me/34607356273",
       "https://www.facebook.com/2184757568445935",
+      "https://www.linkedin.com/company/traduccionesjuradas",
     ],
   };
   return (

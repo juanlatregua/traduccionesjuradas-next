@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title:
     "Registro Civil en francés: traducción jurada de nacimiento y matrimonio",
   description:
-    "Traducción jurada de certificados del Registro Civil para trámites oficiales. Incluye documentos en francés y apostilla, con precio cerrado antes de pagar y plazo de 24-48 h en francés.",
+    "Traducción jurada de certificados del Registro Civil para trámites oficiales. Incluye documentos en francés y apostilla, con precio cerrado antes de pagar y plazo de 1 día hábil en francés (hasta 5 páginas).",
   alternates: { canonical: "https://www.traduccionesjuradas.net/documentos-oficiales/certificados-registro-civil" },
   openGraph: {
     images: [

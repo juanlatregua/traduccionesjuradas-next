@@ -24,7 +24,7 @@ export default function SiteTopBars() {
           <span aria-hidden="true">·</span>
           <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-vert" />Prix fixe immédiat</span>
           <span aria-hidden="true">·</span>
-          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-bleu" />Livraison 24-48 h</span>
+          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-bleu" />Livraison en 1 jour ouvré</span>
         </div>
       </div>
     );

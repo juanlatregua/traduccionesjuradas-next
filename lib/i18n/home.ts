@@ -79,8 +79,8 @@ export const HOME: HomeStrings = {
       {
         b: tr("Cuándo:", "Quand :", "When:", "Wann:", "Quando:"),
         t: tr(
-          "entrega en 24–48 h en francés; en otros idiomas, el plazo confirmado en el presupuesto. Del pago a la descarga, no preguntas nada más.",
-          "livraison en 24–48 h. Du paiement au téléchargement, vous ne demandez plus rien.",
+          "entrega en 1 día hábil en francés (hasta 5 páginas); en otros idiomas, el plazo confirmado en el presupuesto. Del pago a la descarga, no preguntas nada más.",
+          "livraison en 1 jour ouvré (jusqu'à 5 pages). Du paiement au téléchargement, vous ne demandez plus rien.",
           "delivery deadline confirmed in the quote. From payment to download, there's nothing more for you to do.",
           "Lieferfrist im Angebot bestätigt. Von der Zahlung bis zum Download müssen Sie sich um nichts weiter kümmern.",
           "prazo confirmado no orçamento. Do pagamento ao download, não pergunta mais nada."
@@ -95,8 +95,8 @@ export const HOME: HomeStrings = {
       `${GOOGLE_RATING.stars.toString().replace(".", ",")} · ${GOOGLE_RATING.reviews} avaliações no Google`
     ),
     priceLine: tr(
-      "Francés: 30 € + IVA por documento de 1 página · alemán desde 40 € + IVA por documento · italiano desde 40 € · 10 idiomas · entrega 24–48 h",
-      "Français : dès 30 € HT le document · 10 langues · livraison 24–48 h",
+      "Francés: 30 € + IVA por documento de 1 página · alemán desde 40 € + IVA por documento · italiano desde 40 € · 10 idiomas · francés en 1 día hábil",
+      "Français : dès 30 € HT le document · 10 langues · livraison en 1 jour ouvré",
       "French: €30 + VAT per page · 10 languages · deadline confirmed in the quote",
       "Französisch: 30 € zzgl. MwSt. pro einseitigem Dokument · Deutsch ab 40 € zzgl. MwSt. pro Dokument · Italienisch ab 40 € · 10 Sprachen · Frist im Angebot bestätigt",
       "Francês: 30 € + IVA por documento de 1 página · alemão desde 40 € + IVA por documento · italiano desde 40 € · 10 idiomas · prazo confirmado no orçamento"
@@ -295,8 +295,8 @@ export const HOME: HomeStrings = {
   },
   finalCta: {
     h2: tr(
-      "Tu documento. Diagnóstico en 10 s. Jurada en 24–48 h (francés).",
-      "Votre document. Diagnostic en 10 s. Assermentée en 24–48 h.",
+      "Tu documento. Diagnóstico en 10 s. Jurada en 1 día hábil (francés).",
+      "Votre document. Diagnostic en 10 s. Assermentée en 1 jour ouvré.",
       "Your document. Diagnosis in 10 s. Sworn translation with the deadline in your quote.",
       "Ihr Dokument. Diagnose in 10 Sekunden. Beglaubigte Übersetzung mit Frist im Angebot.",
       "O seu documento. Diagnóstico em 10 s. Tradução certificada com prazo no orçamento."
