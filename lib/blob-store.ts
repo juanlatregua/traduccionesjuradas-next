@@ -45,7 +45,13 @@ export function putDocOptions(opts: PutDocOptions = {}, env: Env = process.env):
 }
 
 export async function putDoc(pathname: string, body: PutBody, opts: PutDocOptions = {}): Promise<PutBlobResult> {
-  return put(pathname, body, putDocOptions(opts));
+  const options = putDocOptions(opts);
+  // 7-dic-2026: un script local (sin BLOB_PRIVADO en .env.local) subió 6 justificantes bancarios en público.
+  // Fuera de Vercel no se sube nada en público: mejor un error que un documento de cliente abierto.
+  if (options.access === "public" && process.env.VERCEL !== "1") {
+    throw new Error("[blob-store] subida en PÚBLICO fuera de Vercel: pon BLOB_PRIVADO=on y BLOB_PRIVATE_STORE_ID en .env.local y refresca el OIDC con `vercel env pull` (RGPD).");
+  }
+  return put(pathname, body, options);
 }
 
 /** head() con la credencial de la tienda de la URL. */
