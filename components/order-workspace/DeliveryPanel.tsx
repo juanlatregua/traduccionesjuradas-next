@@ -148,8 +148,9 @@ export default function DeliveryPanel(props: Props) {
   useEffect(() => setSubject(null), [correction]);
   const pendingReview = Array.from(selected).filter((u) => isTranslatorFile(u, translatorSet) && !reviewed.has(u));
   const pendingSelected = props.pendingLavori.filter((l) => selected.has(l.url));
-  const silent = props.paper && pendingSelected.length > 0;
-  const nifBlocked = !silent && status.kind === "will_issue" && needsNif(billing.nif, props.amountCents);
+  // Papel: el PDF y la factura pueden salir por email igual; «solo marcar lista» es la opción aparte.
+  const canSilent = props.paper && pendingSelected.length > 0;
+  const nifBlocked = status.kind === "will_issue" && needsNif(billing.nif, props.amountCents);
   const syntheticEmail = props.clientEmail.endsWith("@whatsapp.local");
 
   function toggle(url: string) {
@@ -194,7 +195,7 @@ export default function DeliveryPanel(props: Props) {
     });
   }
 
-  async function send() {
+  async function send(silent = false) {
     if (fileCount === 0 && !invoiceOnly) {
       setFeedback({ ok: false, text: `Marca o sube al menos un archivo (no hay factura que enviar: ${invoiceStatusLabel(status)}).` });
       return;
@@ -203,7 +204,7 @@ export default function DeliveryPanel(props: Props) {
       setFeedback({ ok: false, text: `Marca como revisados los ${pendingReview.length} archivo(s) del traductor antes de enviar.` });
       return;
     }
-    if (nifBlocked) {
+    if (nifBlocked && !silent) {
       setFeedback({ ok: false, text: NIF_REQUIRED_MESSAGE });
       return;
     }
@@ -497,14 +498,31 @@ export default function DeliveryPanel(props: Props) {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={send}
-        disabled={sending || nifBlocked || pendingReview.length > 0}
-        className="mt-5 rounded-xl bg-[#1F6B45] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#185738] disabled:opacity-60"
-      >
-        {sending ? "Enviando…" : invoiceOnly ? "Enviar factura" : silent ? "Marcar lista para recoger (sin email)" : correction ? "Enviar corrección" : props.lastSent ? "Reenviar" : "Enviar"}
-      </button>
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => send(false)}
+          disabled={sending || nifBlocked || pendingReview.length > 0}
+          className="rounded-xl bg-[#1F6B45] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#185738] disabled:opacity-60"
+        >
+          {sending ? "Enviando…" : invoiceOnly ? "Enviar factura" : correction ? "Enviar corrección" : props.lastSent ? "Reenviar" : canSilent ? "Enviar PDF + factura por email" : "Enviar"}
+        </button>
+        {canSilent && (
+          <button
+            type="button"
+            onClick={() => send(true)}
+            disabled={sending || pendingReview.length > 0}
+            className="rounded-xl border border-[#D5DAE1] px-4 py-2.5 text-sm font-semibold text-[#1A2E4A] hover:bg-[#F6F7F9] disabled:opacity-60"
+          >
+            Solo marcar lista para recoger (sin email)
+          </button>
+        )}
+      </div>
+      {canSilent && (
+        <p className="mt-1.5 text-[11px] text-[#52606D]">
+          Pedido en papel: el original va por correo o se recoge; el email adelanta el PDF firmado y la factura.
+        </p>
+      )}
       {pendingReview.length > 0 && (
         <p className="mt-2 text-xs font-semibold text-[#7A5A10]">
           Revisa los archivos del traductor marcados (casilla «Revisada ✓») para poder enviar.

@@ -20,7 +20,7 @@ export default function LavoriEntregasPanel({ entregas, paper }: { entregas: Lav
     <div className="mb-4 rounded-xl border border-[#D5DAE1] bg-[#F6F7F9] p-3">
       <p className="text-xs font-semibold text-[#1A2E4A]">
         {entregas.length} entrega{entregas.length === 1 ? "" : "s"} de lavori recibida{entregas.length === 1 ? "" : "s"}: revísala
-        {entregas.length === 1 ? "" : "s"} abajo{paper ? " · pedido en PAPEL (no sale email al cliente)" : ""}
+        {entregas.length === 1 ? "" : "s"} abajo{paper ? " · pedido en PAPEL (puedes enviar el PDF por email o solo marcarla lista)" : ""}
       </p>
       {entregas.map((e, i) =>
         e.revision ? (
