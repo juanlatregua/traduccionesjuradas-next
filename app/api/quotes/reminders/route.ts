@@ -13,45 +13,17 @@ import { buildAcceptedReminder, buildCierreReminder, decideFollowUp, NO_RESPONSE
 import { deduceLostReasonFor } from "@/lib/cierre";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createReplyChecker, findClientSaidNo, type ReplyCheck } from "@/lib/respuesta-guard-db";
-import { replyGate, replyLink, type ReplyEvidence } from "@/lib/respuesta-guard";
+import { replyGate } from "@/lib/respuesta-guard";
+import { notifyClientReplied, REPLIED_MARK } from "@/lib/respuesta-aviso";
 import { sendMail } from "@/lib/azure-mail";
 import { AMOUNT_MISMATCH_MARK } from "@/lib/money-alerts-math";
 import { renderSimpleEmailHtml } from "@/lib/quote-messages";
 import { barrerCasosSinVida, recalcularCaso } from "@/lib/caso/sombra";
 import { hasCronSecret } from "@/lib/cron-auth";
 
-const REPLIED_MARK = "[AVISO STAFF] cliente contestó";
 const SAID_NO_SKIP = "[omitido: el cliente ya habló o dijo que no";
 
 export const runtime = "nodejs";
-
-// Aviso a Juan por dos canales (email + SMS) una sola vez por contacto; el rastro es un MessageLog.
-async function notifyClientReplied(
-  quote: { id: string; quoteNumber: string; customerEmail: string; customerName: string | null },
-  lastContact: Date,
-  baseUrl: string,
-  action: string,
-  evidence?: ReplyEvidence,
-) {
-  try {
-    const dup = await prisma.messageLog.findFirst({ where: { quoteId: quote.id, subject: REPLIED_MARK, createdAt: { gte: lastContact } }, select: { id: true } });
-    if (dup) return;
-    const { url, quoteUrl, isMessage } = replyLink({ baseUrl, quoteId: quote.id, evidence });
-    const what = action === "close" ? "no se ha cerrado" : "no se le ha recordado";
-    const text = `El cliente contestó después del último contacto del presupuesto ${quote.quoteNumber} (${quote.customerName || quote.customerEmail}): ${what}. Revisa su respuesta en el buzón: ${url}`;
-    const emailText = isMessage ? `${text}\n\nPresupuesto: ${quoteUrl}` : text;
-    await prisma.messageLog.create({ data: { quoteId: quote.id, channel: "EMAIL", type: "INBOX_REPLY", recipient: "staff", subject: REPLIED_MARK, body: text, status: "NOTICE" } });
-    await sendMail({
-      to: process.env.ADMIN_EMAIL || "hola@traduccionesjuradas.net",
-      subject: `El cliente contestó: revisa ${quote.quoteNumber}`,
-      text: emailText,
-      html: renderSimpleEmailHtml(emailText),
-    }).catch((err) => console.error("[quotes:reminders] aviso email fallo", err));
-    await sendStaffAlertSMS(`Cliente contesto (${quote.quoteNumber}): ${what}. Revisa: ${url}`, `cliente_contesto ${quote.quoteNumber}`).catch(() => {});
-  } catch (err) {
-    console.error("[quotes:reminders] aviso respuesta falló", quote.quoteNumber, err);
-  }
-}
 
 export async function GET(req: Request) {
   return handle(req, false);

@@ -8,6 +8,7 @@ import { putDoc } from "@/lib/blob-store";
 import { expandZipDocument, isZipDocument } from "@/lib/expediente-unzip";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { avisarRespuestaAlEntrar } from "@/lib/respuesta-aviso";
 import { casoEnSombra, casoIdEnSombra, quoteVivoComoAncla } from "@/lib/caso/sombra";
 import { getMailboxAddress } from "@/lib/azure-mail";
 import {
@@ -299,7 +300,8 @@ export async function syncInboxEmails(): Promise<InboxSyncResult> {
       soloAdjuntar: true,
       actor: "system:inbox",
     });
-    await prisma.inboundEmail.create({
+    const inbound = await prisma.inboundEmail.create({
+      select: { id: true },
       data: {
         casoId,
         graphId: msg.graphId,
@@ -317,6 +319,7 @@ export async function syncInboxEmails(): Promise<InboxSyncResult> {
         orderReference: match.orderReference,
       },
     });
+    if (match.quoteId) await avisarRespuestaAlEntrar(match.quoteId, inbound.id, msg.receivedAt);
     imported++;
   }
 
