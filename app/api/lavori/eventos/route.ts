@@ -12,6 +12,7 @@ import { hasMotorAuth, isMotorTestRef } from "@/lib/lavori-motor-auth";
 import { ingestLavoriSignedUrl, isLavoriSignedUrl, verifyLavoriBlob } from "@/lib/lavori-upload";
 import { abs, hrefConstructor, hrefPedido, hrefPresupuesto, hrefTarifario } from "@/lib/staff-links";
 import { staffFileLink } from "@/lib/file-links";
+import { markOrderSupplierPaidFromLavori, marcarFacturaPagadaDesdeLavori } from "@/lib/supplier-paid-from-lavori";
 import { revisarEntregaRecibida } from "@/lib/revisor-entregas";
 import { dictamenEnLineas } from "@/lib/revisor-entregas-math";
 
@@ -568,6 +569,35 @@ export async function POST(req: Request) {
     if (evento === "pago_marcado") {
       const pagadoEn = datos.pagadoEn && !Number.isNaN(Date.parse(String(datos.pagadoEn))) ? new Date(String(datos.pagadoEn)) : new Date();
       const r = await marcarFacturaPagadaDesdeLavori({ encargoId, pagadoEn, orderReference: order.reference });
+      let proof: { url: string; pathname: string | null; name: string } | null = null;
+      const j = datos.justificante as Record<string, unknown> | undefined;
+      if (j && typeof j === "object") {
+        const nombreJ = j.nombre ? String(j.nombre) : `pago-${encargoId}.pdf`;
+        const contentTypeJ = j.contentType ? String(j.contentType) : "application/pdf";
+        const destPathname = `orders/${order.reference}/pagos-lavori/${Date.now()}-${nombreJ}`;
+        if (isLavoriSignedUrl(j.url)) {
+          const c = await ingestLavoriSignedUrl({ url: j.url, bytes: j.bytes, destPathname, contentType: contentTypeJ });
+          if (!c.ok) return NextResponse.json({ ok: false, error: c.error }, { status: 400 });
+          proof = { url: c.url, pathname: c.pathname, name: nombreJ };
+        } else if (typeof j.base64 === "string" && j.base64.length > 0) {
+          const buf = Buffer.from(j.base64, "base64");
+          if (buf.length === 0 || buf.length > SOBRE_MAX_RAW_BYTES) {
+            return NextResponse.json({ ok: false, error: `justificante.base64 vacío o >${Math.round(SOBRE_MAX_RAW_BYTES / 1e6)}MB` }, { status: 400 });
+          }
+          const blob = await putDoc(destPathname, buf, { contentType: contentTypeJ });
+          proof = { url: blob.url, pathname: blob.pathname, name: nombreJ };
+        }
+      }
+      const importeCents = eurosToCents(datos.importeCents != null ? Number(datos.importeCents) / 100 : datos.precio);
+      await markOrderSupplierPaidFromLavori({
+        orderId: order.id,
+        pagadoEn,
+        encargoId,
+        supplierName: r.facturas.find((f) => f.supplier)?.supplier ?? null,
+        totalCents: importeCents,
+        proof,
+        source: "lavori.pago_marcado",
+      });
       await prisma.orderEvent.create({
         data: {
           orderId: order.id,
@@ -577,7 +607,7 @@ export async function POST(req: Request) {
             : r.encontradas
               ? `lavori: encargo marcado PAGADO; su factura ya estaba pagada en contabilidad.`
               : `lavori: encargo marcado PAGADO pero NO hay factura del colaborador en contabilidad — pedirla o registrarla.`,
-          payload: { encargoId, motorRef, pagadoEn: pagadoEn.toISOString(), expenseIds: r.marcadas.map((f) => f.id) },
+          payload: { encargoId, motorRef, pagadoEn: pagadoEn.toISOString(), expenseIds: r.marcadas.map((f) => f.id), ...(proof ? { proofUrl: proof.url, proofName: proof.name } : {}) },
         },
       });
       if (r.encontradas === 0) {
@@ -594,39 +624,6 @@ export async function POST(req: Request) {
     console.error("[lavori-eventos] error", err);
     return NextResponse.json({ ok: false, error: "error interno procesando el evento" }, { status: 500 });
   }
-}
-
-/* pago_marcado (adenda 14-sep-2026, orden de Juan: «las facturas están en lavori,
-   crea un vínculo entre los dos»): Juan marca PAGADO un encargo de la casa en lavori
-   → la factura de ese encargo queda pagada en NUESTRO libro con la fecha de lavori.
-   La factura se busca por el encargo (evento factura_subida/recuperada o concepto) y,
-   si hay pedido, por pedido+colaborador. No pisa un pago ya sellado. */
-async function marcarFacturaPagadaDesdeLavori(opts: { encargoId: string; pagadoEn: Date; orderReference: string | null }) {
-  const { encargoId, pagadoEn, orderReference } = opts;
-  const evs = await prisma.orderEvent.findMany({
-    where: { type: { in: ["lavori.factura_subida", "lavori.factura_recuperada"] }, payload: { path: ["encargoId"], equals: encargoId } },
-    select: { payload: true },
-  });
-  const ids = new Set(evs.map((e) => String((e.payload as { expenseId?: unknown } | null)?.expenseId || "")).filter(Boolean));
-  const porConcepto = await prisma.expense.findMany({
-    where: { category: "colaborador", isAccrual: false, concept: { contains: `encargo ${encargoId}` } },
-    select: { id: true },
-  });
-  porConcepto.forEach((e) => ids.add(e.id));
-  let facturas = ids.size
-    ? await prisma.expense.findMany({ where: { id: { in: [...ids] }, isAccrual: false }, select: { id: true, paymentStatus: true, supplier: true, payableCents: true } })
-    : [];
-  if (facturas.length === 0 && orderReference) {
-    facturas = await prisma.expense.findMany({
-      where: { orderReference, category: "colaborador", isAccrual: false },
-      select: { id: true, paymentStatus: true, supplier: true, payableCents: true },
-    });
-  }
-  const pendientes = facturas.filter((f) => f.paymentStatus !== "PAID");
-  for (const f of pendientes) {
-    await prisma.expense.update({ where: { id: f.id }, data: { paymentStatus: "PAID", paidAt: pagadoEn } });
-  }
-  return { encontradas: facturas.length, marcadas: pendientes };
 }
 
 /* Eventos sobre una solicitud de precio de LEAD (sin pedido). El único esperado
