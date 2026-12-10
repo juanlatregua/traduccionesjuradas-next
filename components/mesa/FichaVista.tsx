@@ -8,6 +8,7 @@ import { ESTADO_LABEL, nombreMiembro } from "@/lib/caso/vista";
 import { costeDelPresupuesto, margenPedido } from "@/lib/caso/margen";
 import { hrefCaso, hrefConstructor, hrefDiscrepancias } from "@/lib/staff-links";
 import { sessionKeyOf } from "@/lib/entrada/store";
+import { sourceLabel } from "@/lib/entrada/sources";
 import { builderQuery } from "@/lib/entrada/aviso";
 import type { Hito } from "@/lib/caso/hitos";
 import { ETAPAS, canalDe, esPropio, etapasHechas, type PedidoMesa } from "@/lib/mesa/montones";
@@ -230,7 +231,7 @@ export default function FichaVista({
                 return (
                   <div key={e.id} className="mb-3 text-[15px]">
                     <p>
-                      <Marca tono="info">Puerta</Marca> {[e.organismo && `para ${e.organismo}`, e.pais && `país ${e.pais}`, e.source && `origen: ${e.source}`].filter(Boolean).join(" · ")}
+                      <Marca tono="info">Puerta</Marca> {[e.organismo && `para ${e.organismo}`, e.pais && `país ${e.pais}`, e.source && `origen: ${sourceLabel(e.source)}`].filter(Boolean).join(" · ")}
                     </p>
                     <p className="text-[14px] text-[#52606D]">
                       Abierta {fmtFecha(e.createdAt)} · {e.confirmedAt ? `confirmada ${fmtFecha(e.confirmedAt)}` : "sin confirmar"} · {e.estado}

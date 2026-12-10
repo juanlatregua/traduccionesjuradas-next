@@ -13,7 +13,7 @@ import { findClientSaidNo, findLiveBlock } from "@/lib/respuesta-guard-db";
 import { presupuestoVivoDelCaso, solicitudesVivasDelHilo } from "@/lib/caso/hilo-db";
 import { hasPaidOrder, personPaidOrdersWhere } from "@/lib/paid-orders";
 import { loadQuoteHashes } from "@/lib/vigia-graph-db";
-import { quoteFr } from "@/lib/quote-fr";
+import { frAutoCap, quoteFr } from "@/lib/quote-fr";
 import { buildQuoteReply, checkSegments, greetingName, isHouseAddress, splitOrRepeatedReason, FR_DELIVERY_TERM, type ReplyLang } from "@/lib/agente-bandeja-math";
 import {
   dedupePuertaRows,
@@ -180,7 +180,9 @@ async function processSession(
   const marketingConsent = list.some((r: any) => r.marketingConsent === true);
   const risk = puertaFrRiskReasons(rows);
   const decision = risk.length ? { action: "alert" as const, reasons: risk } : q.decision;
-  const action = puertaFrAction({ mode, allTariffed: true, decision, marketingConsent });
+  const first = puertaFrAction({ mode, allTariffed: true, decision, marketingConsent });
+  const capped = first.action === "send" ? await frAutoCap().catch(() => "cupo diario sin comprobar") : null;
+  const action = capped ? { action: "draft" as const, reasons: [capped] } : first;
   const quote = q.quote;
   const reviewUrl = abs(hrefPresupuesto(quote.id), SITE);
   if (action.action !== "send") {

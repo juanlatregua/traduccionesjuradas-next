@@ -18,6 +18,8 @@ export async function borradorDelPar(o: {
   autoPricedBy: string;
   adminCreatedBy: string;
   tarifario?: Tarifario | null;
+  /** Hojas de cada documento del par: el total decide el plazo FR (3-4 h / antes de las 13:00 / 1 día hábil). */
+  docPages?: number[] | null;
 }): Promise<BorradorDelPar | { error: string } | { skip: string }> {
   const frEs = o.payload.sourceLang === "fr" && o.payload.targetLang === "es";
   const t = frEs ? null : o.tarifario;
@@ -27,7 +29,10 @@ export async function borradorDelPar(o: {
     const disp = await miembroDisponible(o.payload.sourceLang === "es" ? o.payload.targetLang : o.payload.sourceLang, t);
     if (!disp.ok) return { error: disp.reason };
   }
-  const { FR_DELIVERY_TERM, FR_TRANSLATOR } = await import("@/lib/agente-bandeja-math");
+  const { FR_TRANSLATOR } = await import("@/lib/agente-bandeja-math");
+  const { frDeliveryTerm, frPlazoHorasOn } = await import("@/lib/plazo-presupuesto");
+  const { getHolidaySetFromEnv } = await import("@/lib/eta");
+  const frTerm = frDeliveryTerm(new Date(), { docPages: o.docPages ?? null, holidays: getHolidaySetFromEnv(), horas: frPlazoHorasOn(process.env.FR_PLAZO_HORAS) });
   const { evaluateCapped } = await import("@/lib/quote-fr");
   const { presupuestoVivoDelCaso } = await import("@/lib/caso/hilo-db");
   const par = `${o.payload.sourceLang}>${o.payload.targetLang}`.toUpperCase();
@@ -44,7 +49,7 @@ export async function borradorDelPar(o: {
         description: l.description, quantity: l.quantity, unitPrice: Number(l.unitPrice), supplierUnitCost: Number(l.supplierUnitCost ?? 0),
         sourceFileUrl: l.sourceFileUrl, pageStart: l.pageStart, pageEnd: l.pageEnd, docKind: l.docKind, verifyReasons: l.verify ?? [],
       })),
-      deliveryTerm: t ? t.deliveryTerm : FR_DELIVERY_TERM,
+      deliveryTerm: t ? t.deliveryTerm : frTerm,
       sourceLang: o.payload.sourceLang,
       targetLang: o.payload.targetLang,
       marginPct: t ? t.marginPct : 0,
@@ -129,8 +134,8 @@ export const presupuestarDeps: PresupuestarDeps = {
     if (lectura.lote.quoteId) return { ok: false, motivo: "el lote ya tiene presupuesto" };
     return { ok: true, lectura };
   },
-  borrador: (input, payload, tarifario) =>
-    borradorDelPar({ casoId: input.casoId, payload, expedienteRef: input.expedienteRef, contacto: input.contacto, locale: input.locale, autoPricedBy: input.origen, adminCreatedBy: ACTOR, tarifario }),
+  borrador: (input, payload, tarifario, opts) =>
+    borradorDelPar({ casoId: input.casoId, payload, expedienteRef: input.expedienteRef, contacto: input.contacto, locale: input.locale, autoPricedBy: input.origen, adminCreatedBy: ACTOR, tarifario, docPages: opts?.docPages ?? null }),
   tarifa: async (clave) => {
     const { findApprovedRate } = await import("@/lib/learned-rates");
     return findApprovedRate(clave);

@@ -10,6 +10,7 @@ import type { SendDecisionLike } from "../agente-bandeja-math.ts";
 import type { EntradaRow } from "./store.ts";
 import type { CustomerRate } from "../dinero/customer-rate.ts";
 import { ownLote } from "./view.ts";
+import { frLoteReason } from "../plazo-presupuesto.ts";
 
 export type FrAutoData = { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] };
 export type FrAutoDraft = { quoteId: string; quoteNumber: string; netEur: number; totalEur: number; decision: SendDecisionLike };
@@ -21,13 +22,15 @@ export type FrAutoIO = {
   /** Alguien (jurado, cliente que dijo no, presupuesto vivo) ya lleva a esta persona: motivo, o null. */
   liveBlock(e: EntradaRow): Promise<string | null>;
   /** Bajo advisory lock del hilo (caso|FR>ES): si el caso ya tiene presupuesto vivo, `{skip}`; si no, crea el borrador y evalúa UNA vez. */
-  createDraft(e: EntradaRow, payload: QuotePayload): Promise<FrAutoDraft | { error: string } | { skip: string }>;
+  createDraft(e: EntradaRow, payload: QuotePayload, opts: { docPages: number[] }): Promise<FrAutoDraft | { error: string } | { skip: string }>;
   /** Confirma el lote y lo enlaza al presupuesto (lote.quoteId). */
   link(e: EntradaRow, data: FrAutoData, draft: FrAutoDraft, payload: QuotePayload): Promise<void>;
   send(e: EntradaRow, draft: FrAutoDraft, payload: QuotePayload): Promise<void>;
   /** Precios pactados del cliente de la entrada (CustomerRate). Sin ella, tarifa estándar. */
   customerRates?(e: EntradaRow): Promise<CustomerRate[]>;
   staff(text: string): Promise<void>;
+  /** Cupo diario del francés automático (todas las puertas): motivo si ya está lleno, null si cabe. */
+  cap?(): Promise<string | null>;
 };
 
 export type FrAutoResult = { action: "none" | "drafted" | "sent"; detail: string; quoteNumber?: string };
@@ -47,13 +50,17 @@ export function frAutoReviewReasons(data: FrAutoData, warnings: number, e?: Pick
   if (data.lote.clean !== true) out.push("la lectura no está limpia");
   const reasons = Array.isArray(data.lote.reasons) ? data.lote.reasons : [];
   if (reasons.length > 0) out.push(`${reasons.length} motivo(s) de revisión en la lectura`);
-  if (data.documents.some((d) => d.included && (d.manualPriceCents !== null || d.editedBy || d.reasons.length > 0))) out.push("documento editado a mano o con motivos de revisión");
+  // «two_sided» (anverso y reverso de una hoja) es un hecho de la lectura, no una duda: no frena.
+  if (data.documents.some((d) => d.included && (d.manualPriceCents !== null || d.editedBy || d.reasons.some((r) => r.code !== "two_sided")))) out.push("documento editado a mano o con motivos de revisión");
   if (warnings > 0) out.push("avisos de margen o de documentos no incluidos");
   // Mismo criterio que presupuestarCaso (dudasDeParticion): un documento con anexos dentro puede ser una traducción o varias.
   if (data.documents.some((d) => d.included && d.annexes.length > 0)) out.push("documento con anexos dentro: ¿una traducción o varias?");
   // Fiscal/financiero o bilingüe: el conteo puede infracontar (incidente 1099-MISC); nunca sale solo.
   const fiscal = data.documents.filter((d) => d.included && (d.category === "financial" || FISCAL_TYPES.has(String(d.type)) || d.isBilingualDuplicate));
   if (fiscal.length > 0) out.push(`documento fiscal/financiero o bilingüe (${fiscal.map((d) => d.typeLabelEs || d.type).join(", ")}): riesgo de conteo`);
+  // El plazo prometido depende del lote entero: más de 3 documentos o 6 hojas (o alguno >2 o sin saber) lo revisa Juan.
+  const lote = frLoteReason(data.documents.filter((d) => d.included).map((d) => d.pageCount));
+  if (lote) out.push(lote);
   return out;
 }
 
@@ -76,7 +83,7 @@ export async function runFrAuto(io: FrAutoIO, e: EntradaRow, data: FrAutoData | 
   if (blocked) return none(blocked);
   if (!(await io.claim(e.id))) return none("ya reclamada");
 
-  const draft = await io.createDraft(e, payload);
+  const draft = await io.createDraft(e, payload, { docPages: included.map((d) => d.pageCount) });
   if ("skip" in draft) return none(draft.skip);
   if ("error" in draft) {
     await io.staff(`Puerta FR (entrada ${e.id}): no se pudo crear el borrador (${draft.error}). Revisar a mano.`);
@@ -84,7 +91,8 @@ export async function runFrAuto(io: FrAutoIO, e: EntradaRow, data: FrAutoData | 
   }
   await io.link(e, data, draft, payload).catch((err) => console.error("[entrada] frAuto: lote no enlazado", e.id, err));
   const review = frAutoReviewReasons(data, lines.warnings.length, e);
-  const decision: SendDecisionLike = review.length > 0 ? { action: "alert", reasons: review } : draft.decision;
+  const capped = review.length === 0 && draft.decision.action === "send" && mode === "fr" && io.cap ? await io.cap().catch(() => "cupo diario sin comprobar") : null;
+  const decision: SendDecisionLike = review.length > 0 ? { action: "alert", reasons: review } : capped ? { action: "alert", reasons: [capped] } : draft.decision;
   const action = puertaFrAction({ mode, allTariffed: true, decision, marketingConsent: e.marketingConsentAt !== null });
   if (action.action !== "send") {
     const why = action.action === "draft" ? action.reasons.join("; ") : "apagado";

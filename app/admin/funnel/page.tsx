@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminPageAccess } from "@/lib/admin-page-access";
 import { AdminNav } from "@/components/AdminNav";
 import { FUNNEL_STAGES as STAGES, funnelForWindow, type FunnelCounts } from "@/lib/funnel-digest";
+import { sourceLabel } from "@/lib/entrada/sources";
 
 export const metadata: Metadata = {
   title: "Admin · Funnel",
@@ -73,12 +74,13 @@ function FunnelTable({
 export default async function AdminFunnelPage() {
   await requireAdminPageAccess("/admin/funnel");
 
-  const [w7, w30, w90, ugece30, regu30] = await Promise.all([
+  const [w7, w30, w90, ugece30, regu30, empresas30] = await Promise.all([
     funnelForWindow(7),
     funnelForWindow(30),
     funnelForWindow(90),
     funnelForWindow(30, "uge-ce"),
     funnelForWindow(30, "regularizacion-2026"),
+    funnelForWindow(30, "empresas"),
   ]);
 
   return (
@@ -117,6 +119,7 @@ export default async function AdminFunnelPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <FunnelTable title="uge-ce (teletrabajo)" data={ugece30} />
         <FunnelTable title="regularizacion 2026" data={regu30} />
+        <FunnelTable title={sourceLabel("empresas")} data={empresas30} />
       </div>
     </main>
   );

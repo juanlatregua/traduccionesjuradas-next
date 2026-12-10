@@ -120,7 +120,7 @@ const frAutoIO: FrAutoIO = {
     const { findLiveBlock } = await import("@/lib/respuesta-guard-db");
     return (await findLiveBlock({ email: e.email, phone: e.phone9 }, { leadAt: e.createdAt })) ? "ya lo lleva alguien (bloqueo vivo)" : null;
   },
-  createDraft: (e, payload) =>
+  createDraft: (e, payload, opts) =>
     borradorDelPar({
       casoId: e.casoId,
       payload,
@@ -129,6 +129,7 @@ const frAutoIO: FrAutoIO = {
       locale: e.lang === "fr" || e.lang === "en" ? e.lang : "es",
       autoPricedBy: "puerta-fr-entrada",
       adminCreatedBy: "system:puerta-fr",
+      docPages: opts.docPages,
     }),
   link: (e, data, draft, payload) => enlazarLote(data, "system:puerta-fr", payload, draft.quoteId),
   customerRates: async (e) => (await import("@/lib/customer-rates")).customerRatesFor({ casoId: e.casoId, email: e.emailVerifiedAt ? e.email : null }),
@@ -157,6 +158,7 @@ const frAutoIO: FrAutoIO = {
       customBody: body,
     });
   },
+  cap: async () => (await import("@/lib/quote-fr")).frAutoCap(),
   staff: async (text) => {
     const { sendStaffAlertSMS } = await import("@/lib/sms");
     await sendStaffAlertSMS(text.slice(0, 300), "puerta_fr_entrada").catch((err) => console.error("[puerta-fr] SMS staff falló", err));

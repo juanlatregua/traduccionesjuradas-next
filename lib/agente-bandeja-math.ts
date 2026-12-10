@@ -6,6 +6,7 @@ import type { DocumentAnalysisResult } from "./ai/analyze-document.ts";
 import { suggestClientLang } from "./client-lang.ts";
 import { APOSTILLE_EXTRA_EUR, billablePages, computePagePricing, FR_DOC_MAX_PAGES } from "./pricing-engine/page-pricing.ts";
 import { computeBase } from "./pricing-engine/calculator.ts";
+import { frLoteReason } from "./plazo-presupuesto.ts";
 import { FR_CONTRACT_1_PAGE_CENTS, FR_CONTRACT_2_PAGES_CENTS, FR_PAYSLIP_PACK_CENTS, FR_PAYSLIP_PACK_SIZE, frPayslipPackSplit, isFrPackPayslip } from "./dinero/tariff-fr.ts";
 
 export type AgenteBandejaMode = "off" | "draft" | "fr" | "on";
@@ -17,7 +18,7 @@ export const MAX_DOCS = 10;
 /** Tope anterior: un lote por encima (o con repetidos agrupados) solo sale en borrador. */
 export const AUTOSEND_MAX_DOCS = 4;
 export const MIN_TYPE_CONFIDENCE = 0.6;
-export const FR_DELIVERY_TERM = "1 día hábil desde el pago";
+export { FR_DELIVERY_TERM } from "./plazo-presupuesto.ts";
 export const FR_TRANSLATOR = { name: "Juan Silva Moreno", maec: "3850" };
 /** Marca del borrador mientras el agente trabaja: si la ejecución muere, Juan lo ve en la bandeja. */
 export const CLAIM_SUBJECT = "[agente bandeja] procesando";
@@ -399,6 +400,52 @@ export function bandejaAction(
   return { action: "draft", reasons: [mode === "draft" ? "modo borrador (AGENTE_BANDEJA=draft)" : "agente apagado"] };
 }
 
+/** AGENTE_BANDEJA_FR_AUTO: on (por defecto) | off (el presupuesto del caso FR vuelve a ser siempre borrador). */
+export function bandejaFrAutoMode(raw: string | null | undefined): "on" | "off" {
+  return String(raw || "").trim().toLowerCase() === "off" ? "off" : "on";
+}
+
+export const SIN_TIEMPO_ENVIO = "sin tiempo para enviar en esta pasada";
+
+export type CasoFrAutoInput = {
+  frAuto: "on" | "off";
+  mode: AgenteBandejaMode;
+  channel: "EMAIL" | "WHATSAPP";
+  /** Email de cliente real (ni marcador de WhatsApp ni de prueba). */
+  realEmail: boolean;
+  /** Documentos incluidos que la lectura leyó. */
+  documentos: number;
+  pares: { par: string; estado: string; porVerificar?: number; paginas?: number[] }[];
+  /** Motivos de revisión de la lectura (frAutoReviewReasons). */
+  review: string[];
+  /** evaluateDraftAutoSend (margen, duplicados, tope) recién hecho. */
+  decision: SendDecisionLike | null;
+  cap: string | null;
+  timeLeftOk: boolean;
+};
+
+/** Presupuesto del caso por email (orden de Juan, 10-dic-2026): sale solo el FR>ES de 1-2 hojas con todo en verde; el resto, borrador. */
+export function casoFrAutoDecision(o: CasoFrAutoInput): { action: "send" } | { action: "draft"; reasons: string[] } {
+  const draft = (...reasons: string[]) => ({ action: "draft" as const, reasons });
+  if (o.frAuto === "off") return draft("AGENTE_BANDEJA_FR_AUTO=off");
+  if (o.channel === "WHATSAPP") return draft(WHATSAPP_SIEMPRE_BORRADOR);
+  if (o.pares.length !== 1 || o.pares[0].par !== "FR>ES") return draft(`no es solo FR>ES (${o.pares.map((p) => p.par).join(", ") || "sin pares"})`);
+  const par = o.pares[0];
+  if (par.estado !== "borrador") return draft(`FR>ES sin borrador (${par.estado})`);
+  if (!o.realEmail) return draft("sin email de cliente real");
+  if (o.documentos < 1) return draft("sin documento leído");
+  if ((par.porVerificar ?? 0) > 0) return draft(`${par.porVerificar} línea(s) por verificar`);
+  const lote = frLoteReason(par.paginas ?? []);
+  if (lote) return draft(lote);
+  if (o.review.length) return draft(...o.review);
+  if (!o.decision) return draft("presupuesto sin evaluar");
+  const action = bandejaAction(o.mode, o.decision, { fr: true, learnedAutosend: false, channel: o.channel });
+  if (action.action !== "send") return action;
+  if (o.cap) return draft(o.cap);
+  if (!o.timeLeftOk) return draft(SIN_TIEMPO_ENVIO);
+  return { action: "send" };
+}
+
 /** Adjuntos que no se pudieron leer (ZIP, formatos raros, >20 MB): presupuestar solo el resto se queda corto. */
 export function unreadAttachmentsReason(skipped: string[]): string | null {
   return skipped.length ? `adjuntos sin leer (${skipped.join(", ")}): presupuestar solo el resto se queda corto` : null;
@@ -431,10 +478,23 @@ function eur(n: number, lang: ReplyLang): string {
   return lang === "en" ? `€${v}` : `${v.replace(".", ",")} €`;
 }
 
-/** «3-4 días hábiles», «1 día hábil desde el pago» → idioma de la respuesta. */
+const DAY_FR: Record<string, string> = { lunes: "lundi", martes: "mardi", "miércoles": "mercredi", jueves: "jeudi", viernes: "vendredi" };
+const DAY_EN: Record<string, string> = { lunes: "Monday", martes: "Tuesday", "miércoles": "Wednesday", jueves: "Thursday", viernes: "Friday" };
+
+/** «3-4 días hábiles», «1 día hábil desde el pago», «3-4 horas desde el pago», «el lunes antes de las 13:00» → idioma de la respuesta. */
 export function localizeTerm(term: string, lang: ReplyLang): string {
   if (lang === "es") return term;
   const t = term.trim();
+  const hoy = /^si lo confirmas hoy, /.test(t);
+  const prefix = hoy ? (lang === "fr" ? "si vous confirmez aujourd'hui, " : "if you confirm today, ") : "";
+  const rest = t.replace(/^si lo confirmas hoy, /, "");
+  const before13 = rest.match(/^(mañana|el (lunes|martes|miércoles|jueves|viernes)) antes de las 13:00$/);
+  if (before13) {
+    const day = before13[2] ?? null;
+    if (lang === "fr") return `${prefix}${day ? DAY_FR[day] : "demain"} avant 13 h`;
+    return `${prefix}${day ? `on ${DAY_EN[day]}` : "tomorrow"} before 1:00 pm (Spain time)`;
+  }
+  if (hoy && rest === "3-4 horas desde el pago") return `${prefix}${lang === "fr" ? "3-4 heures à compter du paiement" : "3-4 hours from payment"}`;
   if (lang === "fr") {
     return t
       .replace(/días hábiles/g, "jours ouvrables")

@@ -10,9 +10,10 @@ import { isTwoSided, type WorkingDocument } from "../lectura-constructor/documen
 import { precioDeTarifa, type ClaveTarifa, type PrecioTarifa, type TarifaAprobada } from "../learned-rates-math.ts";
 import { NO_JURADO_LANGS } from "../no-presupuestable.ts";
 import { cierreDelPar, claveDeDocumento, learnedDe, type PreciosTarifario } from "./tarifario.ts";
+import type { SendDecisionLike } from "../agente-bandeja-math.ts";
 
 export type Lectura = { lote: LoteRow; files: FileRow[]; documents: WorkingDocument[] };
-export type Borrador = { quoteId: string; quoteNumber: string; netEur: number; totalEur: number };
+export type Borrador = { quoteId: string; quoteNumber: string; netEur: number; totalEur: number; decision?: SendDecisionLike };
 export type Origen = "bandeja-email" | "bandeja-whatsapp" | "puerta";
 /** Par no-FR valorado con el tarifario: jurado, plazo y margen real como autoQuoteFromPuertaSession. */
 export type Tarifario = { miembroId: string | null; miembroNombre: string | null; deliveryTerm: string; marginPct: number };
@@ -42,7 +43,7 @@ export type Muestra = { clave: ClaveTarifa; precio: Extract<PrecioTarifa<TarifaA
 export type PresupuestarDeps = {
   leer(input: PresupuestarInput): Promise<{ ok: true; lectura: Lectura } | { ok: false; motivo: string }>;
   /** Bajo el candado del hilo (caso|par): con presupuesto vivo, `{skip}`; si no, crea el borrador (send:false). */
-  borrador(input: PresupuestarInput, payload: QuotePayload, tarifario: Tarifario | null): Promise<Borrador | { skip: string } | { error: string }>;
+  borrador(input: PresupuestarInput, payload: QuotePayload, tarifario: Tarifario | null, opts?: { docPages: number[] }): Promise<Borrador | { skip: string } | { error: string }>;
   /** Tarifa APPROVED de una clave (findApprovedRate). Sin ella, los pares no-FR van a mano. */
   tarifa?(clave: ClaveTarifa): Promise<TarifaAprobada | null>;
   enlazar(lectura: Lectura, borrador: Borrador, payload: QuotePayload): Promise<void>;
@@ -61,7 +62,7 @@ export type PresupuestarDeps = {
 export type ParPlan = { par: string; sourceLang: string; targetLang: string; lines: LinesResult; payload: QuotePayload | null; tarifario: Tarifario | null };
 
 export type ParResultado =
-  | { par: string; estado: "borrador"; borrador: Borrador; lineas: number; porVerificar: number }
+  | { par: string; estado: "borrador"; borrador: Borrador; lineas: number; porVerificar: number; avisos?: number; paginas?: number[] }
   | { par: string; estado: "solicitud"; ref: string; nombres: string[]; repetido: boolean; detalle: string }
   | { par: string; estado: "vivo" | "a_mano" | "sin_solicitud"; detalle: string };
 
@@ -258,7 +259,8 @@ export async function presupuestarCaso(deps: PresupuestarDeps, input: Presupuest
     let detalle: string;
     if (!plan.payload) detalle = plan.lines.blockers.map((b) => b.detail).join("; ").slice(0, 200) || "sin líneas";
     else {
-      const b = await deps.borrador(input, plan.payload, plan.tarifario);
+      const paginas = leido.lectura.documents.filter((d) => d.included && code(d.sourceLang) === plan.sourceLang).map((d) => d.pageCount);
+      const b = await deps.borrador(input, plan.payload, plan.tarifario, { docPages: paginas });
       if ("skip" in b) {
         pares.push({ par: plan.par, estado: "vivo", detalle: b.skip });
         continue;
@@ -267,7 +269,7 @@ export async function presupuestarCaso(deps: PresupuestarDeps, input: Presupuest
         await deps.enlazar(leido.lectura, b, plan.payload).catch((err) => console.error("[presupuestar] lote no enlazado", b.quoteId, err));
         // Con líneas por verificar la partición no es firme: no alimenta el tarifario aprendido.
         if (plan.tarifario && deps.muestras && !porVerificar(plan)) await deps.muestras(b, muestrasDelPar(leido.lectura, plan, leido.precios)).catch((err) => console.error("[presupuestar] muestras", b.quoteId, err));
-        pares.push({ par: plan.par, estado: "borrador", borrador: b, lineas: plan.payload.lines.length, porVerificar: porVerificar(plan) });
+        pares.push({ par: plan.par, estado: "borrador", borrador: b, lineas: plan.payload.lines.length, porVerificar: porVerificar(plan), avisos: plan.lines.warnings.length, paginas });
         continue;
       }
       detalle = b.error;

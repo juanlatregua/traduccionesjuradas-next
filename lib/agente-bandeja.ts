@@ -11,7 +11,7 @@ import { buildExpedientesDe, hermanosDeRafaga, isIgnoredSender, matchClientConte
 import { rafagaAbierta, whatsappsVacios } from "@/lib/inbox-attachments";
 import { analyzeExpedienteDocument } from "@/lib/expediente-analyze";
 import { autoQuoteFromPuertaSession, isLearnedAutosendOn } from "@/lib/learned-rates";
-import { quoteFr, evaluateCapped } from "@/lib/quote-fr";
+import { quoteFr, evaluateCapped, frAutoCap } from "@/lib/quote-fr";
 import { WHATSAPP_E164 } from "@/lib/contact";
 import { replyToInboxMessage } from "@/lib/azure-mail-read";
 import { renderClientMessageHtml } from "@/lib/email";
@@ -21,6 +21,8 @@ import {
   agenteBandejaMode,
   bandejaWhatsappMode,
   bandejaAction,
+  bandejaFrAutoMode,
+  casoFrAutoDecision,
   buildHoldingDraft,
   buildNoDocDraft,
   buildPriceAskedDraft,
@@ -51,7 +53,9 @@ import {
   MAX_DOCS,
   MAX_EMAILS_PER_RUN,
   withForcedDraft,
+  SIN_TIEMPO_ENVIO,
   type AgenteBandejaMode,
+  type QuoteReplyInput,
   type Segment,
   unreadAttachmentsReason,
 } from "@/lib/agente-bandeja-math";
@@ -66,6 +70,8 @@ import { leadFromPuertaSession } from "@/lib/lavori-lead";
 import { filesOfSource } from "@/lib/lectura-constructor/server.ts";
 import { fichaPresupuestoOn, lecturaConstructorOn } from "@/lib/lectura-constructor/flag.ts";
 import { READ_DEADLINE_MS } from "@/lib/lectura-constructor/run.ts";
+import { frAutoReviewReasons } from "@/lib/entrada/fr-auto.ts";
+import { isRealClientEmail } from "@/lib/puerta-fr-math";
 
 const SITE = "https://www.traduccionesjuradas.net";
 const ACTOR = "system:agente-bandeja";
@@ -350,6 +356,44 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
   });
   if (previo) return holding(`el expediente ya tiene el presupuesto ${previo.quoteNumber}`, "Sin solicitud a lavori (ya hay presupuesto).");
 
+  // Enviar: sella el presupuesto sin el email estándar y responde por el hilo.
+  const enviarEnHilo = async (quote: { id: string; quoteNumber: string; publicToken: string }, replyInput: QuoteReplyInput, totalEur: number): Promise<BandejaOutcome> => {
+    const { finalizeAndSendQuote } = await import("@/lib/quote-send");
+    const sent = await finalizeAndSendQuote({
+      quoteId: quote.id,
+      actorEmail: ACTOR,
+      skipEmail: true,
+      requireDraft: true,
+      ...(!replyInput.isFr ? { channelPriceSource: "learned-rate" as const } : {}),
+    });
+    const pdfName = `Presupuesto-${quote.quoteNumber}.pdf`;
+    const pdf = (await fetchFileAsAttachment(sent.pdfUrl, pdfName)) || (await fetchFileAsAttachment(sent.pdfUrl, pdfName));
+    const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : quoteFileLink(sent.pdfUrl, quote.publicToken) });
+    try {
+      await replyToInboxMessage(row.graphId, { html: renderClientMessageHtml(body, { houseSignature: !replyInput.isFr }), subject, attachments: pdf ? [pdf] : [] });
+    } catch (err) {
+      await saveDraft(row, subject, body, quote.id);
+      await sms(
+        `URGENTE agente bandeja: ${quote.quoteNumber} quedó ENVIADO pero la respuesta a ${row.fromEmail} falló. Responde a mano desde ${abs(hrefBandeja(), SITE)} (borrador listo)`,
+        `agente_bandeja_reply_fallo ${quote.quoteNumber}`
+      );
+      return out("error", `${quote.quoteNumber} enviado sin respuesta en el hilo: ${short(String((err as Error)?.message || err), 150)}`);
+    }
+
+    const now = new Date();
+    await prisma.inboundEmail.update({
+      where: { id: row.id },
+      data: { status: "REPLIED", replySubject: subject, replyBody: body, repliedAt: now, repliedBy: ACTOR, quoteId: quote.id },
+    });
+    await prisma.messageLog
+      .create({
+        data: { quoteId: quote.id, channel: "EMAIL", type: "INBOX_REPLY", recipient: row.fromEmail, subject, body, sentAt: now, status: "SENT" },
+      })
+      .catch((e) => console.error("[agente-bandeja] messageLog falló", e));
+    await sms(`Agente bandeja: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) enviado a ${row.fromEmail}`, `agente_bandeja_enviado ${quote.quoteNumber}`);
+    return out("sent", quote.quoteNumber);
+  };
+
   const viejo = async (): Promise<BandejaOutcome> => {
     // El camino viejo lee un solo expediente: una ráfaga de varios mensajes con adjuntos daría un presupuesto de 1 de N.
     if (sesiones.length > 1) return manual(`ráfaga de ${sesiones.length} WhatsApp con adjuntos: el camino viejo no los junta`, false);
@@ -420,11 +464,15 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     const { totalEur, netEur, decision } = evaluated;
     const isFr = check.lane === "fr";
     let action = withForcedDraft(bandejaAction(mode, decision, { fr: isFr, learnedAutosend: isLearnedAutosendOn(), channel: row.channel }), check.forceDraft);
+    if (action.action === "send" && isFr) {
+      const cap = await frAutoCap().catch(() => "cupo diario sin comprobar");
+      if (cap) action = { action: "draft", reasons: [cap] };
+    }
     if (action.action === "send" && deadlineAt - Date.now() < SEND_MIN_REMAINING_MS) {
-      action = { action: "draft", reasons: ["sin tiempo para enviar en esta pasada"] };
+      action = { action: "draft", reasons: [SIN_TIEMPO_ENVIO] };
     }
     const reviewUrl = abs(hrefPresupuesto(quote.id), SITE);
-    const replyInput = {
+    const replyInput: QuoteReplyInput = {
       lang,
       name,
       items,
@@ -440,7 +488,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     if (action.action === "draft") {
       const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
       // «Sin tiempo en esta pasada» no es un freno del carril: no retiene.
-      const frenos = action.reasons.filter((r) => r !== "sin tiempo para enviar en esta pasada");
+      const frenos = action.reasons.filter((r) => r !== SIN_TIEMPO_ENVIO);
       if (frenos.length) await recordCarrilHold(quote.id, quote.quoteNumber, frenos, "agente-bandeja");
       await saveDraft(row, subject, isWa ? waText : buildQuoteReply({ ...replyInput, draftOf: { quoteNumber: quote.quoteNumber } }), quote.id);
       const head = isWa ? "Agente bandeja (WhatsApp, borrador)" : mode === "draft" ? "Agente bandeja (borrador)" : "Agente bandeja: NO sale solo";
@@ -453,42 +501,7 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     }
 
     if (isWa) throw new Error("WhatsApp nunca se envía solo");
-
-    // 6. Enviar: sella el presupuesto sin el email estándar y responde por el hilo.
-    const { finalizeAndSendQuote } = await import("@/lib/quote-send");
-    const sent = await finalizeAndSendQuote({
-      quoteId: quote.id,
-      actorEmail: ACTOR,
-      skipEmail: true,
-      requireDraft: true,
-      ...(!isFr ? { channelPriceSource: "learned-rate" as const } : {}),
-    });
-    const pdfName = `Presupuesto-${quote.quoteNumber}.pdf`;
-    const pdf = (await fetchFileAsAttachment(sent.pdfUrl, pdfName)) || (await fetchFileAsAttachment(sent.pdfUrl, pdfName));
-    const body = buildQuoteReply({ ...replyInput, pdfLink: pdf ? null : quoteFileLink(sent.pdfUrl, quote.publicToken) });
-    try {
-      await replyToInboxMessage(row.graphId, { html: renderClientMessageHtml(body, { houseSignature: !isFr }), subject, attachments: pdf ? [pdf] : [] });
-    } catch (err) {
-      await saveDraft(row, subject, body, quote.id);
-      await sms(
-        `URGENTE agente bandeja: ${quote.quoteNumber} quedó ENVIADO pero la respuesta a ${row.fromEmail} falló. Responde a mano desde ${abs(hrefBandeja(), SITE)} (borrador listo)`,
-        `agente_bandeja_reply_fallo ${quote.quoteNumber}`
-      );
-      return out("error", `${quote.quoteNumber} enviado sin respuesta en el hilo: ${short(String((err as Error)?.message || err), 150)}`);
-    }
-
-    const now = new Date();
-    await prisma.inboundEmail.update({
-      where: { id: row.id },
-      data: { status: "REPLIED", replySubject: subject, replyBody: body, repliedAt: now, repliedBy: ACTOR, quoteId: quote.id },
-    });
-    await prisma.messageLog
-      .create({
-        data: { quoteId: quote.id, channel: "EMAIL", type: "INBOX_REPLY", recipient: row.fromEmail, subject, body, sentAt: now, status: "SENT" },
-      })
-      .catch((e) => console.error("[agente-bandeja] messageLog falló", e));
-    await sms(`Agente bandeja: presupuesto ${quote.quoteNumber} (${totalEur.toFixed(2)} €) enviado a ${row.fromEmail}`, `agente_bandeja_enviado ${quote.quoteNumber}`);
-    return out("sent", quote.quoteNumber);
+    return enviarEnHilo(quote, replyInput, totalEur);
   };
 
   // Camino viejo (segmentación por archivo): solo como red de caída escrita, BANDEJA_LECTURA=off | shadow.
@@ -539,26 +552,55 @@ async function processInbound(row: Inbound, mode: AgenteBandejaMode, deadlineAt:
     if (pedida) return precioPedido(pedida.detalle, { ok: true, ref: pedida.ref, nombres: pedida.nombres, repetido: pedida.repetido }, false);
     return holding(r.pares.map((p) => `${p.par}: ${"detalle" in p ? p.detalle : ""}`).join("; "), "Sin solicitud a lavori (precio de Juan).");
   }
-  const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { publicToken: true, quoteNumber: true, deliveryTerm: true, lines: { select: { description: true } } } });
-  await saveDraft(
-    row,
-    subject,
-    isWa
-      ? waText
-      : buildQuoteReply({
-          lang,
-          name,
-          items: q.lines.map((l) => ({ label: l.description, pages: null })),
-          netEur: hecho.borrador.netEur,
-          totalEur: hecho.borrador.totalEur,
-          deliveryTerm: q.deliveryTerm || FR_DELIVERY_TERM,
-          isFr: hecho.par === "FR>ES",
-          payUrl: `${SITE}/q/${q.publicToken}`,
-          askDeadline,
-          askHowKnown: true,
-          draftOf: { quoteNumber: q.quoteNumber },
-        }),
-    hecho.borrador.quoteId
-  );
-  return out("drafted", `${q.quoteNumber}: ${SIEMPRE_BORRADOR}`);
+  const q = await prisma.quote.findUniqueOrThrow({ where: { id: hecho.borrador.quoteId }, select: { id: true, publicToken: true, quoteNumber: true, deliveryTerm: true, lines: { select: { description: true } } } });
+  const replyInput: QuoteReplyInput = {
+    lang,
+    name,
+    items: q.lines.map((l) => ({ label: l.description, pages: null })),
+    netEur: hecho.borrador.netEur,
+    totalEur: hecho.borrador.totalEur,
+    deliveryTerm: q.deliveryTerm || FR_DELIVERY_TERM,
+    isFr: hecho.par === "FR>ES",
+    payUrl: `${SITE}/q/${q.publicToken}`,
+    askDeadline,
+    askHowKnown: true,
+  };
+  // Francés automático por email (orden de Juan, 10-dic-2026): FR>ES de 1-2 hojas, lectura limpia y cierre en verde.
+  const frAuto = bandejaFrAutoMode(process.env.AGENTE_BANDEJA_FR_AUTO);
+  const frCandidato = frAuto === "on" && (mode === "on" || mode === "fr") && !isWa && r.pares.length === 1 && hecho.par === "FR>ES";
+  let auto: ReturnType<typeof casoFrAutoDecision> = { action: "draft", reasons: [SIEMPRE_BORRADOR] };
+  if (frCandidato) {
+    const fresh = await evaluateCapped(q.id, true).catch(() => null);
+    const base = {
+      frAuto,
+      mode,
+      channel: row.channel,
+      realEmail: isRealClientEmail(row.fromEmail),
+      documentos: r.lectura.documents.filter((d) => d.included).length,
+      pares: r.pares.map((p) => (p.estado === "borrador" ? { par: p.par, estado: p.estado, porVerificar: p.porVerificar, paginas: p.paginas ?? [] } : { par: p.par, estado: p.estado })),
+      review: frAutoReviewReasons(r.lectura, hecho.avisos ?? 0),
+      decision: fresh?.quote ? fresh.decision : null,
+      cap: null,
+      timeLeftOk: deadlineAt - Date.now() >= SEND_MIN_REMAINING_MS,
+    };
+    auto = casoFrAutoDecision(base);
+    if (auto.action === "send") {
+      const cap = await frAutoCap().catch(() => "cupo diario sin comprobar");
+      if (cap) auto = casoFrAutoDecision({ ...base, cap });
+    }
+  }
+  if (auto.action === "send") return enviarEnHilo(q, replyInput, hecho.borrador.totalEur);
+  await saveDraft(row, subject, isWa ? waText : buildQuoteReply({ ...replyInput, draftOf: { quoteNumber: q.quoteNumber } }), hecho.borrador.quoteId);
+  if (frCandidato) {
+    const frenos = auto.reasons.filter((x) => x !== SIN_TIEMPO_ENVIO);
+    if (frenos.length) {
+      const { recordCarrilHold } = await import("@/lib/autoenvio-150-holds");
+      await recordCarrilHold(q.id, q.quoteNumber, frenos, "agente-bandeja");
+    }
+    await sms(
+      `Agente bandeja: FR ${q.quoteNumber} (${hecho.borrador.totalEur.toFixed(2)} €) para ${row.fromEmail} NO sale solo — ${short(auto.reasons[0] || "", 100)}. Ficha: ${abs(hrefPresupuesto(q.id), SITE)} · respuesta en ${abs(hrefBandeja(), SITE)}`,
+      `agente_bandeja_borrador ${q.quoteNumber}`
+    );
+  }
+  return out("drafted", `${q.quoteNumber}: ${auto.reasons.join("; ")}`);
 }

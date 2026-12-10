@@ -24,6 +24,7 @@ import { hitosDelCaso, idsPosibles, sesionesDe } from "@/lib/caso/hitos";
 import { margenPedido } from "@/lib/caso/margen";
 import { mesaV2On } from "@/lib/mesa/flag";
 import { staffFileHref } from "@/lib/blob-hosts";
+import { sourceLabel } from "@/lib/entrada/sources";
 
 export const metadata: Metadata = {
   title: "Zona traductor — Caso",
@@ -226,7 +227,7 @@ export default async function CasoFichaPage({ params }: { params: { id: string }
                     {idiomasTexto(en)} · plazo: {plazoTexto(en)}
                     {en.organismo ? ` · organismo: ${en.organismo}` : ""}
                     {en.pais ? ` (${en.pais})` : ""}
-                    {en.source ? ` · origen: ${en.source}` : ""}
+                    {en.source ? ` · origen: ${sourceLabel(en.source)}` : ""}
                     {en.lang && en.lang !== "es" ? ` · idioma del cliente: ${en.lang}` : ""}
                   </div>
                   <div className="text-xs text-[#52606D]">

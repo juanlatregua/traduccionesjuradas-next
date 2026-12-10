@@ -11,6 +11,8 @@ import { sendEmailWithRetry } from "@/lib/email-retry";
 import { prisma } from "@/lib/prisma";
 import { closedPriceLangOfPair } from "@/lib/lavori-directo-math";
 import { parseDeliveryTerm } from "@/lib/delivery-term";
+import { getHolidaySetFromEnv } from "@/lib/eta";
+import { frPlazoHorasOn, frShortDueDate } from "@/lib/plazo-presupuesto";
 import { isEncargoCerradoQuote } from "@/lib/encargo-cerrado-math";
 import type { PaymentMethod } from "@prisma/client";
 
@@ -51,6 +53,31 @@ async function setDueDateFromQuoteTerm(orderId: string, quote: QuoteForBridge): 
     return fresh?.dueDate ?? null;
   } catch (e) {
     console.error("[quote-to-order] dueDate desde plazo del presupuesto fallo", e);
+    return null;
+  }
+}
+
+/** FR corto («si lo confirmas hoy, 3-4 horas…» / «… antes de las 13:00»): la fecha límite sale de paidAt con la misma regla, no del texto. */
+async function setFrShortDueDate(orderId: string, quote: QuoteForBridge): Promise<Date | null> {
+  try {
+    const current = await prisma.order.findUnique({ where: { id: orderId }, select: { dueDate: true, paidAt: true } });
+    if (!current || current.dueDate) return null;
+    const row = await prisma.quote.findUnique({ where: { id: quote.id }, select: { deliveryTerm: true, sourceLang: true, targetLang: true, lines: { select: { quantity: true } } } });
+    if (!row) return null;
+    const dueDate = frShortDueDate({
+      term: row.deliveryTerm,
+      sourceLang: row.sourceLang,
+      targetLang: row.targetLang,
+      lineQuantities: row.lines.map((l) => Number(l.quantity)),
+      paidAt: current.paidAt ?? new Date(),
+      horasOn: frPlazoHorasOn(process.env.FR_PLAZO_HORAS),
+      holidays: getHolidaySetFromEnv(),
+    });
+    if (!dueDate) return null;
+    const r = await prisma.order.updateMany({ where: { id: orderId, dueDate: null }, data: { dueDate } });
+    return r.count === 1 ? dueDate : null;
+  } catch (e) {
+    console.error("[quote-to-order] dueDate FR corto fallo", e);
     return null;
   }
 }
@@ -110,10 +137,11 @@ export async function runQuoteToOrderBridge(input: {
       actorEmail: input.source,
       reason: "Pago de presupuesto validado.",
     }).catch((e) => console.error("[quote-to-order] workflow transition failed", e));
+    const frShort = await setFrShortDueDate(order.id, quote);
     await assignDefaultFrenchEtaIfNeeded({ reference: order.reference, actorEmail: input.source }).catch((e) =>
       console.error("[quote-to-order] FR ETA failed", e)
     );
-    const dueDate = await setDueDateFromQuoteTerm(order.id, quote);
+    const dueDate = frShort ?? (await setDueDateFromQuoteTerm(order.id, quote));
     if (!input.skipAutoAssign) {
       await autoAssignCollaboratorIfNeeded({ reference: order.reference, actorEmail: input.source }).catch((e) =>
         console.error("[quote-to-order] auto collaborator failed", e)

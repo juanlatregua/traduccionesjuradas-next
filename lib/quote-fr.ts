@@ -5,7 +5,21 @@
 import { createAutoQuote, autoSendCapCentsWithVat } from "@/lib/learned-rates";
 import { evaluateDraftAutoSend } from "@/lib/cierre";
 import { decimalToNumber } from "@/lib/quotes";
-import { FR_DELIVERY_TERM, FR_TRANSLATOR, groupFrLines, priceFrSegments, type SendDecisionLike, type Segment } from "@/lib/agente-bandeja-math";
+import { prisma } from "@/lib/prisma";
+import { getHolidaySetFromEnv } from "@/lib/eta";
+import { FR_TRANSLATOR, groupFrLines, priceFrSegments, type SendDecisionLike, type Segment } from "@/lib/agente-bandeja-math";
+import { frAutoCapReason, frDeliveryTerm, frLoteReason, frPlazoHorasOn, madridDayStart } from "@/lib/plazo-presupuesto";
+
+/** Actores que envían presupuestos FR solos: el cupo diario los cuenta todos. */
+export const FR_AUTO_ACTORS = ["system:agente-bandeja", "system:puerta-fr"];
+
+/** Cupo diario (Madrid) del francés automático, por todas las puertas. null = cabe. */
+export async function frAutoCap(now: Date = new Date()): Promise<string | null> {
+  const sentToday = await prisma.quote.count({
+    where: { adminSentBy: { in: FR_AUTO_ACTORS }, sourceLang: "fr", targetLang: "es", sentAt: { gte: madridDayStart(now) } },
+  });
+  return frAutoCapReason(sentToday);
+}
 
 export type QuoteFrInput = {
   segments: (Segment & { fileUrl: string })[];
@@ -57,7 +71,7 @@ export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
     lines: grouped
       ? grouped.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, supplierUnitCost: 0, sourceFileUrl: input.segments[l.first].fileUrl }))
       : fr.lines.map((l, i) => ({ description: l.description, quantity: 1, unitPrice: l.unitPrice, supplierUnitCost: 0, sourceFileUrl: input.segments[i].fileUrl })),
-    deliveryTerm: FR_DELIVERY_TERM,
+    deliveryTerm: frDeliveryTerm(new Date(), { docPages: input.segments.map((s) => s.pages), holidays: getHolidaySetFromEnv(), horas: frPlazoHorasOn(process.env.FR_PLAZO_HORAS) }),
     sourceLang: "fr",
     targetLang: "es",
     marginPct: 0,
@@ -75,6 +89,8 @@ export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
   if (!created.ok) return { ok: false, reason: created.reason };
   const ev = await evaluateCapped(created.quoteId, true);
   if (!ev.quote) return { ok: false, reason: "presupuesto no disponible tras crearlo", quoteId: created.quoteId };
+  const lote = frLoteReason(input.segments.map((s) => s.pages));
+  const decision: SendDecisionLike = lote && ev.decision.action === "send" ? { action: "alert", reasons: [lote] } : ev.decision;
   return {
     ok: true,
     quoteId: created.quoteId,
@@ -84,10 +100,9 @@ export async function quoteFr(input: QuoteFrInput): Promise<QuoteFrResult> {
       : fr.lines.map((l, i) => ({ label: l.label, labelFr: input.segments[i].labelFr, pages: l.pages })),
     netEur: ev.netEur,
     totalEur: ev.totalEur,
-    // Contrato (Juan, 4-dic-2026): siempre borrador, también por la puerta FR.
     decision: fr.forceDraft
-      ? { action: "alert", reasons: [fr.forceDraft, ...(ev.decision.action === "alert" ? ev.decision.reasons : ev.decision.action === "skip" ? [ev.decision.reason] : [])] }
-      : ev.decision,
+      ? { action: "alert", reasons: [fr.forceDraft, ...(decision.action === "alert" ? decision.reasons : decision.action === "skip" ? [decision.reason] : [])] }
+      : decision,
     forceDraft: fr.forceDraft,
   };
 }

@@ -25,7 +25,7 @@ export const runtime = "nodejs";
 const MAX_DOCS = 300; // igual que ExpedientePublicIntake (antes 40: rechazaba al enviar lo que la página dejaba subir)
 
 // Misma lista blanca de orígenes que /api/documents/register.
-const KNOWN_SOURCES = new Set(["regularizacion-2026", "uge-ce", "lector", "lavori", "precios", "whatsapp"]);
+const KNOWN_SOURCES = new Set(["regularizacion-2026", "uge-ce", "lector", "lavori", "precios", "whatsapp", "empresas"]);
 
 function validEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
