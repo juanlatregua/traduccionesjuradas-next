@@ -372,3 +372,14 @@ test("N2: servicio B2B a empresa UE con NIF-IVA, sin tipo ni cuota; el resto de 
   assert.doesNotThrow(() => validateAltaData({ invoiceType: "F1", vatRate: 0, recipient: de }));
   assert.equal(reviewReasonOf({ kind: "ALTA", invoiceType: "F1", vatRate: 0, recipient: de }), null);
 });
+
+test("1239: ES 07 solo para persona física rechazada con su mismo NIF", async () => {
+  const { notCensusedRetry } = await import("../../lib/verifactu/hash.ts");
+  const rej = (d: string) => [{ sendStatus: "REJECTED", codigoError: "1239", descripcionError: d }];
+  assert.equal(notCensusedRetry("Z4715416F", rej("El NIF no está identificado. NIF:Z4715416F")), true);
+  assert.equal(notCensusedRetry("Z4715416F", rej("El NIF no está identificado")), true);
+  assert.equal(notCensusedRetry("B60579232", rej("El formato del NIF es incorrecto.. NIF:B67301865")), false);
+  assert.equal(notCensusedRetry("B60579232", rej("ID:B60579232")), false);
+  assert.equal(notCensusedRetry("12345678Z", rej("NIF:87654321X")), false);
+  assert.equal(notCensusedRetry("12345678Z", [{ sendStatus: "ACCEPTED" }]), false);
+});

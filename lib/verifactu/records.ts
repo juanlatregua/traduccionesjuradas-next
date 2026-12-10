@@ -17,7 +17,7 @@
 
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { altaHash, anulacionHash, anulacionMustWait, anulacionSinRegistroPrevio, formatGeneratedAt, formatIssueDate, shouldChain, subsanacionFlags, unresolvedRejected, type InvoiceType } from "@/lib/verifactu/hash";
+import { altaHash, anulacionHash, anulacionMustWait, anulacionSinRegistroPrevio, formatGeneratedAt, formatIssueDate, notCensusedRetry, shouldChain, subsanacionFlags, unresolvedRejected, type InvoiceType } from "@/lib/verifactu/hash";
 import { getVerifactuProvider, verifactuEnv, type ProviderSendInput, type ProviderSendResult, type VerifactuProvider } from "@/lib/verifactu/provider";
 import { AeatDataError, MAX_RECORDS_PER_BATCH, registroXml, reviewReasonOf, validateAltaData } from "@/lib/verifactu/aeat-xml";
 import { alertVerifactuProblem } from "@/lib/verifactu/alerts";
@@ -288,7 +288,7 @@ async function toSendInput(r: PendingRow): Promise<ProviderSendInput> {
   } else {
     const earlier = await prisma.invoiceRecord.findMany({ where: { invoiceId: r.invoiceId, kind: "ALTA", chainIndex: { lt: r.chainIndex } }, select: { sendStatus: true, providerResponse: true } });
     flags = subsanacionFlags(earlier.map((a) => a.sendStatus));
-    notCensused = earlier.some((a) => a.sendStatus === "REJECTED" && String((a.providerResponse as { codigoError?: unknown } | null)?.codigoError ?? "") === "1239");
+    notCensused = notCensusedRetry(r.invoice.nif, earlier.map((a) => ({ sendStatus: a.sendStatus, ...((a.providerResponse as { codigoError?: unknown; descripcionError?: unknown } | null) ?? {}) })));
   }
   return {
     recordId: r.id,

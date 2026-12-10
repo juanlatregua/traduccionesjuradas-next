@@ -181,6 +181,20 @@ export function subsanacionFlags(earlierStatuses: string[]): { subsanacion: bool
   return { subsanacion: true, rechazoPrevio: !earlierStatuses.some((s) => s === "ACCEPTED" || s === "ACCEPTED_WITH_ERRORS") };
 }
 
+/**
+ * IDOtro ES 07 (no censado) solo vale para personas físicas (DNI/NIE) y solo si la AEAT rechazó con 1239
+ * ESE mismo NIF. Un CIF de sociedad, o un NIF ya corregido tras el rechazo, va como NIF normal.
+ */
+export function notCensusedRetry(nif: string | null | undefined, earlier: { sendStatus: string; codigoError?: unknown; descripcionError?: unknown }[]): boolean {
+  const id = String(nif ?? "").trim().toUpperCase();
+  if (!/^([0-9]{8}|[XYZKLM][0-9]{7})[A-Z]$/.test(id)) return false;
+  return earlier.some((a) => {
+    if (a.sendStatus !== "REJECTED" || String(a.codigoError ?? "") !== "1239") return false;
+    const named = String(a.descripcionError ?? "").toUpperCase().match(/\b(?:NIF|ID):\s*([0-9A-Z]+)/);
+    return !named || named[1] === id;
+  });
+}
+
 /** Una anulación lleva SinRegistroPrevio=S si ningún alta de la factura está registrado en la AEAT. */
 export function anulacionSinRegistroPrevio(altaStatuses: string[]): boolean {
   return !altaStatuses.some((s) => s === "ACCEPTED" || s === "ACCEPTED_WITH_ERRORS");
