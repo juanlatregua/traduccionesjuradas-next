@@ -43,7 +43,7 @@ export function hitosDelCaso(c: {
     });
   }
   for (const m of c.inbound) {
-    hitos.push({ at: m.receivedAt, tipo: "entrada", titulo: `${m.channel === "WHATSAPP" ? "WhatsApp" : "Email"} de ${m.fromEmail}`, detalle: m.subject, href: `/admin/inbox?vista=todos&canal=${m.channel === "WHATSAPP" ? "whatsapp" : "email"}` });
+    hitos.push({ at: m.receivedAt, tipo: "entrada", titulo: `${m.channel === "WHATSAPP" ? "WhatsApp" : "Email"} de ${m.fromEmail}`, detalle: m.subject, href: `/zona-traductor/bandeja?vista=todos&canal=${m.channel === "WHATSAPP" ? "whatsapp" : "email"}` });
   }
   for (const l of c.priceRequests) {
     hitos.push({

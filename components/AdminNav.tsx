@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 const LINKS = [
-  { href: "/admin/inbox", label: "Bandeja" },
+  { href: "/zona-traductor/bandeja", label: "Bandeja" },
   { href: "/zona-traductor/presupuestos", label: "Presupuestos" },
   { href: "/admin/orders", label: "Pedidos" },
   { href: "/admin/metricas", label: "Métricas v2" },

@@ -644,7 +644,7 @@ export default function AdminInboxPanel({
           {VISTAS.map((v) => (
             <Link
               key={v.key}
-              href={`/admin/inbox?vista=${v.key}${canal !== "todos" ? `&canal=${canal}` : ""}`}
+              href={`/zona-traductor/bandeja?vista=${v.key}${canal !== "todos" ? `&canal=${canal}` : ""}`}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 vista === v.key ? "bg-white text-[#1F2933] shadow-sm" : "text-[#52606D] hover:text-[#1A2E4A]"
               }`}
@@ -664,7 +664,7 @@ export default function AdminInboxPanel({
           ).map((c) => (
             <Link
               key={c.key}
-              href={`/admin/inbox?vista=${vista}${c.key !== "todos" ? `&canal=${c.key}` : ""}`}
+              href={`/zona-traductor/bandeja?vista=${vista}${c.key !== "todos" ? `&canal=${c.key}` : ""}`}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 canal === c.key ? "bg-white text-[#1F2933] shadow-sm" : "text-[#52606D] hover:text-[#1A2E4A]"
               }`}

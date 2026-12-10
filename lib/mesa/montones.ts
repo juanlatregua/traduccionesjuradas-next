@@ -279,7 +279,7 @@ export function tarjetasDeLeads(leads: SlaLead[], yaEnMesa: Tarjeta[], ahora: Da
         plazoCliente: deadlineLine(l.deadline, ahora),
         urgente: l.urgent,
         dudoso: false,
-        accion: { label: link.startsWith("/admin/inbox") ? "Abrir en la bandeja" : "Montar presupuesto", href: link },
+        accion: { label: link.startsWith("/zona-traductor/bandeja") ? "Abrir en la bandeja" : "Montar presupuesto", href: link },
         ficha: null,
         entro: l.firstAt,
         plegada: false,

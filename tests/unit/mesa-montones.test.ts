@@ -219,7 +219,7 @@ const lead = (o: Partial<SlaLead> = {}): SlaLead => ({
   hasDraft: false,
   noPresupuestable: null,
   via: ["email"],
-  links: ["https://www.traduccionesjuradas.net/admin/inbox?vista=todos"],
+  links: ["https://www.traduccionesjuradas.net/zona-traductor/bandeja?vista=todos"],
   deadline: null,
   urgent: false,
   ...o,
@@ -230,7 +230,7 @@ test("leads sueltos: entran en me toca con reloj de 3 h y enlace relativo; los q
   const ts = tarjetasDeLeads([lead(), lead({ root: "r2", email: "ODILE@correo.example" }), lead({ root: "r3", email: null, phone: "+34 600 111 222" })], [yaEsta, tarjeta({ id: "c2", email: null, phone9: "600111222" })!], AHORA);
   assert.equal(ts.length, 1);
   assert.equal(ts[0].monton, "yo");
-  assert.equal(ts[0].accion?.href, "/admin/inbox?vista=todos");
+  assert.equal(ts[0].accion?.href, "/zona-traductor/bandeja?vista=todos");
   assert.equal(ts[0].accion?.label, "Abrir en la bandeja");
   assert.equal(ts[0].reloj?.tipo, "lead");
   assert.equal(ts[0].ficha, null);

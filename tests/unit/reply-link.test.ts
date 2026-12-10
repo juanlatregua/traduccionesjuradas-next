@@ -6,7 +6,7 @@ const base = "https://www.traduccionesjuradas.net";
 
 test("InboundEmail gana: enlace a la bandeja con ?id=", () => {
   const r = replyLink({ baseUrl: base, quoteId: "q1", evidence: { inboxEmailId: "abc", webLink: "https://outlook/x" } });
-  assert.equal(r.url, `${base}/admin/inbox?id=abc`);
+  assert.equal(r.url, `${base}/zona-traductor/bandeja?id=abc`);
   assert.equal(r.quoteUrl, `${base}/zona-traductor/presupuestos/q1`);
   assert.equal(r.isMessage, true);
 });

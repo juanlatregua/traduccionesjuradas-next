@@ -61,7 +61,7 @@ export default async function ZonaTraductorPresupuestoPage({
   // arranca con el par, el cliente, la linea y el COSTE que propuso el traductor
   // (margen en auto), y el presupuesto que nazca de aqui se ata a la solicitud
   // (lavoriLeadRef) para que el pago dispare precio_aceptado sin tocar la BD.
-  // Email de la bandeja (/admin/inbox → "Montar presupuesto"): se muestra
+  // Email de la bandeja (/zona-traductor/bandeja → "Montar presupuesto"): se muestra
   // entero encima de los documentos para fijar precio/plazo leyendo lo que pide.
   const inboxId = s(searchParams.inbox).trim().slice(0, 64) || null;
   const inboundEmail = inboxId

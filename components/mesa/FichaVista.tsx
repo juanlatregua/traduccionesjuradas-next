@@ -279,7 +279,7 @@ export default function FichaVista({
                 ) : expediente ? (
                   <MesaEnlace label="Abrir en el constructor" href={hrefConstructor({ exp: expediente })} variante="sec" que="el constructor" />
                 ) : null}
-                {caso.inbound.length > 0 && <MesaEnlace label="Ver en la bandeja" href="/admin/inbox?vista=todos" variante="sec" que="la bandeja" />}
+                {caso.inbound.length > 0 && <MesaEnlace label="Ver en la bandeja" href="/zona-traductor/bandeja?vista=todos" variante="sec" que="la bandeja" />}
               </div>
             </Tarjeta>
 

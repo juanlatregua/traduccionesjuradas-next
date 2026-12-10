@@ -39,7 +39,7 @@ export function hrefMontarDeBandeja(o: { inbox: string; exp: string | null; caso
   return hrefConstructor({ inbox: o.inbox, exp: o.exp });
 }
 /** Bandeja de entrada de staff. */
-export const hrefBandeja = (id?: string) => (id ? `/admin/inbox?id=${encodeURIComponent(id)}` : "/admin/inbox");
+export const hrefBandeja = (id?: string) => (id ? `/zona-traductor/bandeja?id=${encodeURIComponent(id)}` : "/zona-traductor/bandeja");
 /** Lector de requerimientos; solo vive con LECTURA_CONSTRUCTOR=on (ver lib/lectura-constructor/flag.ts). */
 export const hrefLectura = (params?: Params) => withQs(`${Z}/lectura`, params);
 export const hrefVigia = () => `${Z}/vigia`;

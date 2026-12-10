@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const r = await ingestWhatsAppMessage(params);
     if (r.created) {
       await sendStaffAlertSMS(
-        `WhatsApp de ${params.ProfileName || r.fromPhone} (${r.fromPhone})${r.media ? ` +${r.media} archivo(s)` : ""}: ${r.preview || "(sin texto)"} → /admin/inbox`,
+        `WhatsApp de ${params.ProfileName || r.fromPhone} (${r.fromPhone})${r.media ? ` +${r.media} archivo(s)` : ""}: ${r.preview || "(sin texto)"} → /zona-traductor/bandeja`,
         `whatsapp-inbound ${r.id}`
       ).catch((e) => console.error("[whatsapp:inbound] aviso staff falló", e));
     }

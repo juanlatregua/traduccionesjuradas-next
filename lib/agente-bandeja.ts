@@ -1,7 +1,7 @@
 // lib/agente-bandeja.ts — AGENTE DE BANDEJA: emails NUEVOS de hola@ (InboundEmail) →
 // lee los adjuntos, pone precio SOLO desde tarifa aprobada (FR: motor por documento de
 // Juan; resto: tarifario aprendido) y responde en el MISMO hilo con el enlace de pago y
-// el PDF del presupuesto. Todo lo demás: borrador en /admin/inbox + SMS al staff.
+// el PDF del presupuesto. Todo lo demás: borrador en /zona-traductor/bandeja + SMS al staff.
 // Interruptor AGENTE_BANDEJA: off (por defecto) | draft (nada sale al cliente) | on.
 // Decisiones puras en lib/agente-bandeja-math.ts.
 

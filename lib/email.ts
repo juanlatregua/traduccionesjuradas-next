@@ -63,7 +63,7 @@ export function wrapClientEmailHtml(content: string) {
 // Envío de un mensaje EDITABLE por el staff al cliente (cuerpo de texto plano que
 // el staff escribe/ajusta en la landing del pedido). Opcionalmente con adjuntos.
 // HTML de un mensaje libre del staff al cliente (cuerpo + firma + nota legal).
-// Compartido entre sendCustomClientEmail y la respuesta desde /admin/inbox
+// Compartido entre sendCustomClientEmail y la respuesta desde /zona-traductor/bandeja
 // para que TODO mensaje manual salga con el mismo formato.
 export function renderClientMessageHtml(bodyText: string, opts: { houseSignature?: boolean } = {}) {
   const safe = stripTextSignature(String(bodyText))

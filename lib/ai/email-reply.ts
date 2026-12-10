@@ -1,5 +1,5 @@
 // Borradores de email al cliente con Claude: responde a un email entrante
-// (bandeja /admin/inbox) o ajusta un borrador existente (compositor del
+// (bandeja /zona-traductor/bandeja) o ajusta un borrador existente (compositor del
 // pedido / preview del presupuesto). El staff SIEMPRE revisa antes de enviar.
 
 import Anthropic from "@anthropic-ai/sdk";
