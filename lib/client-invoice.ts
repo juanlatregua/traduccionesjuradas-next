@@ -129,6 +129,11 @@ export async function issueOrUpdateInvoice(input: {
       `El pedido tiene un presupuesto vinculado (${linked.number || "borrador"}): emite la factura desde /zona-traductor/facturas con el IVA que corresponda.`
     );
   }
+  // Un pedido que ya va en una factura agrupada emitida no lleva además factura propia (26_098 duplicó la 26_085, 8-oct).
+  const grouped = await prisma.order.findUnique({ where: { id: input.orderId }, select: { monthlyInvoice: { select: { number: true, status: true, annulledAt: true } } } });
+  if (grouped?.monthlyInvoice?.status === "ISSUED" && !grouped.monthlyInvoice.annulledAt) {
+    throw new Error(`El pedido ya va en la factura agrupada ${grouped.monthlyInvoice.number}: no se emite además una factura propia.`);
+  }
   // INMUTABILIDAD (RD 1007/2023): una factura EMITIDA no se reescribe. Antes el
   // upsert pisaba número, importes y datos fiscales de una factura ya numerada.
   // Ahora se devuelve tal cual y queda constancia del intento; corregir = R1.
