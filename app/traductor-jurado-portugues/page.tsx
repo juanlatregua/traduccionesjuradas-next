@@ -4,7 +4,7 @@ import PaginaIdioma from "@/components/PaginaIdioma";
 export const metadata: Metadata = {
   title: "Traductor jurado de portugués",
   description:
-    "Traductor jurado de portugués acreditado MAEC. Traducción jurada portugués-español y español-portugués: certidões, antecedentes criminais, diplomas, contratos. Válida ante organismos españoles. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto. Desde 40 € + IVA.",
+    "Traductor jurado de portugués acreditado MAEC. Traducción jurada portugués-español y español-portugués: certidões, antecedentes criminais, diplomas, contratos. Válida ante organismos españoles. Atención personalizada: un traductor jurado valora tu documento y tu presupuesto. Desde 45 € + IVA por documento.",
   alternates: {
     canonical: "https://www.traduccionesjuradas.net/traductor-jurado-portugues",
   },

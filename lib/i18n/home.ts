@@ -69,11 +69,11 @@ export const HOME: HomeStrings = {
       {
         b: tr("Cuánto:", "Combien :", "How much:", "Wie viel:", "Quanto:"),
         t: tr(
-          "precio cerrado; francés a español, 30 € + IVA por documento de 1 página; alemán desde 40 € + IVA por documento (lo confirma el jurado en el día); italiano, inglés, portugués y rumano desde 40 € + IVA por documento; neerlandés desde 45 € + IVA. Sin sorpresas.",
+          "precio cerrado; francés a español, 30 € + IVA por documento de 1 página; alemán desde 40 € + IVA por documento (lo confirma el jurado en el día); italiano, portugués y neerlandés desde 45 € + IVA por documento; inglés y rumano desde 40 € + IVA. Sin sorpresas.",
           "prix ferme, 30 € HT le document d'une page (français → espagnol). Sans surprises.",
           "a fixed price before you pay: French into Spanish €30 + VAT per page, German from €40 + VAT/document, other languages from €40 + VAT/document. No surprises.",
-          "Festpreis vor der Zahlung: Französisch → Spanisch 30 € zzgl. MwSt. pro einseitigem Dokument, Deutsch ab 40 € zzgl. MwSt./Dokument (am selben Tag vom Übersetzer bestätigt), Italienisch und andere Sprachen ab 40 € zzgl. MwSt./Dokument. Keine Überraschungen.",
-          "preço fechado antes de pagar: francês para espanhol 30 € + IVA por documento de 1 página, alemão desde 40 € + IVA/documento, italiano e outros idiomas desde 40 € + IVA/documento. Sem surpresas."
+          "Festpreis vor der Zahlung: Französisch → Spanisch 30 € zzgl. MwSt. pro einseitigem Dokument, Deutsch ab 40 € zzgl. MwSt./Dokument (am selben Tag vom Übersetzer bestätigt), Italienisch, Portugiesisch und Niederländisch ab 45 € zzgl. MwSt./Dokument, andere Sprachen ab 40 €. Keine Überraschungen.",
+          "preço fechado antes de pagar: francês para espanhol 30 € + IVA por documento de 1 página, alemão desde 40 € + IVA/documento, italiano, português e neerlandês desde 45 € + IVA/documento, outros idiomas desde 40 €. Sem surpresas."
         ),
       },
       {
@@ -95,11 +95,11 @@ export const HOME: HomeStrings = {
       `${GOOGLE_RATING.stars.toString().replace(".", ",")} · ${GOOGLE_RATING.reviews} avaliações no Google`
     ),
     priceLine: tr(
-      "Francés: 30 € + IVA por documento de 1 página · alemán desde 40 € + IVA por documento · italiano desde 40 € · 10 idiomas · francés en 1 día hábil",
+      "Francés: 30 € + IVA por documento de 1 página · alemán desde 40 € + IVA por documento · italiano, portugués y neerlandés desde 45 € · 10 idiomas · francés en 1 día hábil",
       "Français : dès 30 € HT le document · 10 langues · livraison en 1 jour ouvré",
       "French: €30 + VAT per page · 10 languages · deadline confirmed in the quote",
-      "Französisch: 30 € zzgl. MwSt. pro einseitigem Dokument · Deutsch ab 40 € zzgl. MwSt. pro Dokument · Italienisch ab 40 € · 10 Sprachen · Frist im Angebot bestätigt",
-      "Francês: 30 € + IVA por documento de 1 página · alemão desde 40 € + IVA por documento · italiano desde 40 € · 10 idiomas · prazo confirmado no orçamento"
+      "Französisch: 30 € zzgl. MwSt. pro einseitigem Dokument · Deutsch ab 40 € zzgl. MwSt. pro Dokument · Italienisch, Portugiesisch, Niederländisch ab 45 € · 10 Sprachen · Frist im Angebot bestätigt",
+      "Francês: 30 € + IVA por documento de 1 página · alemão desde 40 € + IVA por documento · italiano, português e neerlandês desde 45 € · 10 idiomas · prazo confirmado no orçamento"
     ),
     credit: tr(
       "Traductores jurados acreditados por el MAEC · PDF firmado con validez oficial. Especialistas en francés (Juan Silva, nº 3850).",
@@ -311,11 +311,11 @@ export const HOME: HomeStrings = {
     primary: tr("Subir y diagnosticar", "Déposer et diagnostiquer", "Upload and diagnose", "Hochladen und diagnostizieren", "Enviar e diagnosticar"),
     secondary: tr("Ver utilidades", "Voir les utilités", "See the toolkit", "Werkzeuge ansehen", "Ver ferramentas"),
     micro: tr(
-      "Pago seguro · traducción jurada de francés: 30 € + IVA por documento de 1 página, o desde 40 € + IVA por documento (alemán) / desde 40 € + IVA por documento (italiano, inglés, portugués, rumano) / desde 45 € + IVA (neerlandés) · sin compromiso",
+      "Pago seguro · traducción jurada de francés: 30 € + IVA por documento de 1 página, o desde 40 € + IVA por documento (alemán) / desde 45 € + IVA por documento (italiano, portugués, neerlandés) / desde 40 € + IVA (inglés, rumano) · sin compromiso",
       "Paiement sécurisé · prix ferme : 30 € HT le document d'une page (français → espagnol) · sans engagement",
       "Secure payment · fixed price: French into Spanish €30 + VAT per page, German from €40 + VAT/document, other languages from €40 + VAT/document · no commitment",
       "Sichere Zahlung · Festpreis: Französisch → Spanisch 30 € zzgl. MwSt. pro einseitigem Dokument, Deutsch und andere Sprachen ab 40 € zzgl. MwSt./Dokument · unverbindlich",
-      "Pagamento seguro · preço fechado: francês para espanhol 30 € + IVA por documento de 1 página, alemão desde 40 € + IVA/documento, italiano e outros idiomas desde 40 € + IVA/documento · sem compromisso"
+      "Pagamento seguro · preço fechado: francês para espanhol 30 € + IVA por documento de 1 página, alemão desde 40 € + IVA/documento, italiano, português e neerlandês desde 45 € + IVA/documento, outros idiomas desde 40 € · sem compromisso"
     ),
   },
 };
