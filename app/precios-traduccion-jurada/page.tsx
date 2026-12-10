@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WHATSAPP_LINK } from "@/lib/contact";
+import { GOOGLE_RATING } from "@/lib/google-rating";
 import dynamic from "next/dynamic";
 
 // La MISMA puerta que la home (components/HomeV2.tsx:8) y /presupuesto-instantaneo.
@@ -19,10 +20,45 @@ const PuertaClient = dynamic(() => import("@/app/presupuesto-instantaneo/PuertaC
 const mailLink =
   "mailto:hola@traduccionesjuradas.net?subject=Precios%20traducci%C3%B3n%20jurada";
 
+
+const FR_ROWS: [string, string, string][] = [
+  ["Francés → español, 1 página", "30 €", "1 día hábil"],
+  ["Francés → español, 2 páginas", "40 €", "1 día hábil"],
+  ["Francés → español, con apostilla", "35 €", "1 día hábil"],
+  ["Español → francés, 1 página", "desde 35 €", "24 h"],
+  ["Español → francés, 2 o más páginas", "desde 55 €", "24 h"],
+  ["Contratos y textos largos en francés", "por palabra, mín. 35 €", "48 h"],
+];
+const OTHER_ROWS: [string, string][] = [
+  ["Alemán", "40 €"],
+  ["Italiano", "45 €"],
+  ["Portugués", "45 €"],
+  ["Neerlandés", "45 €"],
+  ["Inglés", "40 €"],
+  ["Rumano", "40 €"],
+];
+const EXAMPLES: [string, string][] = [
+  ["36,30 €", "Acta de nacimiento francesa, 1 página (30 € + 6,30 € IVA)"],
+  ["42,35 €", "Antecedentes penales franceses con apostilla (35 € + 7,35 € IVA)"],
+  ["48,40 €", "Título francés de 2 páginas (40 € + 8,40 € IVA)"],
+];
+const FAQS: [string, string][] = [
+  ["¿Cuánto cuesta traducir un documento de francés a español?", "30 € + IVA si tiene una página, 40 € si tiene dos y 35 € si lleva apostilla. Es tarifa fija: el precio no cambia después."],
+  ["¿Por qué los demás idiomas dicen «desde»?", "Porque lo traduce un traductor jurado de ese idioma, que confirma el precio cerrado en el día según el documento. Nunca pagas antes de conocerlo."],
+  ["¿El precio incluye IVA?", "No. A los precios se suma el 21 % de IVA para clientes en España."],
+  ["¿Cuánto tarda?", "El francés, 1 día hábil hasta 5 páginas. En los demás idiomas, el plazo se confirma con el presupuesto."],
+  ["¿Es válida ante cualquier organismo español?", "Sí. La firma un traductor jurado nombrado por el MAEC y lleva firma electrónica cualificada que se puede comprobar."],
+];
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+};
+
 export const metadata: Metadata = {
-  title: "Precios de traducción jurada | Precio cerrado al instante",
+  title: "Precios de traducción jurada 2026: tabla por idioma y documento",
   description:
-    "Precios de traducción jurada según tipo de documento, idioma y volumen. Sube tu documento y recibe precio cerrado al instante. Certificados, expedientes académicos, contratos y documentación mercantil.",
+    "Precios 2026: francés 30 € + IVA por documento de 1 página (40 € dos, 35 € con apostilla); alemán desde 40 €; italiano, portugués y neerlandés desde 45 € + IVA. Precio cerrado antes de pagar.",
   alternates: { canonical: "https://www.traduccionesjuradas.net/precios-traduccion-jurada" },
   openGraph: {
     images: [
@@ -39,54 +75,97 @@ export const metadata: Metadata = {
 export default function PreciosTraduccionJuradaPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 lg:py-12">
-      {/* CABECERA */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      {/* CABECERA: respuesta directa citable (AEO) */}
       <header className="max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-bleu">
-          Precios de traducción jurada
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-encre sm:text-4xl">
-          Precios de traducción jurada: precio cerrado al instante
+        <h1 className="text-3xl font-bold tracking-tight text-encre sm:text-4xl">
+          Precios de traducción jurada 2026
         </h1>
-        <p className="mt-3 text-sm text-sepia sm:text-base">
-          El precio de una traducción jurada depende del <strong>idioma</strong>,
-          del <strong>tipo de documento</strong>, de la <strong>extensión</strong> y,
-          en algunos casos, de la <strong>urgencia</strong>. Sube tu documento y
-          recibe un precio cerrado al instante, o consulta los rangos de referencia
-          a continuación.
+        <p className="mt-2 text-xs text-sepia">
+          Actualizado: 10 de diciembre de 2026 · Traductores jurados nombrados por el MAEC · {String(GOOGLE_RATING.stars).replace(".", ",")} ★ en {GOOGLE_RATING.reviews} reseñas de Google
+        </p>
+        <p className="mt-4 text-base text-encre sm:text-lg">
+          Una traducción jurada de francés a español cuesta <strong>30 € + IVA</strong> por documento de 1 página,{" "}
+          <strong>40 €</strong> si tiene 2 y <strong>35 €</strong> si lleva apostilla. El alemán, desde <strong>40 €</strong>;
+          el italiano, el portugués y el neerlandés, desde <strong>45 €</strong> + IVA por documento. El precio es cerrado y
+          lo conoces antes de pagar.
         </p>
       </header>
 
-      {/* FACTORES QUE INFLUYEN */}
-      <section className="mt-8 space-y-3 text-sm text-sepia">
-        <h2 className="text-lg font-semibold text-encre">
-          ¿De qué depende el precio de una traducción jurada?
-        </h2>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>
-            <strong>Idioma</strong>: no cuesta lo mismo una traducción jurada de
-            francés que una de sueco o noruego.
-          </li>
-          <li>
-            <strong>Tipo de documento</strong>: no es igual un certificado breve
-            que un contrato largo o un expediente académico completo.
-          </li>
-          <li>
-            <strong>Extensión</strong>: número de palabras o de páginas reales a
-            traducir.
-          </li>
-          <li>
-            <strong>Formato</strong>: documentos muy escaneados, manuscritos o
-            con tablas complejas pueden requerir más tiempo de maquetación.
-          </li>
-          <li>
-            <strong>Plazo</strong>: en algunos casos, los encargos urgentes
-            pueden llevar suplemento.
-          </li>
-        </ul>
-        <p className="text-xs text-sepia">
-          Los rangos que aparecen en esta página son de referencia.
-          Sube tu documento para recibir un <strong>precio cerrado</strong> al instante.
+      <section className="mt-8 rounded-2xl border border-cream bg-card p-4 sm:p-6">
+        <h2 className="text-xl font-semibold text-encre">Francés: tarifa fija</h2>
+        <table className="mt-3 w-full text-sm text-sepia">
+          <thead>
+            <tr className="border-b border-cream text-left text-xs">
+              <th className="py-2 pr-2 font-semibold">Documento</th>
+              <th className="py-2 pr-2 text-right font-semibold">Precio + IVA</th>
+              <th className="py-2 font-semibold">Plazo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {FR_ROWS.map(([doc, price, time]) => (
+              <tr key={doc} className="border-b border-cream last:border-0">
+                <td className="py-2 pr-2">{doc}</td>
+                <td className="whitespace-nowrap py-2 pr-2 text-right font-semibold text-encre">{price}</td>
+                <td className="whitespace-nowrap py-2">{time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-sepia">
+          Certificados, actas, títulos, expedientes y antecedentes. El francés lo traduce y firma Juan Silva Moreno, traductor
+          jurado de francés n.º 3850 del MAEC. Entrega en 1 día hábil hasta 5 páginas.
         </p>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-cream bg-card p-4 sm:p-6">
+        <h2 className="text-xl font-semibold text-encre">Otros idiomas: desde, por documento</h2>
+        <table className="mt-3 w-full text-sm text-sepia">
+          <thead>
+            <tr className="border-b border-cream text-left text-xs">
+              <th className="py-2 pr-2 font-semibold">Idioma ↔ español</th>
+              <th className="py-2 pr-2 text-right font-semibold">Desde + IVA</th>
+              <th className="py-2 font-semibold">Plazo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {OTHER_ROWS.map(([lang, price]) => (
+              <tr key={lang} className="border-b border-cream last:border-0">
+                <td className="py-2 pr-2">{lang}</td>
+                <td className="whitespace-nowrap py-2 pr-2 text-right font-semibold text-encre">{price}</td>
+                <td className="py-2">en el presupuesto</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-sepia">
+          El traductor jurado de cada idioma confirma el precio cerrado y el plazo en el día, antes de que pagues.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold text-encre">Cuánto pagas al final: ejemplos</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {EXAMPLES.map(([total, desc]) => (
+            <div key={total} className="rounded-2xl border border-cream bg-card p-4">
+              <p className="whitespace-nowrap text-2xl font-bold text-encre">{total}</p>
+              <p className="mt-1 text-xs text-sepia">{desc}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-sepia">
+          IVA del 21 % para clientes en España. El precio en papel o con envío se indica en el presupuesto.
+        </p>
+      </section>
+
+      <section className="mt-10 space-y-2 text-sm text-sepia">
+        <h2 className="text-lg font-semibold text-encre">Qué incluye el precio</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Traducción jurada firmada por un traductor jurado nombrado por el Ministerio de Asuntos Exteriores.</li>
+          <li>PDF con firma electrónica cualificada, válido ante organismos, notarios y consulados en España.</li>
+          <li>Precio cerrado antes de pagar: lo que ves es lo que pagas.</li>
+          <li>Pago con tarjeta, Bizum o transferencia.</li>
+        </ul>
       </section>
 
       {/* BLOQUES DE PRECIOS */}
@@ -211,22 +290,14 @@ export default function PreciosTraduccionJuradaPage() {
         </p>
       </section>
 
-      {/* POR QUÉ NO HAY LISTA CERRADA DE TARIFAS */}
-      <section className="mt-10 space-y-4 text-sm text-sepia">
-        <h2 className="text-lg font-semibold text-encre">
-          ¿Por qué no publicamos una tabla cerrada de tarifas?
-        </h2>
-        <p>
-          Cada documento tiene unas características propias: no es lo mismo un
-          certificado estándar de una página que un contrato de 25 páginas con
-          anexos, ni es igual traducir del francés que de un idioma menos
-          habitual. Publicar una tabla cerrada de precios puede llevar a
-          malentendidos.
-        </p>
-        <p>
-          Preferimos trabajar con <strong>presupuestos claros y personalizados</strong>,
-          explicando siempre qué se incluye y cuáles son los plazos estimados.
-        </p>
+      <section className="mt-10 text-sm text-sepia">
+        <h2 className="text-lg font-semibold text-encre">Preguntas frecuentes sobre precios</h2>
+        {FAQS.map(([q, a]) => (
+          <details key={q} className="border-b border-cream py-3">
+            <summary className="cursor-pointer font-semibold text-encre">{q}</summary>
+            <p className="mt-2">{a}</p>
+          </details>
+        ))}
       </section>
 
       {/* LA PUERTA — misma que la home. `source` para saber por fin si esta
