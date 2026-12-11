@@ -1,5 +1,5 @@
 // actualizar a mano cuando cambie la ficha de Google
-export const GOOGLE_RATING = { stars: 4.9, reviews: 59 } as const;
+export const GOOGLE_RATING = { stars: 4.9, reviews: 61 } as const;
 
 const REVIEWS_WORD: Record<string, string> = {
   es: "reseñas en Google",
@@ -10,7 +10,7 @@ const REVIEWS_WORD: Record<string, string> = {
   de: "Google-Bewertungen",
 };
 
-/** «4,9 ★ · 59 reseñas en Google»; en el PDF (sin ★ en WinAnsi) «4,9/5 · 59 …». */
+/** «4,9 ★ · 61 reseñas en Google»; en el PDF (sin ★ en WinAnsi) «4,9/5 · 61 …». */
 export function googleRatingLine(lang: string | null | undefined, opts: { pdf?: boolean } = {}): string {
   const l = String(lang || "es").trim().toLowerCase().slice(0, 2);
   const key = l in REVIEWS_WORD ? l : "en";

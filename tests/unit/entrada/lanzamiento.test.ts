@@ -183,7 +183,7 @@ test("ack in the entrada language (es/fr/en/de/pt); es and fr are the texts of a
   for (const l of ["es", "fr", "en", "de", "pt"] as const) {
     const gen = priceRequestAckText(l, {}).body;
     assert.doesNotMatch(gen, /Juan Silva|3850/);
-    assert.match(gen, /4[,.]9 ★ · 59 /);
+    assert.match(gen, /4[,.]9 ★ · 61 /);
     for (const inReview of [false, true]) {
       const b = priceRequestAckText(l, { inReview, byJuan: l === "fr" }).body;
       assert.match(b, /VALIDe/);
