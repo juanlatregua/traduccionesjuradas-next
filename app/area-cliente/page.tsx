@@ -27,6 +27,14 @@ export const metadata: Metadata = {
   title: "Área de cliente",
   description: "Tu zona: presupuestos, pedidos, facturas y descargas.",
   robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "TraduccionesJuradas.net",
+    title: "Su zona de cliente · TraduccionesJuradas.net",
+    description: "Sus traducciones juradas y facturas, listas para descargar cuando las necesite. Sin contraseña.",
+    images: [{ url: "https://www.traduccionesjuradas.net/opengraph-image.png", width: 1200, height: 630, alt: "Su zona de cliente · TraduccionesJuradas.net" }],
+  },
 };
 
 function eur(cents: number) {
