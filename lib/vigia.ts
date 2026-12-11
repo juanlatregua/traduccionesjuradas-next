@@ -99,7 +99,7 @@ export async function buildVigia(days = 7): Promise<Vigia> {
   const solicitudes = (await prisma.lavoriPriceRequest.findMany({ where: { createdAt: { gte: SINCE } }, orderBy: { createdAt: "desc" } })).filter((s) => !esNoCliente(noClientes, { casoId: s.casoId }));
   const quoteIds = solicitudes.map((s) => s.quoteId).filter((x): x is string => !!x);
   const quotesOfSolicitudes = quoteIds.length
-    ? await prisma.quote.findMany({ where: { id: { in: quoteIds } }, select: { id: true, quoteNumber: true, status: true, total: true } })
+    ? await prisma.quote.findMany({ where: { id: { in: quoteIds } }, select: { id: true, quoteNumber: true, status: true, total: true, orders: { select: { reference: true, status: true }, take: 1 } } })
     : [];
   const quoteById = new Map(quotesOfSolicitudes.map((q) => [q.id, q]));
   const bridgeEvents = await prisma.orderEvent.findMany({
@@ -199,7 +199,7 @@ export async function buildVigia(days = 7): Promise<Vigia> {
   };
   const solRows = solicitudes.map((s) => {
     const q = s.quoteId ? quoteById.get(s.quoteId) : null;
-    const pedido = q ? null : orderOfSolicitud(s);
+    const pedido = q ? q.orders[0] || null : orderOfSolicitud(s);
     const root = rootOf(solKeys(s));
     const solChase = solicitudChase(marksByKey.get(`r:${s.ref}`) || [], NOW);
     const solHidden = solChase.hidden;
