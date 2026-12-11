@@ -10,18 +10,21 @@ export async function loadEntradaLeads(since: Date, opts: { all?: boolean } = {}
     const [files, casos] = await Promise.all([
       prisma.documentAnalysis.findMany({
         where: { sessionToken: { in: entradas.map((e) => sessionKeyOf(e.id)) }, orderId: null },
-        select: { sessionToken: true, fileName: true, fileHash: true },
+        select: { sessionToken: true, fileName: true, fileHash: true, sourceLanguage: true },
       }),
       prisma.caso.findMany({ where: { id: { in: entradas.map((e) => e.casoId).filter((x): x is string => !!x) } }, select: { id: true, email: true, phone9: true } }),
     ]);
     return entradaLeads(
       entradas.map((e) => {
         const caso = casos.find((c) => c.id === e.casoId);
+        const own = files.filter((f) => f.sessionToken === sessionKeyOf(e.id));
+        const read = [...new Set(own.map((f) => f.sourceLanguage).filter((l): l is string => !!l && l !== "unknown"))];
         return {
           ...e,
+          sourceLang: e.sourceLang ?? (read.length === 1 ? read[0] : null),
           email: e.email ?? caso?.email ?? null,
           phone9: e.phone9 ?? caso?.phone9 ?? null,
-          files: files.filter((f) => f.sessionToken === sessionKeyOf(e.id)).map((f) => ({ name: f.fileName, sha256: f.fileHash })),
+          files: own.map((f) => ({ name: f.fileName, sha256: f.fileHash })),
         };
       }),
       opts,
