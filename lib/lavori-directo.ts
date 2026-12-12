@@ -48,9 +48,8 @@ export const LAVORI_DIRECT: Record<string, { miembros: DirectMember[]; enabled: 
     miembros: [{ miembroId: "nhucqnd3q4znddxhe8qs5c51", nombre: "Cristina Aguilera Viladés", priceBasis: "base" }],
     enabled: true,
   },
-  // Ya tiene Collaborator (alta 15-sep) pero apagado a propósito: hasta que
-  // Miguel confirme si su cifra es base o líquido (orden Juan 15-sep-2026).
-  it: { miembros: [{ miembroId: "k1obdgqfpxszjzr4za8rnc7x", nombre: "Miguel Ros González", priceBasis: "base" }], enabled: false },
+  // Miguel cotiza en base sin IVA (confirmado en lavori; encendido por Juan 12-dic-2026).
+  it: { miembros: [{ miembroId: "k1obdgqfpxszjzr4za8rnc7x", nombre: "Miguel Ros González", priceBasis: "base" }], enabled: true },
 };
 
 /** Última cifra PRICED/ACCEPTED del jurado directo de la lengua para el par, como texto para el aviso a Juan. Nunca es un precio automático. */
